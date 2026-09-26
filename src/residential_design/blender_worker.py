@@ -485,6 +485,78 @@ def add_table_lamp(asset, mat, collection):
     return root
 
 
+def add_tv(asset, mat, collection):
+    """Wall-mounted TV: screen panel, bezel, slim wall bracket."""
+    x, z = asset["position"]["x_mm"] / 1000, asset["position"]["y_mm"] / 1000
+    width, depth, height = asset["width_mm"] / 1000, asset["depth_mm"] / 1000, asset["height_mm"] / 1000
+    angle = math.radians(asset.get("rotation_deg", 0))
+    root = bpy.data.objects.new(asset["label"], None); collection.objects.link(root)
+    screen_mat = principled_material(f"{asset['id']}_screen", (0.02, 0.02, 0.025, 1), .12, .4)
+    bezel = catalog_material("mat_metal_black")
+    center_y = 1.15
+    parts = [
+        cube("TV panel", (x, center_y, z), (width, height, max(.03, depth * .5)), screen_mat, collection, .004),
+        cube("TV bezel", (x, center_y, z + .012), (width + .02, height + .02, .018), bezel, collection, .006),
+        cube("TV bracket", (x, center_y, z + .03), (width * .3, height * .3, .05), bezel, collection, .008),
+    ]
+    parent_parts_at_origin(root, parts, x, z)
+    root.rotation_euler[1] = angle
+    return root
+
+
+def add_tv_cabinet(asset, mat, collection):
+    x, z = asset["position"]["x_mm"] / 1000, asset["position"]["y_mm"] / 1000
+    width, depth, height = asset["width_mm"] / 1000, asset["depth_mm"] / 1000, asset["height_mm"] / 1000
+    root = bpy.data.objects.new(asset["label"], None); collection.objects.link(root)
+    white = catalog_material("mat_cabinet_white")
+    metal = catalog_material("mat_metal_black")
+    parts = [
+        cube("TV cabinet body", (x, height / 2 + .35, z), (width, height - .02, depth), mat, collection, .02),
+    ]
+    for index in range(3):
+        door_x = x - width / 2 + width * (index + .5) / 3
+        parts.append(cube(
+            f"TV cabinet flap {index+1}",
+            (door_x, height / 2 + .35, z - depth * .5),
+            (width / 3 - .014, height * .82, .02),
+            white, collection, .008,
+        ))
+    for dx in (-.32, .32):
+        parts.append(cube(
+            "TV cabinet bracket",
+            (x + width * dx, .18, z), (.06, .36, depth * .7), metal, collection, .006,
+        ))
+    parent_parts_at_origin(root, parts, x, z)
+    root.rotation_euler[1] = math.radians(asset.get("rotation_deg", 0))
+    return root
+
+
+def add_ac(asset, mat, collection):
+    x, z = asset["position"]["x_mm"] / 1000, asset["position"]["y_mm"] / 1000
+    width, depth, height = asset["width_mm"] / 1000, asset["depth_mm"] / 1000, asset["height_mm"] / 1000
+    root = bpy.data.objects.new(asset["label"], None); collection.objects.link(root)
+    metal = catalog_material("mat_metal_black")
+    louver = principled_material(f"{asset['id']}_louver", (0.72, 0.73, 0.74, 1), .3, .5)
+    if height > 1.0:
+        # Floor-standing cabinet unit.
+        parts = [
+            cube("AC body", (x, height / 2, z), (width, height, depth), mat, collection, .05),
+            cube("AC outlet", (x, height * .55, z - depth * .52), (width * .8, height * .55, .02), louver, collection, .01),
+            cube("AC display", (x + width * .3, height * .88, z - depth * .52), (width * .18, .05, .015), metal, collection, .004),
+        ]
+    else:
+        # Wall-mounted split unit floats at 2.1 m.
+        center_y = 2.05
+        parts = [
+            cube("AC body", (x, center_y, z), (width, height, depth), mat, collection, .06),
+            cube("AC outlet flap", (x, center_y - height * .28, z - depth * .52), (width * .9, .035, depth * .6), louver, collection, .01),
+            cube("AC display", (x - width * .32, center_y + .04, z - depth * .52), (.05, .12, .012), metal, collection, .004),
+        ]
+    parent_parts_at_origin(root, parts, x, z)
+    root.rotation_euler[1] = math.radians(asset.get("rotation_deg", 0))
+    return root
+
+
 def add_asset(asset, collection):
     mat = catalog_material(asset["material_id"])
     category = asset["category"]
@@ -493,6 +565,9 @@ def add_asset(asset, collection):
     if category == "table": return add_table(asset, mat, collection)
     if category == "chair": return add_chair(asset, mat, collection)
     if category == "table_lamp": return add_table_lamp(asset, mat, collection)
+    if category == "tv": return add_tv(asset, mat, collection)
+    if category == "tv_cabinet": return add_tv_cabinet(asset, mat, collection)
+    if category == "ac": return add_ac(asset, mat, collection)
     return add_cabinet(asset, mat, collection)
 
 

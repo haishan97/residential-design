@@ -6,7 +6,7 @@ import sqlite3
 import json
 import hashlib
 from collections.abc import Iterator
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .models import (
@@ -239,6 +239,40 @@ class SpecStore:
             )
             connection.execute(
                 "CREATE INDEX IF NOT EXISTS idx_cad_ingestions_project ON project_cad_ingestions(project_id, updated_at DESC)"
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_furniture_overlays (
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    asset_id TEXT NOT NULL,
+                    position_x_mm INTEGER,
+                    position_y_mm INTEGER,
+                    rotation_deg INTEGER,
+                    finish_material_id TEXT,
+                    wall_color_hex TEXT,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (project_id, asset_id)
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_custom_furniture (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    name TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    width_mm INTEGER NOT NULL,
+                    depth_mm INTEGER NOT NULL,
+                    height_mm INTEGER NOT NULL,
+                    position_x_mm INTEGER NOT NULL,
+                    position_y_mm INTEGER NOT NULL,
+                    rotation_deg INTEGER NOT NULL DEFAULT 0,
+                    params_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
             )
 
     def save_initial(self, response: DraftResponse) -> DraftResponse:
@@ -891,3 +925,143 @@ class SpecStore:
                 ("进程重启导致任务中断", datetime.now(UTC).isoformat(), created_before.isoformat()),
             )
         return cursor.rowcount
+
+    def upsert_furniture_overlay(
+        self,
+        project_id: str,
+        asset_id: str,
+        *,
+        position_x_mm: int | None = None,
+        position_y_mm: int | None = None,
+        rotation_deg: int | None = None,
+        finish_material_id: str | None = None,
+        wall_color_hex: str | None = None,
+    ) -> None:
+        self._ensure_project(project_id)
+        now = datetime.now(UTC).isoformat()
+        with self._session() as connection:
+            connection.execute(
+                """INSERT INTO project_furniture_overlays
+                   (project_id, asset_id, position_x_mm, position_y_mm, rotation_deg,
+                    finish_material_id, wall_color_hex, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(project_id, asset_id) DO UPDATE SET
+                       position_x_mm = COALESCE(excluded.position_x_mm, project_furniture_overlays.position_x_mm),
+                       position_y_mm = COALESCE(excluded.position_y_mm, project_furniture_overlays.position_y_mm),
+                       rotation_deg = COALESCE(excluded.rotation_deg, project_furniture_overlays.rotation_deg),
+                       finish_material_id = COALESCE(excluded.finish_material_id, project_furniture_overlays.finish_material_id),
+                       wall_color_hex = COALESCE(excluded.wall_color_hex, project_furniture_overlays.wall_color_hex),
+                       updated_at = excluded.updated_at""",
+                (
+                    project_id, asset_id, position_x_mm, position_y_mm,
+                    rotation_deg, finish_material_id, wall_color_hex, now,
+                ),
+            )
+
+    def list_furniture_overlays(self, project_id: str) -> list[dict[str, object]]:
+        self._ensure_project(project_id)
+        with self._session() as connection:
+            rows = connection.execute(
+                """SELECT asset_id, position_x_mm, position_y_mm, rotation_deg,
+                          finish_material_id, wall_color_hex
+                   FROM project_furniture_overlays WHERE project_id = ?""",
+                (project_id,),
+            ).fetchall()
+        return [
+            {
+                "asset_id": row[0],
+                "position_x_mm": row[1],
+                "position_y_mm": row[2],
+                "rotation_deg": row[3],
+                "finish_material_id": row[4],
+                "wall_color_hex": row[5],
+            }
+            for row in rows
+        ]
+
+    def clear_furniture_overlay(self, project_id: str, asset_id: str) -> bool:
+        self._ensure_project(project_id)
+        with self._session() as connection:
+            cursor = connection.execute(
+                "DELETE FROM project_furniture_overlays WHERE project_id = ? AND asset_id = ?",
+                (project_id, asset_id),
+            )
+        return cursor.rowcount > 0
+
+    def add_custom_furniture(
+        self,
+        *,
+        project_id: str,
+        identifier: str,
+        name: str,
+        category: str,
+        width_mm: int,
+        depth_mm: int,
+        height_mm: int,
+        position_x_mm: int,
+        position_y_mm: int,
+        params: dict[str, object],
+    ) -> dict[str, object]:
+        self._ensure_project(project_id)
+        now = datetime.now(UTC)
+        record = {
+            "id": identifier,
+            "project_id": project_id,
+            "name": name,
+            "category": category,
+            "width_mm": width_mm,
+            "depth_mm": depth_mm,
+            "height_mm": height_mm,
+            "position_x_mm": position_x_mm,
+            "position_y_mm": position_y_mm,
+            "rotation_deg": 0,
+            "params": params,
+            "created_at": now.isoformat(),
+            "updated_at": now.isoformat(),
+        }
+        with self._session() as connection:
+            connection.execute(
+                """INSERT INTO project_custom_furniture
+                   (id, project_id, name, category, width_mm, depth_mm, height_mm,
+                    position_x_mm, position_y_mm, rotation_deg, params_json, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    identifier, project_id, name, category, width_mm, depth_mm,
+                    height_mm, position_x_mm, position_y_mm, 0,
+                    json.dumps(params, ensure_ascii=False), now.isoformat(), now.isoformat(),
+                ),
+            )
+        return record
+
+    def list_custom_furniture(self, project_id: str) -> list[dict[str, object]]:
+        self._ensure_project(project_id)
+        with self._session() as connection:
+            rows = connection.execute(
+                """SELECT id, name, category, width_mm, depth_mm, height_mm,
+                          position_x_mm, position_y_mm, rotation_deg, params_json
+                   FROM project_custom_furniture WHERE project_id = ? ORDER BY created_at ASC""",
+                (project_id,),
+            ).fetchall()
+        return [
+            {
+                "id": row[0], "name": row[1], "category": row[2],
+                "width_mm": row[3], "depth_mm": row[4], "height_mm": row[5],
+                "position_x_mm": row[6], "position_y_mm": row[7],
+                "rotation_deg": row[8],
+                "params": json.loads(row[9]),
+            }
+            for row in rows
+        ]
+
+    def move_custom_furniture(
+        self, project_id: str, identifier: str, *, position_x_mm: int, position_y_mm: int, rotation_deg: int
+    ) -> None:
+        with self._session() as connection:
+            cursor = connection.execute(
+                """UPDATE project_custom_furniture
+                   SET position_x_mm = ?, position_y_mm = ?, rotation_deg = ?, updated_at = ?
+                   WHERE project_id = ? AND id = ?""",
+                (position_x_mm, position_y_mm, rotation_deg, datetime.now(UTC).isoformat(), project_id, identifier),
+            )
+        if cursor.rowcount != 1:
+            raise ProjectNotFoundError(f"Custom furniture {identifier} in project {project_id}")

@@ -1,35 +1,470 @@
 {
   "materials": [
-    {"id": "mat_oak", "name": "自然橡木", "category": "wood", "base_color": "#9a6f43", "roughness": 0.48, "metallic": 0.0},
-    {"id": "mat_walnut", "name": "胡桃木", "category": "wood", "base_color": "#5d3826", "roughness": 0.44, "metallic": 0.0},
-    {"id": "mat_linen_green", "name": "灰绿亚麻", "category": "fabric", "base_color": "#60766b", "roughness": 0.82, "metallic": 0.0},
-    {"id": "mat_linen_warm", "name": "暖灰织物", "category": "fabric", "base_color": "#b8aa94", "roughness": 0.84, "metallic": 0.0},
-    {"id": "mat_stone_light", "name": "浅灰石材", "category": "stone", "base_color": "#c8c5bc", "roughness": 0.36, "metallic": 0.0},
-    {"id": "mat_cabinet_white", "name": "哑光暖白烤漆", "category": "paint", "base_color": "#e6e2d8", "roughness": 0.32, "metallic": 0.0},
-    {"id": "mat_metal_black", "name": "黑色金属", "category": "metal", "base_color": "#24282a", "roughness": 0.28, "metallic": 0.78},
-    {"id": "mat_glass", "name": "清玻璃", "category": "glass", "base_color": "#dbe9e7", "roughness": 0.08, "metallic": 0.0},
-    {"id": "mat_gray_oak", "name": "灰橡木地板", "category": "wood", "base_color": "#8b8173", "roughness": 0.52, "metallic": 0.0},
-    {"id": "mat_herringbone", "name": "浅灰橡木人字拼", "category": "wood", "base_color": "#a69a89", "roughness": 0.50, "metallic": 0.0}
+    {
+      "id": "mat_oak",
+      "name": "自然橡木",
+      "category": "wood",
+      "base_color": "#9a6f43",
+      "roughness": 0.48,
+      "metallic": 0.0
+    },
+    {
+      "id": "mat_walnut",
+      "name": "胡桃木",
+      "category": "wood",
+      "base_color": "#5d3826",
+      "roughness": 0.44,
+      "metallic": 0.0
+    },
+    {
+      "id": "mat_linen_green",
+      "name": "灰绿亚麻",
+      "category": "fabric",
+      "base_color": "#60766b",
+      "roughness": 0.82,
+      "metallic": 0.0
+    },
+    {
+      "id": "mat_linen_warm",
+      "name": "暖灰织物",
+      "category": "fabric",
+      "base_color": "#b8aa94",
+      "roughness": 0.84,
+      "metallic": 0.0
+    },
+    {
+      "id": "mat_stone_light",
+      "name": "浅灰石材",
+      "category": "stone",
+      "base_color": "#c8c5bc",
+      "roughness": 0.36,
+      "metallic": 0.0
+    },
+    {
+      "id": "mat_cabinet_white",
+      "name": "哑光暖白烤漆",
+      "category": "paint",
+      "base_color": "#e6e2d8",
+      "roughness": 0.32,
+      "metallic": 0.0
+    },
+    {
+      "id": "mat_metal_black",
+      "name": "黑色金属",
+      "category": "metal",
+      "base_color": "#24282a",
+      "roughness": 0.28,
+      "metallic": 0.78
+    },
+    {
+      "id": "mat_glass",
+      "name": "清玻璃",
+      "category": "glass",
+      "base_color": "#dbe9e7",
+      "roughness": 0.08,
+      "metallic": 0.0
+    },
+    {
+      "id": "mat_gray_oak",
+      "name": "灰橡木地板",
+      "category": "wood",
+      "base_color": "#8b8173",
+      "roughness": 0.52,
+      "metallic": 0.0
+    },
+    {
+      "id": "mat_herringbone",
+      "name": "浅灰橡木人字拼",
+      "category": "wood",
+      "base_color": "#a69a89",
+      "roughness": 0.5,
+      "metallic": 0.0
+    },
+    {
+      "id": "mat_leather_black",
+      "name": "头层牛皮·黑",
+      "base_color": "#1f2124",
+      "roughness": 0.38
+    },
+    {
+      "id": "mat_leather_brown",
+      "name": "油蜡皮·棕",
+      "base_color": "#6e4326",
+      "roughness": 0.42
+    },
+    {
+      "id": "mat_leather_cream",
+      "name": "纳帕皮·奶白",
+      "base_color": "#d9cbb4",
+      "roughness": 0.4
+    },
+    {
+      "id": "mat_fabric_gray",
+      "name": "科技布·岩灰",
+      "base_color": "#8f8f8b",
+      "roughness": 0.86
+    },
+    {
+      "id": "mat_fabric_terracotta",
+      "name": "棉麻·陶土橘",
+      "base_color": "#b0664a",
+      "roughness": 0.88
+    },
+    {
+      "id": "mat_paint_warmwhite",
+      "name": "墙漆·暖白",
+      "base_color": "#e8e2d6",
+      "roughness": 0.72
+    },
+    {
+      "id": "mat_paint_sage",
+      "name": "墙漆·豆绿",
+      "base_color": "#b4bfa8",
+      "roughness": 0.74
+    },
+    {
+      "id": "mat_paint_clay",
+      "name": "墙漆·陶土粉",
+      "base_color": "#cfb3a5",
+      "roughness": 0.74
+    }
   ],
   "assets": [
-    {"id": "door_frame_standard", "name": "标准室内门框", "category": "door", "width_mm": 900, "depth_mm": 180, "height_mm": 2200, "material_id": "mat_walnut"},
-    {"id": "door_entry_security", "name": "入户防盗大门", "category": "door", "width_mm": 1100, "depth_mm": 220, "height_mm": 2200, "material_id": "mat_walnut"},
-    {"id": "sofa_3seat_modern", "name": "三人位现代沙发", "category": "sofa", "width_mm": 2400, "depth_mm": 920, "height_mm": 780, "material_id": "mat_linen_green"},
-    {"id": "sofa_case_modular_2800", "name": "2800组合沙发（案例代用）", "category": "sofa", "width_mm": 2800, "depth_mm": 1120, "height_mm": 580, "material_id": "mat_linen_warm"},
-    {"id": "sofa_case_compact_1960", "name": "1960组合沙发（案例代用）", "category": "sofa", "width_mm": 1960, "depth_mm": 840, "height_mm": 580, "material_id": "mat_linen_warm"},
-    {"id": "bed_queen_soft", "name": "1.8米软包床", "category": "bed", "width_mm": 1900, "depth_mm": 2150, "height_mm": 1050, "material_id": "mat_linen_warm"},
-    {"id": "bed_case_master_2300", "name": "2300主卧床（案例代用）", "category": "bed", "width_mm": 2300, "depth_mm": 2200, "height_mm": 1150, "material_id": "mat_linen_warm"},
-    {"id": "bed_case_guest_2120", "name": "2120次卧床（案例代用）", "category": "bed", "width_mm": 2120, "depth_mm": 2350, "height_mm": 860, "material_id": "mat_linen_warm"},
-    {"id": "bed_case_guest_2000", "name": "2000次卧床（案例代用）", "category": "bed", "width_mm": 2000, "depth_mm": 2220, "height_mm": 895, "material_id": "mat_linen_warm"},
-    {"id": "bed_case_guest_1800", "name": "1800次卧床（案例代用）", "category": "bed", "width_mm": 1800, "depth_mm": 2050, "height_mm": 925, "material_id": "mat_linen_warm"},
-    {"id": "dining_table_6", "name": "六人餐桌", "category": "table", "width_mm": 1800, "depth_mm": 900, "height_mm": 760, "material_id": "mat_oak"},
-    {"id": "dining_table_case_8", "name": "2500八人餐桌（案例代用）", "category": "table", "width_mm": 2500, "depth_mm": 1000, "height_mm": 750, "material_id": "mat_stone_light"},
-    {"id": "dining_chair_case", "name": "餐椅（案例代用）", "category": "chair", "width_mm": 490, "depth_mm": 490, "height_mm": 870, "material_id": "mat_linen_warm"},
-    {"id": "coffee_table_stone", "name": "石材茶几", "category": "table", "width_mm": 1200, "depth_mm": 650, "height_mm": 380, "material_id": "mat_stone_light"},
-    {"id": "wardrobe_2400", "name": "通高衣柜", "category": "cabinet", "width_mm": 2400, "depth_mm": 600, "height_mm": 2400, "material_id": "mat_cabinet_white"},
-    {"id": "kitchen_base_1800", "name": "厨房地柜台面", "category": "cabinet", "width_mm": 1800, "depth_mm": 620, "height_mm": 900, "material_id": "mat_cabinet_white"},
-    {"id": "bath_vanity_900", "name": "900浴室柜", "category": "cabinet", "width_mm": 900, "depth_mm": 520, "height_mm": 850, "material_id": "mat_oak"},
-    {"id": "lounge_chair", "name": "休闲单椅", "category": "chair", "width_mm": 760, "depth_mm": 820, "height_mm": 850, "material_id": "mat_linen_warm"},
-    {"id": "table_lamp_warm", "name": "暖光台灯", "category": "table_lamp", "width_mm": 320, "depth_mm": 320, "height_mm": 560, "material_id": "mat_metal_black"}
+    {
+      "id": "door_frame_standard",
+      "name": "标准室内门框",
+      "category": "door",
+      "width_mm": 900,
+      "depth_mm": 180,
+      "height_mm": 2200,
+      "material_id": "mat_walnut"
+    },
+    {
+      "id": "door_entry_security",
+      "name": "入户防盗大门",
+      "category": "door",
+      "width_mm": 1100,
+      "depth_mm": 220,
+      "height_mm": 2200,
+      "material_id": "mat_walnut"
+    },
+    {
+      "id": "sofa_3seat_modern",
+      "name": "三人位现代沙发",
+      "category": "sofa",
+      "width_mm": 2400,
+      "depth_mm": 920,
+      "height_mm": 780,
+      "material_id": "mat_linen_green",
+      "finish_options": [
+        "mat_leather_black",
+        "mat_leather_brown",
+        "mat_leather_cream",
+        "mat_fabric_gray",
+        "mat_linen_green",
+        "mat_fabric_terracotta",
+        "mat_linen_warm"
+      ]
+    },
+    {
+      "id": "sofa_case_modular_2800",
+      "name": "2800组合沙发（案例代用）",
+      "category": "sofa",
+      "width_mm": 2800,
+      "depth_mm": 1120,
+      "height_mm": 580,
+      "material_id": "mat_linen_warm",
+      "finish_options": [
+        "mat_leather_black",
+        "mat_leather_brown",
+        "mat_leather_cream",
+        "mat_fabric_gray",
+        "mat_linen_green",
+        "mat_fabric_terracotta",
+        "mat_linen_warm"
+      ]
+    },
+    {
+      "id": "sofa_case_compact_1960",
+      "name": "1960组合沙发（案例代用）",
+      "category": "sofa",
+      "width_mm": 1960,
+      "depth_mm": 840,
+      "height_mm": 580,
+      "material_id": "mat_linen_warm",
+      "finish_options": [
+        "mat_leather_black",
+        "mat_leather_brown",
+        "mat_leather_cream",
+        "mat_fabric_gray",
+        "mat_linen_green",
+        "mat_fabric_terracotta",
+        "mat_linen_warm"
+      ]
+    },
+    {
+      "id": "bed_queen_soft",
+      "name": "1.8米软包床",
+      "category": "bed",
+      "width_mm": 1900,
+      "depth_mm": 2150,
+      "height_mm": 1050,
+      "material_id": "mat_linen_warm",
+      "finish_options": [
+        "mat_linen_warm",
+        "mat_fabric_gray",
+        "mat_leather_cream",
+        "mat_linen_green"
+      ]
+    },
+    {
+      "id": "bed_case_master_2300",
+      "name": "2300主卧床（案例代用）",
+      "category": "bed",
+      "width_mm": 2300,
+      "depth_mm": 2200,
+      "height_mm": 1150,
+      "material_id": "mat_linen_warm",
+      "finish_options": [
+        "mat_linen_warm",
+        "mat_fabric_gray",
+        "mat_leather_cream",
+        "mat_linen_green"
+      ]
+    },
+    {
+      "id": "bed_case_guest_2120",
+      "name": "2120次卧床（案例代用）",
+      "category": "bed",
+      "width_mm": 2120,
+      "depth_mm": 2350,
+      "height_mm": 860,
+      "material_id": "mat_linen_warm",
+      "finish_options": [
+        "mat_linen_warm",
+        "mat_fabric_gray",
+        "mat_leather_cream",
+        "mat_linen_green"
+      ]
+    },
+    {
+      "id": "bed_case_guest_2000",
+      "name": "2000次卧床（案例代用）",
+      "category": "bed",
+      "width_mm": 2000,
+      "depth_mm": 2220,
+      "height_mm": 895,
+      "material_id": "mat_linen_warm",
+      "finish_options": [
+        "mat_linen_warm",
+        "mat_fabric_gray",
+        "mat_leather_cream",
+        "mat_linen_green"
+      ]
+    },
+    {
+      "id": "bed_case_guest_1800",
+      "name": "1800次卧床（案例代用）",
+      "category": "bed",
+      "width_mm": 1800,
+      "depth_mm": 2050,
+      "height_mm": 925,
+      "material_id": "mat_linen_warm",
+      "finish_options": [
+        "mat_linen_warm",
+        "mat_fabric_gray",
+        "mat_leather_cream",
+        "mat_linen_green"
+      ]
+    },
+    {
+      "id": "dining_table_6",
+      "name": "六人餐桌",
+      "category": "table",
+      "width_mm": 1800,
+      "depth_mm": 900,
+      "height_mm": 760,
+      "material_id": "mat_oak",
+      "finish_options": [
+        "mat_walnut",
+        "mat_oak",
+        "mat_stone_light",
+        "mat_metal_black"
+      ]
+    },
+    {
+      "id": "dining_table_case_8",
+      "name": "2500八人餐桌（案例代用）",
+      "category": "table",
+      "width_mm": 2500,
+      "depth_mm": 1000,
+      "height_mm": 750,
+      "material_id": "mat_stone_light",
+      "finish_options": [
+        "mat_walnut",
+        "mat_oak",
+        "mat_stone_light",
+        "mat_metal_black"
+      ]
+    },
+    {
+      "id": "dining_chair_case",
+      "name": "餐椅（案例代用）",
+      "category": "chair",
+      "width_mm": 490,
+      "depth_mm": 490,
+      "height_mm": 870,
+      "material_id": "mat_linen_warm",
+      "finish_options": [
+        "mat_leather_black",
+        "mat_leather_brown",
+        "mat_linen_warm",
+        "mat_fabric_gray"
+      ]
+    },
+    {
+      "id": "coffee_table_stone",
+      "name": "石材茶几",
+      "category": "table",
+      "width_mm": 1200,
+      "depth_mm": 650,
+      "height_mm": 380,
+      "material_id": "mat_stone_light",
+      "finish_options": [
+        "mat_walnut",
+        "mat_oak",
+        "mat_stone_light",
+        "mat_metal_black"
+      ]
+    },
+    {
+      "id": "wardrobe_2400",
+      "name": "通高衣柜",
+      "category": "cabinet",
+      "width_mm": 2400,
+      "depth_mm": 600,
+      "height_mm": 2400,
+      "material_id": "mat_cabinet_white",
+      "finish_options": [
+        "mat_cabinet_white",
+        "mat_walnut",
+        "mat_oak",
+        "mat_gray_oak"
+      ]
+    },
+    {
+      "id": "kitchen_base_1800",
+      "name": "厨房地柜台面",
+      "category": "cabinet",
+      "width_mm": 1800,
+      "depth_mm": 620,
+      "height_mm": 900,
+      "material_id": "mat_cabinet_white",
+      "finish_options": [
+        "mat_cabinet_white",
+        "mat_walnut",
+        "mat_oak",
+        "mat_gray_oak"
+      ]
+    },
+    {
+      "id": "bath_vanity_900",
+      "name": "900浴室柜",
+      "category": "cabinet",
+      "width_mm": 900,
+      "depth_mm": 520,
+      "height_mm": 850,
+      "material_id": "mat_oak",
+      "finish_options": [
+        "mat_cabinet_white",
+        "mat_walnut",
+        "mat_oak",
+        "mat_gray_oak"
+      ]
+    },
+    {
+      "id": "lounge_chair",
+      "name": "休闲单椅",
+      "category": "chair",
+      "width_mm": 760,
+      "depth_mm": 820,
+      "height_mm": 850,
+      "material_id": "mat_linen_warm",
+      "finish_options": [
+        "mat_leather_black",
+        "mat_leather_brown",
+        "mat_linen_warm",
+        "mat_fabric_gray"
+      ]
+    },
+    {
+      "id": "table_lamp_warm",
+      "name": "暖光台灯",
+      "category": "table_lamp",
+      "width_mm": 320,
+      "depth_mm": 320,
+      "height_mm": 560,
+      "material_id": "mat_metal_black",
+      "finish_options": [
+        "mat_metal_black",
+        "mat_walnut"
+      ]
+    },
+    {
+      "id": "tv_wall_65",
+      "name": "65 寸壁挂电视",
+      "category": "tv",
+      "material_id": "mat_metal_black",
+      "width_mm": 1450,
+      "depth_mm": 90,
+      "height_mm": 840,
+      "movable": true,
+      "finish_options": [
+        "mat_metal_black"
+      ]
+    },
+    {
+      "id": "tv_cabinet_1800",
+      "name": "悬浮电视柜 1.8 米",
+      "category": "tv_cabinet",
+      "material_id": "mat_walnut",
+      "width_mm": 1800,
+      "depth_mm": 380,
+      "height_mm": 420,
+      "movable": true,
+      "finish_options": [
+        "mat_walnut",
+        "mat_oak",
+        "mat_cabinet_white",
+        "mat_gray_oak"
+      ]
+    },
+    {
+      "id": "ac_wall_mounted",
+      "name": "壁挂空调 1.5 匹",
+      "category": "ac",
+      "material_id": "mat_cabinet_white",
+      "width_mm": 880,
+      "depth_mm": 210,
+      "height_mm": 300,
+      "movable": true,
+      "finish_options": [
+        "mat_cabinet_white"
+      ]
+    },
+    {
+      "id": "ac_floor_standing",
+      "name": "立式柜机 3 匹",
+      "category": "ac",
+      "material_id": "mat_cabinet_white",
+      "width_mm": 500,
+      "depth_mm": 320,
+      "height_mm": 1800,
+      "movable": true,
+      "finish_options": [
+        "mat_cabinet_white",
+        "mat_metal_black"
+      ]
+    }
   ]
 }

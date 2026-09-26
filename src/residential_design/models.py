@@ -470,17 +470,20 @@ class RenderAsset(StrictModel):
     label: str
     category: str
     position: Point2D
-    width_mm: int = Field(ge=100)
-    depth_mm: int = Field(ge=100)
-    height_mm: int = Field(ge=100)
+    width_mm: int = Field(ge=40)
+    depth_mm: int = Field(ge=40)
+    height_mm: int = Field(ge=40)
     rotation_deg: int = 0
     material_id: str
     room_name: str | None = None
     movable: bool = True
-    provenance: Literal["catalog_placeholder", "user_selected", "source_drawing"] = (
+    provenance: Literal["catalog_placeholder", "user_selected", "source_drawing", "custom_match"] = (
         "catalog_placeholder"
     )
     confidence: float = Field(default=0.5, ge=0, le=1)
+    # Parametric style for custom-built furniture (cushion count, arm/leg
+    # style, ...); consumed by the deterministic builders.
+    custom_params: dict[str, Any] | None = None
 
 
 class RenderFloorSlab(StrictModel):
@@ -562,6 +565,33 @@ class RenderPreview(StrictModel):
     floor_slabs: list[RenderFloorSlab] = Field(default_factory=list)
     floor_zones: list[RenderFloorZone] = Field(default_factory=list)
     material_ids: list[str] = Field(default_factory=list)
+    # Client-picked wall paint (overlay), consumed by worker + viewport.
+    wall_color_hex: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+# Furniture spec extracted from a client-supplied photo (e.g. a Taobao
+# listing); the deterministic builders turn this into a parametric model.
+class FurnitureExtraction(StrictModel):
+    category: Literal["sofa", "bed", "table", "cabinet", "chair", "table_lamp", "tv", "tv_cabinet", "ac"]
+    style_label: str = Field(min_length=1, max_length=40)
+    primary_color_hex: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    secondary_color_hex: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    upholstery: Literal["leather", "fabric", "wood", "metal", "stone"] = "fabric"
+    cushion_count: int = Field(default=3, ge=1, le=4)
+    arm_style: Literal["square", "round", "none"] = "square"
+    leg_style: Literal["wood", "metal"] = "wood"
+    notes: str = Field(default="", max_length=400)
+
+
+class FurnitureTransformRequest(StrictModel):
+    position_x_mm: int | None = Field(default=None, ge=60, le=30_000)
+    position_y_mm: int | None = Field(default=None, ge=60, le=30_000)
+    rotation_deg: int | None = Field(default=None, ge=-360, le=360)
+    finish_material_id: str | None = Field(default=None, max_length=40)
+
+
+class WallFinishRequest(StrictModel):
+    color_hex: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 class ProjectPreview(StrictModel):

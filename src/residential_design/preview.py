@@ -846,6 +846,9 @@ def _room_render_assets(rooms: list[PreviewRoom]) -> list[RenderAsset]:
                     _catalog_asset("sofa_3seat_modern", instance_id=f"asset_{room.id}_sofa", position=_point(min_x + round(width * 0.30), min_y + round(depth * 0.58)), room_name=room.name),
                     _catalog_asset("coffee_table_stone", instance_id=f"asset_{room.id}_coffee", position=_point(min_x + round(width * 0.52), min_y + round(depth * 0.58)), room_name=room.name),
                     _catalog_asset("dining_table_6", instance_id=f"asset_{room.id}_dining", position=_point(min_x + round(width * 0.72), min_y + round(depth * 0.25)), rotation_deg=90, room_name=room.name),
+                    _catalog_asset("tv_cabinet_1800", instance_id=f"asset_{room.id}_tvcabinet", position=_point(min_x + round(width * 0.50), max_y - 220), room_name=room.name),
+                    _catalog_asset("tv_wall_65", instance_id=f"asset_{room.id}_tv", position=_point(min_x + round(width * 0.50), max_y - 80), room_name=room.name),
+                    _catalog_asset("ac_wall_mounted", instance_id=f"asset_{room.id}_ac", position=_point(min_x + 320, min_y + 220), rotation_deg=180, room_name=room.name),
                 ]
             )
         elif room.type == "bedroom":
@@ -885,6 +888,9 @@ def _apply_object_intents(
         "dining_table": "dining_table_6",
         "chair": "lounge_chair",
         "table_lamp": "table_lamp_warm",
+        "tv": "tv_wall_65",
+        "tv_cabinet": "tv_cabinet_1800",
+        "ac": "ac_floor_standing",
     }
     category_aliases = {
         "沙发": "sofa",
@@ -896,6 +902,11 @@ def _apply_object_intents(
         "衣柜": "cabinet",
         "柜子": "cabinet",
         "餐椅": "chair",
+        "电视柜": "tv_cabinet",
+        "电视": "tv",
+        "电视机": "tv",
+        "空调": "ac",
+        "柜机": "ac",
     }
     action_aliases = {
         "移动": "move",

@@ -52,6 +52,8 @@ from .models import (
     ProjectMemory,
     ProjectDrawingFile,
     ProjectPreview,
+    Point2D,
+    RenderAsset,
     ProjectWorkflow,
     ProjectSummary,
     ProjectSpec,
@@ -182,6 +184,12 @@ def _asset_root(settings: Settings) -> Path:
 
 
 def _build_project_preview(store: SpecStore, spec: ProjectSpec) -> ProjectPreview:
+    preview = _compile_project_preview(store, spec)
+    _apply_furniture_overlays(store, preview)
+    return preview
+
+
+def _compile_project_preview(store: SpecStore, spec: ProjectSpec) -> ProjectPreview:
     if not spec.cad_imports:
         return build_preview(spec)
     binding = spec.cad_imports[-1]
@@ -194,6 +202,48 @@ def _build_project_preview(store: SpecStore, spec: ProjectSpec) -> ProjectPrevie
     if not ir_path.is_file():
         return build_preview(spec)
     return build_preview(spec, ingestion, read_scene_ir(ir_path))
+
+
+def _apply_furniture_overlays(store: SpecStore, preview: ProjectPreview) -> None:
+    """Merge client drag/finish/wall-paint overlays and custom furniture."""
+    project_id = preview.project_id
+    for record in store.list_custom_furniture(project_id):
+        params = record["params"]
+        preview.render.assets.append(RenderAsset(
+            id=f"custom_{record['id']}",
+            catalog_id=f"custom:{record['category']}",
+            label=str(record["name"]),
+            category=str(record["category"]),
+            position=Point2D(x_mm=int(record["position_x_mm"]), y_mm=int(record["position_y_mm"])),
+            width_mm=int(record["width_mm"]),
+            depth_mm=int(record["depth_mm"]),
+            height_mm=int(record["height_mm"]),
+            material_id=str(params.get("primary_color_hex") or "#8f8f8b"),
+            movable=True,
+            provenance="custom_match",
+            confidence=0.62,
+            custom_params=params,
+        ))
+    for overlay in store.list_furniture_overlays(project_id):
+        if overlay["asset_id"] == "__wall__":
+            if overlay["wall_color_hex"]:
+                preview.render.wall_color_hex = overlay["wall_color_hex"]
+            continue
+        asset = next(
+            (item for item in preview.render.assets if item.id == overlay["asset_id"]),
+            None,
+        )
+        if asset is None:
+            continue
+        if overlay["position_x_mm"] is not None or overlay["position_y_mm"] is not None:
+            asset.position = Point2D(
+                x_mm=int(overlay["position_x_mm"] if overlay["position_x_mm"] is not None else asset.position.x_mm),
+                y_mm=int(overlay["position_y_mm"] if overlay["position_y_mm"] is not None else asset.position.y_mm),
+            )
+        if overlay["rotation_deg"] is not None:
+            asset.rotation_deg = int(overlay["rotation_deg"])
+        if overlay["finish_material_id"]:
+            asset.material_id = str(overlay["finish_material_id"])
 
 
 def _build_project_workflow(
