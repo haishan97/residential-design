@@ -27,6 +27,7 @@ dev = [
   "pypdf>=6,<7",
   "pytest>=8.4,<9",
   "pytest-asyncio>=1.1,<2",
+  "ruff>=0.16,<1",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -37,3 +38,31 @@ addopts = "-q"
 pythonpath = ["src"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "B",   # flake8-bugbear (common correctness bugs)
+  "UP",  # pyupgrade
+  "SIM", # flake8-simplify
+  "RUF", # ruff-specific
+]
+ignore = [
+  "E501",   # long lines are tolerated in domain-heavy geometry code
+  "SIM105", # contextlib.suppress is less readable than try/except here
+  "RUF001", # Chinese strings contain full-width punctuation by design
+  "RUF002", # ditto for docstrings
+  "RUF003", # ditto for comments
+  "B008",   # FastAPI Depends()/Query() in defaults is the framework idiom
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Blender background worker: dense geometry/material code is much harder to
+# read when every statement is forced onto its own line.
+"src/residential_design/blender_worker.py" = ["E701", "E702"]

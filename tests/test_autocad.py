@@ -11,10 +11,8 @@ from residential_design.autocad import (
     find_oda_converter_executable,
 )
 from residential_design.models import (
-    CadPreviewEntity,
     ConstructionPreview,
     MepPreview,
-    Point2D,
     ProjectContext,
     ProjectPreview,
     ProjectSpec,

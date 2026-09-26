@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -71,6 +70,10 @@ def _call_tool(name: str, arguments: dict) -> dict:
 
 
 def serve() -> None:
+    # MCP payloads carry non-ASCII (Chinese labels); without this a zh-CN
+    # Windows host decodes UTF-8 requests as cp936 and kills the serve loop.
+    sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     for raw_line in sys.stdin:
         if not raw_line.strip():
             continue

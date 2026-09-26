@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from .clarification import select_questions
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from .models import Assumption, DraftResponse, IntentResult, ProjectSpec
-from .providers import IntentProvider
+from .providers import IntentProvider, current_provider_usage
 from .rules import validate_spec
 
 
@@ -14,6 +14,10 @@ DEFAULT_ASSUMPTIONS = (
     ("/defaults/socket_height_mm", 300, "住宅项目初始默认值，可随时覆盖"),
     ("/defaults/switch_height_mm", 1350, "住宅项目初始默认值，可随时覆盖"),
 )
+
+# Bound the appended source_text: every chat message would otherwise grow the
+# per-version stored payload quadratically. Full text stays in project_messages.
+MAX_SOURCE_TEXT_CHARS = 8000
 
 
 def build_spec(text: str, intent: IntentResult) -> ProjectSpec:
@@ -41,12 +45,13 @@ async def create_draft(
     spec = build_spec(text, intent)
     questions = select_questions(spec, limit=3)
     validation = validate_spec(spec)
+    actual_source, actual_model = current_provider_usage(provider_source, model)
     return DraftResponse(
         spec=spec,
         questions=questions,
         validation=validation,
-        provider_source=getattr(provider, "last_source", provider_source),
-        model=getattr(provider, "last_model", model),
+        provider_source=actual_source or provider_source,
+        model=actual_model or model,
     )
 
 
@@ -67,11 +72,12 @@ def update_spec(current: DraftResponse, text: str, intent: IntentResult, *, prov
     )
     spec.explicit_preferences = list(dict.fromkeys([*spec.explicit_preferences, *intent.explicit_preferences]))
     spec.provenance.extend(intent.provenance)
-    spec.source_text = f"{spec.source_text}\n{text}"
+    merged_source = f"{spec.source_text}\n{text}" if spec.source_text else text
+    spec.source_text = merged_source[-MAX_SOURCE_TEXT_CHARS:]
     spec.parent_version = spec.spec_version
     spec.spec_version += 1
     spec.change_reason = "chat_update"
-    spec.created_at = datetime.now(timezone.utc)
+    spec.created_at = datetime.now(UTC)
     questions = select_questions(spec, limit=3)
     validation = validate_spec(spec)
     return DraftResponse(

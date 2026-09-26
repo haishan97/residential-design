@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 import json
 from typing import Any
 
@@ -183,7 +183,7 @@ def apply_clarification_answers(
 
     spec.spec_version = current.spec.spec_version + 1
     spec.parent_version = current.spec.spec_version
-    spec.created_at = datetime.now(timezone.utc)
+    spec.created_at = datetime.now(UTC)
     spec.change_reason = "clarification_answers:" + ",".join(
         answer.question_id for answer in answers
     )

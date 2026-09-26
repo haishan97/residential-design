@@ -45,6 +45,16 @@ def _is_nonprinting_cad_entity(entity) -> bool:
     return (entity.source_layer, entity.source_block) in NONPRINTING_CAD_BLOCKS
 
 
+def _coerce_int(value: object, default: int) -> int:
+    """Model-controlled parameters may hold strings or None; degrade, never crash."""
+    if isinstance(value, bool) or value is None:
+        return default
+    try:
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return default
+
+
 def _entity_center(entity) -> Point2D:
     return _point(
         round(sum(point.x_mm for point in entity.points) / len(entity.points)),
@@ -55,31 +65,66 @@ def _entity_center(entity) -> Point2D:
 def _cluster_points(
     points: list[Point2D], radius_mm: int
 ) -> list[tuple[Point2D, int]]:
-    remaining = sorted(points, key=lambda point: (point.x_mm, point.y_mm))
-    clusters: list[tuple[Point2D, int]] = []
-    while remaining:
-        members = [remaining.pop(0)]
-        changed = True
-        while changed:
-            changed = False
-            for point in remaining[:]:
-                if any(
-                    math.hypot(point.x_mm - member.x_mm, point.y_mm - member.y_mm)
-                    <= radius_mm
-                    for member in members
-                ):
-                    members.append(point)
-                    remaining.remove(point)
-                    changed = True
-        clusters.append(
-            (
-                _point(
-                    round(sum(point.x_mm for point in members) / len(members)),
-                    round(sum(point.y_mm for point in members) / len(members)),
-                ),
-                len(members),
-            )
+    """Single-linkage clustering via union-find over a spatial hash grid.
+
+    Cell size equals the radius, so any pair within radius_mm necessarily sits
+    in adjacent cells; only 3x3 neighbourhood pairs need a distance check,
+    which keeps dense CAD drawings linear instead of quadratic.
+    """
+    if not points:
+        return []
+    cell = max(1, radius_mm)
+    grid: dict[tuple[int, int], list[int]] = {}
+    for index, point in enumerate(points):
+        grid.setdefault((point.x_mm // cell, point.y_mm // cell), []).append(index)
+
+    parents = list(range(len(points)))
+
+    def find(index: int) -> int:
+        while parents[index] != index:
+            parents[index] = parents[parents[index]]
+            index = parents[index]
+        return index
+
+    def union(first: int, second: int) -> None:
+        first_root, second_root = find(first), find(second)
+        if first_root != second_root:
+            parents[second_root] = first_root
+
+    for (cell_x, cell_y), bucket in grid.items():
+        for offset_x in (-1, 0, 1):
+            for offset_y in (-1, 0, 1):
+                neighbours = grid.get((cell_x + offset_x, cell_y + offset_y))
+                if neighbours is None:
+                    continue
+                for first in bucket:
+                    first_point = points[first]
+                    for second in neighbours:
+                        if first == second:
+                            continue
+                        second_point = points[second]
+                        if (
+                            math.hypot(
+                                first_point.x_mm - second_point.x_mm,
+                                first_point.y_mm - second_point.y_mm,
+                            )
+                            <= radius_mm
+                        ):
+                            union(first, second)
+
+    grouped: dict[int, list[Point2D]] = {}
+    for index, point in enumerate(points):
+        grouped.setdefault(find(index), []).append(point)
+    clusters = [
+        (
+            _point(
+                round(sum(point.x_mm for point in members) / len(members)),
+                round(sum(point.y_mm for point in members) / len(members)),
+            ),
+            len(members),
         )
+        for members in grouped.values()
+    ]
     return sorted(clusters, key=lambda item: (-item[1], item[0].y_mm, item[0].x_mm))
 
 
@@ -171,9 +216,16 @@ def _cluster_opening_entities(entities: list, *, gap_mm: int) -> list[list]:
         if first_root != second_root:
             parents[second_root] = first_root
 
-    for index, first in enumerate(bounds):
-        for other_index in range(index):
-            if _bounds_gap(first, bounds[other_index]) <= gap_mm:
+    order = sorted(range(len(entities)), key=lambda idx: bounds[idx][0])
+    for position, index in enumerate(order):
+        first = bounds[index]
+        for other_position in range(position):
+            other_index = order[other_position]
+            other = bounds[other_index]
+            if other[0] > first[2] + gap_mm:
+                # order is sorted by min_x, so every later candidate is farther
+                break
+            if _bounds_gap(first, other) <= gap_mm:
                 union(index, other_index)
 
     grouped: dict[int, list] = {}
@@ -221,7 +273,7 @@ def _opening_axis_from_entities(
             )
     segments: list[tuple[float, float, float, float]] = []
     for entity in entities:
-        for start, end in zip(entity.points, entity.points[1:]):
+        for start, end in zip(entity.points, entity.points[1:], strict=False):
             dx, dy = end.x_mm - start.x_mm, end.y_mm - start.y_mm
             length = math.hypot(dx, dy)
             if not 300 <= length <= maximum_width_mm:
@@ -374,7 +426,7 @@ def _transverse_window_axis(
     segments = [
         (start, end)
         for entity in entities
-        for start, end in zip(entity.points, entity.points[1:])
+        for start, end in zip(entity.points, entity.points[1:], strict=False)
         if start != end
     ]
     if not segments:
@@ -879,7 +931,7 @@ def _apply_object_intents(
             "x_mm" in parameters or "y_mm" in parameters
         ):
             action = "add"
-        requested_width = int(parameters.get("width_mm", 0) or 0)
+        requested_width = _coerce_int(parameters.get("width_mm", 0) or 0, 0)
         if action == "add" and "catalog_id" not in parameters:
             if category == "sofa":
                 parameters["catalog_id"] = (
@@ -905,27 +957,29 @@ def _apply_object_intents(
                 continue
             from_x = parameters.get("from_x_mm")
             from_y = parameters.get("from_y_mm")
-            requested_width = int(parameters.get("width_mm", 0) or 0)
+            requested_width = _coerce_int(parameters.get("width_mm", 0) or 0, 0)
             candidates.sort(
                 key=lambda candidate: (
-                    0 if from_x is None else abs(candidate.position.x_mm - int(from_x)),
-                    0 if from_y is None else abs(candidate.position.y_mm - int(from_y)),
+                    0 if from_x is None else abs(candidate.position.x_mm - _coerce_int(from_x, candidate.position.x_mm)),
+                    0 if from_y is None else abs(candidate.position.y_mm - _coerce_int(from_y, candidate.position.y_mm)),
                     0 if not requested_width else abs(candidate.width_mm - requested_width),
                     candidate.provenance != "user_selected",
                     candidate.id,
                 )
             )
             asset = candidates[0]
-            x = int(
+            x = _coerce_int(
                 parameters.get(
                     "to_x_mm", parameters.get("x_mm", asset.position.x_mm)
-                )
-            ) + int(parameters.get("dx_mm", 0))
-            y = int(
+                ),
+                asset.position.x_mm,
+            ) + _coerce_int(parameters.get("dx_mm", 0), 0)
+            y = _coerce_int(
                 parameters.get(
                     "to_y_mm", parameters.get("y_mm", asset.position.y_mm)
-                )
-            ) + int(parameters.get("dy_mm", 0))
+                ),
+                asset.position.y_mm,
+            ) + _coerce_int(parameters.get("dy_mm", 0), 0)
             placement = str(parameters.get("placement", ""))
             room = next((item for item in rooms if requested_room and requested_room in item.name), None)
             if room is None and asset.room_name:
@@ -952,7 +1006,7 @@ def _apply_object_intents(
             y = max(min_y + margin_y, min(max_y - margin_y, y))
             asset.position = _point(x, y)
             if "rotation_deg" in parameters:
-                asset.rotation_deg = int(parameters["rotation_deg"]) % 360
+                asset.rotation_deg = _coerce_int(parameters["rotation_deg"], asset.rotation_deg) % 360
             asset.provenance = "user_selected"
             asset.confidence = 1.0
         elif action == "add" and (
@@ -977,26 +1031,26 @@ def _apply_object_intents(
                 position = _point(width // 2, depth // 2)
             if "x_mm" in parameters or "y_mm" in parameters:
                 position = _point(
-                    int(parameters.get("x_mm", position.x_mm)),
-                    int(parameters.get("y_mm", position.y_mm)),
+                    _coerce_int(parameters.get("x_mm", position.x_mm), position.x_mm),
+                    _coerce_int(parameters.get("y_mm", position.y_mm), position.y_mm),
                 )
             quantity = max(1, min(12, intent.quantity))
             for quantity_index in range(quantity):
-                offset = int(parameters.get("spacing_mm", 650)) * quantity_index
+                offset = _coerce_int(parameters.get("spacing_mm", 650), 650) * quantity_index
                 instance = _catalog_asset(
                     identifier,
                     instance_id=(
                         f"asset_chat_{category}_{intent_index}_{quantity_index + 1}"
                     ),
                     position=_point(position.x_mm + offset, position.y_mm),
-                    rotation_deg=int(parameters.get("rotation_deg", 0)),
+                    rotation_deg=_coerce_int(parameters.get("rotation_deg", 0), 0),
                     width_mm=(
-                        int(parameters["width_mm"])
+                        _coerce_int(parameters["width_mm"], 0)
                         if "width_mm" in parameters
                         else None
                     ),
                     depth_mm=(
-                        int(parameters["depth_mm"])
+                        _coerce_int(parameters["depth_mm"], 0)
                         if "depth_mm" in parameters
                         else None
                     ),
@@ -1005,7 +1059,7 @@ def _apply_object_intents(
                 )
                 updates: dict[str, object] = {"provenance": "user_selected"}
                 if "height_mm" in parameters:
-                    updates["height_mm"] = int(parameters["height_mm"])
+                    updates["height_mm"] = _coerce_int(parameters["height_mm"], 0)
                 instance = instance.model_copy(update=updates)
                 duplicate = next(
                     (
@@ -1058,7 +1112,10 @@ def _entry_requested(spec: ProjectSpec) -> bool:
 def _entry_dimensions(spec: ProjectSpec) -> tuple[int, int]:
     for intent in reversed(spec.object_intents):
         if intent.category == "entry_door":
-            return int(intent.parameters.get("width_mm", 1100)), int(intent.parameters.get("height_mm", 2200))
+            return (
+                _coerce_int(intent.parameters.get("width_mm", 1100), 1100),
+                _coerce_int(intent.parameters.get("height_mm", 2200), 2200),
+            )
     return 1100, 2200
 
 
@@ -1560,7 +1617,9 @@ def _build_cad_mep_preview(
             MepRoute(id="route_cad_hot_trunk", system="hot_water", label="热水主干建议 DN20", points=[heater, _point(hot_spine_x, heater.y_mm), _point(hot_spine_x, min_service_y), _point(hot_spine_x, max_service_y)], diameter_mm=20, confidence=0.55, route_kind="trunk", knowledge_refs=["PRACTICE.WATER.MANIFOLD", "PRACTICE.MEP.ROUTE_COORDINATION"]),
         ]
     )
-    for index, ((label, _), cold, hot) in enumerate(zip(wet_points, cold_terminals, hot_terminals), start=1):
+    for index, ((label, _), cold, hot) in enumerate(
+        zip(wet_points, cold_terminals, hot_terminals, strict=False), start=1
+    ):
         routes.extend(
             [
                 MepRoute(id=f"route_cad_cold_{index}", system="cold_water", label=f"{label}冷水支管建议", points=[_point(cold_spine_x, cold.y_mm), cold], diameter_mm=20, confidence=0.58, route_kind="branch", knowledge_refs=["PRACTICE.WATER.MANIFOLD"]),

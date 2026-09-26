@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
+import shutil
 import subprocess
 import tempfile
-import shutil
+import uuid
 from pathlib import Path
 
 from .config import Settings
@@ -17,6 +19,8 @@ from .models import (
     BlenderSystemInfo,
     ProjectPreview,
 )
+
+logger = logging.getLogger(__name__)
 
 
 DEFAULT_WINDOWS_PATHS = (
@@ -44,15 +48,8 @@ def find_blender_executable(settings: Settings) -> Path | None:
 
 
 def _which(name: str) -> Path | None:
-    try:
-        completed = subprocess.run(
-            ["where.exe", name], capture_output=True, text=True, timeout=2,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    first = next((line.strip() for line in completed.stdout.splitlines() if line.strip()), None)
-    return Path(first) if first else None
+    found = shutil.which(name)
+    return Path(found) if found else None
 
 
 def blender_info(settings: Settings) -> BlenderSystemInfo:
@@ -85,54 +82,93 @@ async def render_preview(
         )
     output_dir = output_root / _safe_id(preview.project_id) / f"v{preview.spec_version}"
     output_dir.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".json", prefix="preview-", dir=output_dir,
-        encoding="utf-8", delete=False,
-    ) as handle:
-        payload = preview.model_dump(mode="json")
-        payload["render_options"] = (
-            render_options or BlenderRenderRequest()
-        ).model_dump(mode="json")
-        json.dump(payload, handle, ensure_ascii=False)
-        input_path = Path(handle.name)
     options = render_options or BlenderRenderRequest()
     variant = _render_variant(options)
     blend_path = output_dir / f"scene-{variant}.blend"
     image_path = output_dir / f"render-{variant}.png"
+    # Render into an isolated staging directory and only promote complete
+    # outputs into the version directory on success, so a failed render can
+    # never present stale files from a previous attempt as a fresh result.
+    staging_dir = Path(tempfile.mkdtemp(prefix="render-", dir=output_dir))
+    staging_blend = staging_dir / blend_path.name
+    staging_image = staging_dir / image_path.name
     script_path = Path(__file__).with_name("blender_worker.py")
+    ascii_script: Path | None = None
     if any(ord(character) > 127 for character in str(script_path)):
-        ascii_script = Path(tempfile.gettempdir()) / "residential_design_blender_worker.py"
+        # Blender rejects worker scripts under non-ASCII install paths; give
+        # each render its own ASCII-named copy so concurrent renders cannot
+        # race the shared temp file against a starting Blender process.
+        ascii_script = Path(tempfile.gettempdir()) / f"rd_blender_worker_{uuid.uuid4().hex}.py"
         shutil.copyfile(script_path, ascii_script)
         script_path = ascii_script
+    with tempfile.NamedTemporaryFile(
+        mode="w", suffix=".json", prefix="preview-", dir=staging_dir,
+        encoding="utf-8", delete=False,
+    ) as handle:
+        payload = preview.model_dump(mode="json")
+        payload["render_options"] = options.model_dump(mode="json")
+        json.dump(payload, handle, ensure_ascii=False)
+        input_path = Path(handle.name)
     command = [
         str(executable), "--background", "--python", str(script_path), "--",
-        str(input_path), str(blend_path), str(image_path),
+        str(input_path), str(staging_blend), str(staging_image),
     ]
     try:
-        completed = await asyncio.to_thread(
-            subprocess.run, command, capture_output=True, text=True,
-            encoding="utf-8", errors="replace",
-            timeout=settings.blender_render_timeout_seconds, check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return BlenderRenderResult(
-            ok=False, project_id=preview.project_id, spec_version=preview.spec_version,
-            executable=str(executable), error="Blender render timed out.",
-        )
+        try:
+            completed = await asyncio.to_thread(
+                subprocess.run, command, capture_output=True, text=True,
+                encoding="utf-8", errors="replace",
+                timeout=settings.blender_render_timeout_seconds, check=False,
+            )
+        except subprocess.TimeoutExpired:
+            _discard_variant_outputs(output_dir, variant)
+            return BlenderRenderResult(
+                ok=False, project_id=preview.project_id, spec_version=preview.spec_version,
+                executable=str(executable), error="Blender render timed out.",
+            )
+        if completed.returncode != 0 or not staging_blend.is_file() or not staging_image.is_file():
+            logger.error(
+                "Blender render failed for %s v%s variant=%s returncode=%s\n%s",
+                preview.project_id, preview.spec_version, variant, completed.returncode,
+                (completed.stderr or completed.stdout or "").strip()[-4000:],
+            )
+            _discard_variant_outputs(output_dir, variant)
+            tail = (completed.stderr or completed.stdout or "Blender worker failed").strip().splitlines()
+            return BlenderRenderResult(
+                ok=False, project_id=preview.project_id, spec_version=preview.spec_version,
+                executable=str(executable), error=" ".join(tail[-4:])[:1000],
+            )
+        _promote_render_outputs(staging_dir, output_dir, blend_path.name, image_path.name)
     finally:
         input_path.unlink(missing_ok=True)
-    if completed.returncode != 0 or not blend_path.is_file() or not image_path.is_file():
-        tail = (completed.stderr or completed.stdout or "Blender worker failed").strip().splitlines()
-        return BlenderRenderResult(
-            ok=False, project_id=preview.project_id, spec_version=preview.spec_version,
-            executable=str(executable), error=" ".join(tail[-4:])[:1000],
-        )
+        if ascii_script is not None:
+            ascii_script.unlink(missing_ok=True)
+        shutil.rmtree(staging_dir, ignore_errors=True)
     images = _collect_render_images(preview, image_path)
     return BlenderRenderResult(
         ok=True, project_id=preview.project_id, spec_version=preview.spec_version,
         executable=str(executable), blend_path=str(blend_path), image_path=str(image_path),
         images=images,
     )
+
+
+def _discard_variant_outputs(output_dir: Path, variant: str) -> None:
+    blend_path = output_dir / f"scene-{variant}.blend"
+    blend_path.unlink(missing_ok=True)
+    for stale in output_dir.glob(f"render-{variant}*.png"):
+        stale.unlink(missing_ok=True)
+
+
+def _promote_render_outputs(
+    staging_dir: Path, output_dir: Path, blend_name: str, image_name: str
+) -> None:
+    # Drop previous per-view renders first so a render with fewer camera views
+    # cannot leave stale view images behind for the glob to pick up.
+    for stale in output_dir.glob(f"{Path(image_name).stem}-*.png"):
+        stale.unlink(missing_ok=True)
+    os.replace(staging_dir / blend_name, output_dir / blend_name)
+    for rendered in sorted(staging_dir.glob("*.png")):
+        os.replace(rendered, output_dir / rendered.name)
 
 
 def _collect_render_images(

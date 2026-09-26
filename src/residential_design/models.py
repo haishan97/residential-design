@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 Millimetres = Annotated[int, Field(ge=0, le=100_000)]
@@ -82,7 +82,7 @@ class ProjectContext(StrictModel):
     bathroom_locations: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def area_order_is_valid(self) -> "ProjectContext":
+    def area_order_is_valid(self) -> ProjectContext:
         if (
             self.area_min_m2 is not None
             and self.area_max_m2 is not None
@@ -106,6 +106,29 @@ class ObjectIntent(StrictModel):
     parameters: dict[str, int | float | str | bool] = Field(default_factory=dict)
     source_text: str | None = None
 
+    @field_validator("parameters", mode="before")
+    @classmethod
+    def _coerce_numeric_parameters(cls, value: Any) -> Any:
+        """LLM output may put dimension strings like "900.5" into *_mm keys.
+
+        Coerce parseable numerics so downstream `int()` consumers never see
+        strings; drop unparseable values instead of rejecting the whole intent,
+        which would otherwise brick persisted specs on re-validation.
+        """
+        if not isinstance(value, dict):
+            return value
+        cleaned: dict[str, int | float | str | bool] = {}
+        for key, item in value.items():
+            if isinstance(item, str) and (key.endswith("_mm") or key.endswith("_deg")):
+                try:
+                    parsed = float(item)
+                except ValueError:
+                    continue
+                cleaned[key] = int(parsed) if parsed.is_integer() else parsed
+            else:
+                cleaned[key] = item
+        return cleaned
+
 
 class CadImportBinding(StrictModel):
     ingestion_id: str
@@ -113,7 +136,7 @@ class CadImportBinding(StrictModel):
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     candidate_id: str
     semantic_model: str
-    confirmed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    confirmed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class IntentResult(StrictModel):
@@ -156,7 +179,7 @@ class ProjectSpec(StrictModel):
     change_reason: str = "initial_draft"
     source_text: str
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
+        default_factory=lambda: datetime.now(UTC)
     )
     project_context: ProjectContext
     defaults: DesignDefaults = Field(default_factory=DesignDefaults)
@@ -219,7 +242,7 @@ class ClarificationAnswerRequest(StrictModel):
     answers: list[ClarificationAnswer] = Field(min_length=1, max_length=3)
 
     @model_validator(mode="after")
-    def question_ids_are_unique(self) -> "ClarificationAnswerRequest":
+    def question_ids_are_unique(self) -> ClarificationAnswerRequest:
         ids = [answer.question_id for answer in self.answers]
         if len(ids) != len(set(ids)):
             raise ValueError("Each question_id may be answered only once per request")
@@ -260,7 +283,7 @@ class ProjectMessage(StrictModel):
     role: MessageRole
     content: str = Field(min_length=1, max_length=20_000)
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
+        default_factory=lambda: datetime.now(UTC)
     )
     spec_version: int | None = Field(default=None, ge=1)
 
@@ -298,8 +321,8 @@ class MessageTask(StrictModel):
     model: str | None = None
     result_spec_version: int | None = Field(default=None, ge=1)
     error: str | None = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class ProcessEvent(StrictModel):
@@ -312,8 +335,8 @@ class ProcessEvent(StrictModel):
     title: str = Field(min_length=1, max_length=120)
     detail: str = Field(min_length=1, max_length=2_000)
     metadata: dict[str, Any] = Field(default_factory=dict)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class MessageTaskResponse(StrictModel):
@@ -623,7 +646,7 @@ class ProjectDrawingFile(StrictModel):
     media_type: str
     size_bytes: int = Field(ge=1, le=52_428_800)
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     download_url: str
 
 
@@ -695,8 +718,8 @@ class CadIngestion(StrictModel):
     model: str | None = None
     confirmed_candidate_id: str | None = None
     error: str | None = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class CadCandidateSceneIR(StrictModel):
@@ -727,7 +750,7 @@ class DrawingExportArtifact(StrictModel):
     size_bytes: int = Field(ge=1)
     sheet: str = "A3 landscape"
     scale: str
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     download_url: str
 
 

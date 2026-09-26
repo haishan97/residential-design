@@ -14,6 +14,8 @@ if (-not (Test-Path -LiteralPath $venvPython)) {
 
 Push-Location $projectRoot
 try {
+    & $venvPython -m ruff check src tests
+    if ($LASTEXITCODE -ne 0) { throw "ruff check failed." }
     & $venvPython -m pytest
 }
 finally {

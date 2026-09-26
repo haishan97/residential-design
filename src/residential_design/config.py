@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
 import tomllib
 from dataclasses import dataclass
@@ -50,6 +49,10 @@ class Settings(BaseSettings):
     asset_root: Path | None = None
     blender_executable: Path | None = None
     blender_render_timeout_seconds: float = 120.0
+    # Optional bearer token guarding state-changing endpoints (POST/PUT/DELETE).
+    # Unset keeps the loopback single-user behaviour; set it before exposing
+    # the service beyond 127.0.0.1.
+    api_token: SecretStr | None = None
 
 
 @dataclass(frozen=True)

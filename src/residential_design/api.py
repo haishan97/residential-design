@@ -2,16 +2,21 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import hmac
+import logging
 import os
 import tempfile
-from datetime import datetime, timezone
+import time
+from contextlib import asynccontextmanager
+from datetime import datetime, UTC
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
+from collections.abc import AsyncIterator
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import (
@@ -77,7 +82,6 @@ from .clarification import select_questions
 from .cad_ingest import (
     apply_semantic_result,
     candidate_image_data_urls,
-    heuristic_semantic_result,
     parse_dwg,
     read_scene_ir,
     scene_candidate,
@@ -86,7 +90,9 @@ from .cad_ingest import (
 from .providers import (
     IntentProvider,
     ModelProviderError,
+    aclose_provider_clients,
     build_intent_provider,
+    current_provider_usage,
     OpenAICompatibleProvider,
     FailoverIntentProvider,
 )
@@ -101,6 +107,8 @@ from .store import (
     VersionConflictError,
 )
 
+
+logger = logging.getLogger("residential_design.api")
 
 _background_tasks: set[asyncio.Task[None]] = set()
 
@@ -392,11 +400,85 @@ def _classify_drawing_upload(filename: str, payload: bytes) -> tuple[str, str, s
     return kind, media_type, extension
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    store = get_store()
+    logger.info("SQLite 数据库: %s", store.database_path)
+    swept = store.fail_stale_message_tasks(created_before=datetime.now(UTC))
+    if swept:
+        logger.warning("已将 %d 个进程重启前遗留的进行中任务标记为失败", swept)
+    settings = get_settings()
+    if not settings.model_verify_tls:
+        logger.warning(
+            "DESIGN_MODEL_VERIFY_TLS=false：已对所有模型供应商禁用 TLS 校验，"
+            "仅允许在隔离测试环境使用。"
+        )
+    if settings.api_token is None:
+        logger.info("未设置 DESIGN_API_TOKEN，状态变更接口仅适合本机回环使用。")
+    try:
+        yield
+    finally:
+        await aclose_provider_clients()
+
+
 app = FastAPI(
     title="Residential Design API",
     version="0.1.0",
     description="LLM intent extraction with deterministic clarification and validation.",
+    lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def request_observability(request: Request, call_next):
+    request_id = request.headers.get("x-request-id") or f"req_{uuid4().hex[:16]}"
+    started = time.perf_counter()
+    token = get_settings().api_token
+    if (
+        token is not None
+        and request.method not in {"GET", "HEAD", "OPTIONS"}
+    ):
+        supplied = request.headers.get("authorization", "")
+        if not hmac.compare_digest(supplied, f"Bearer {token.get_secret_value()}"):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "缺少或无效的 API 令牌"},
+                headers={"X-Request-ID": request_id},
+            )
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception(
+            "未处理异常 %s %s request_id=%s", request.method, request.url.path, request_id
+        )
+        raise
+    duration_ms = (time.perf_counter() - started) * 1000
+    response.headers["X-Request-ID"] = request_id
+    logger.info(
+        "%s %s -> %s %.1fms request_id=%s",
+        request.method, request.url.path, response.status_code, duration_ms, request_id,
+    )
+    return response
+
+
+@app.exception_handler(ProviderConfigurationError)
+async def provider_configuration_error_handler(
+    request: Request, exc: ProviderConfigurationError
+) -> JSONResponse:
+    logger.error("供应商配置错误 %s %s: %s", request.method, request.url.path, exc)
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(ModelProviderError)
+async def model_provider_error_handler(
+    request: Request, exc: ModelProviderError
+) -> JSONResponse:
+    logger.error("模型供应商请求失败 %s %s: %s", request.method, request.url.path, exc)
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
 
 WEB_ROOT = Path(__file__).parent / "web"
 if WEB_ROOT.is_dir():
@@ -409,14 +491,19 @@ async def web_app() -> FileResponse:
 
 
 @app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok", "service": "residential-design"}
+async def health(store: SpecStore = Depends(get_store)) -> dict[str, object]:
+    try:
+        await asyncio.to_thread(store.list_projects, limit=1)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"数据库不可用: {exc}") from exc
+    return {"status": "ok", "service": "residential-design", "database": "ok"}
 
 
 @app.get("/v1/system/blender", response_model=BlenderSystemInfo)
 async def blender_system_info(settings: Settings = Depends(get_settings)) -> BlenderSystemInfo:
     """Report the locally available native Blender worker without exposing secrets."""
-    return blender_info(settings)
+    # Subprocess probes take up to ~10s; keep them off the event loop.
+    return await asyncio.to_thread(blender_info, settings)
 
 
 @app.get("/v1/system/blender-mcp")
@@ -426,9 +513,21 @@ async def blender_mcp_system_info() -> dict[str, object]:
 
 @app.get("/v1/system/autocad")
 async def autocad_system_info() -> dict[str, object]:
-    executable = find_autocad_executable()
-    oda = find_oda_converter_executable()
-    core = find_accoreconsole_executable()
+    # Executable discovery globs Program Files recursively; run off the loop.
+    def discover() -> dict[str, object]:
+        executable = find_autocad_executable()
+        oda = find_oda_converter_executable()
+        core = find_accoreconsole_executable()
+        return {
+            "executable": executable,
+            "oda": oda,
+            "core": core,
+        }
+
+    discovered = await asyncio.to_thread(discover)
+    executable = discovered["executable"]
+    oda = discovered["oda"]
+    core = discovered["core"]
     core_usable = core is not None and "2013" not in str(core)
     return {
         "available": executable is not None,
@@ -448,7 +547,7 @@ async def autocad_system_info() -> dict[str, object]:
 
 @app.get("/v1/catalog/assets")
 async def asset_catalog() -> dict[str, list[dict[str, object]]]:
-    return load_asset_catalog()
+    return await asyncio.to_thread(load_asset_catalog)
 
 
 @app.get("/v1/knowledge/search")
@@ -460,9 +559,20 @@ async def design_knowledge_search(
     return {"query": q, "count": len(entries), "entries": entries}
 
 
+def _pagination(
+    limit: int = Query(default=200, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+) -> tuple[int, int]:
+    return limit, offset
+
+
 @app.get("/v1/projects", response_model=list[ProjectSummary])
-async def list_projects(store: SpecStore = Depends(get_store)) -> list[ProjectSummary]:
-    return store.list_projects()
+async def list_projects(
+    store: SpecStore = Depends(get_store),
+    pagination: tuple[int, int] = Depends(_pagination),
+) -> list[ProjectSummary]:
+    limit, offset = pagination
+    return store.list_projects(limit=limit, offset=offset)
 
 
 @app.get("/v1/system/provider", response_model=ProviderInfo)
@@ -540,7 +650,12 @@ async def role_probe(
     info = role_map[role]
     connection = resolve_named_connection(info.reference)
     provider = OpenAICompatibleProvider(
-        settings, connection, default_model=info.model, max_output_tokens=256
+        settings,
+        connection,
+        default_model=info.model,
+        max_output_tokens=256,
+        timeout_seconds=10.0,
+        max_retries=0,
     )
     try:
         response = await provider.probe(info.model)
@@ -665,9 +780,14 @@ async def get_project(
 
 
 @app.get("/v1/projects/{project_id}/messages", response_model=list[ProjectMessage])
-async def list_project_messages(project_id: str, store: SpecStore = Depends(get_store)) -> list[ProjectMessage]:
+async def list_project_messages(
+    project_id: str,
+    store: SpecStore = Depends(get_store),
+    pagination: tuple[int, int] = Depends(_pagination),
+) -> list[ProjectMessage]:
+    limit, offset = pagination
     try:
-        return store.list_messages(project_id)
+        return store.list_messages(project_id, limit=limit, offset=offset)
     except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -786,7 +906,7 @@ def _render_profile_label(profile: str) -> str:
     weather, quality, walls, slab, lights = parts
     light_labels = [
         label
-        for flag, label in zip(lights, ("自然光", "基础照明", "重点照明"))
+        for flag, label in zip(lights, ("自然光", "基础照明", "重点照明"), strict=True)
         if flag != "0"
     ]
     return " · ".join(
@@ -838,6 +958,9 @@ async def render_project_blender_mcp(
         executable = find_blender_executable(settings)
         return await asyncio.to_thread(render_via_mcp, preview, output_root, executable)
     except Exception as exc:
+        logger.exception(
+            "Blend-MCP 渲染失败 project=%s v%s", preview.project_id, preview.spec_version
+        )
         return BlenderRenderResult(
             ok=False, project_id=preview.project_id, spec_version=preview.spec_version,
             error=f"Blend-MCP call failed: {exc}",
@@ -917,8 +1040,12 @@ async def upload_project_drawing_file(
     storage_path = _asset_root(settings) / "uploads" / project_id / f"{record.id}{extension}"
     storage_path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = storage_path.with_suffix(storage_path.suffix + ".part")
-    temporary_path.write_bytes(payload)
-    temporary_path.replace(storage_path)
+    try:
+        await asyncio.to_thread(temporary_path.write_bytes, payload)
+        temporary_path.replace(storage_path)
+    except BaseException:
+        temporary_path.unlink(missing_ok=True)
+        raise
     try:
         return store.add_drawing_file(record, storage_path)
     except StoreError as exc:
@@ -933,9 +1060,11 @@ async def upload_project_drawing_file(
 async def list_project_drawing_files(
     project_id: str,
     store: SpecStore = Depends(get_store),
+    pagination: tuple[int, int] = Depends(_pagination),
 ) -> list[ProjectDrawingFile]:
+    limit, offset = pagination
     try:
-        return store.list_drawing_files(project_id)
+        return store.list_drawing_files(project_id, limit=limit, offset=offset)
     except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -966,9 +1095,11 @@ async def download_project_drawing_file(
 async def list_project_cad_ingestions(
     project_id: str,
     store: SpecStore = Depends(get_store),
+    pagination: tuple[int, int] = Depends(_pagination),
 ) -> list[CadIngestion]:
+    limit, offset = pagination
     try:
-        return store.list_cad_ingestions(project_id)
+        return store.list_cad_ingestions(project_id, limit=limit, offset=offset)
     except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -1010,11 +1141,9 @@ async def create_project_cad_ingestion(
             output_dir,
             ingestion_id=ingestion_id,
         )
-        semantic = await provider.analyze_cad(
-            parsed.semantic_manifest, candidate_image_data_urls(parsed)
-        )
-        actual_source = getattr(provider, "last_source", None)
-        actual_model = getattr(provider, "last_model", None)
+        image_data_urls = await asyncio.to_thread(candidate_image_data_urls, parsed)
+        semantic = await provider.analyze_cad(parsed.semantic_manifest, image_data_urls)
+        actual_source, actual_model = current_provider_usage(None, None)
         if settings.provider_mode == "mock":
             actual_source, actual_model = "mock", "mock-cad-semantic-v1"
         scene_ir = apply_semantic_result(parsed.scene_ir, semantic)
@@ -1027,7 +1156,7 @@ async def create_project_cad_ingestion(
                 "semantic": semantic,
                 "provider_source": actual_source or "configured-provider",
                 "model": actual_model or settings.intent_model,
-                "updated_at": datetime.now(timezone.utc),
+                "updated_at": datetime.now(UTC),
             }
         )
         return store.upsert_cad_ingestion(
@@ -1103,7 +1232,7 @@ async def confirm_project_cad_ingestion(
                 "parent_version": current.spec.spec_version,
                 "change_reason": f"confirm_cad_import:{ingestion.id}:{request.candidate_id}",
                 "cad_imports": imports,
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(UTC),
             }
         )
         validation = validate_spec(spec)
@@ -1118,11 +1247,29 @@ async def confirm_project_cad_ingestion(
             update={
                 "status": "confirmed",
                 "confirmed_candidate_id": request.candidate_id,
-                "updated_at": datetime.now(timezone.utc),
+                "updated_at": datetime.now(UTC),
             }
         )
         store.update_cad_ingestion(confirmed)
-        return store.append(response, expected_latest_version=request.base_spec_version)
+        try:
+            return store.append(response, expected_latest_version=request.base_spec_version)
+        except (StoreError, ProjectNotFoundError):
+            # The spec append failed (e.g. concurrent writer bumped the
+            # version); revert the confirmation so preview state and spec
+            # versions stay consistent instead of a confirmed CAD that no
+            # spec version references.
+            reverted = ingestion.model_copy(
+                update={"status": "ready", "confirmed_candidate_id": None,
+                        "updated_at": datetime.now(UTC)}
+            )
+            try:
+                store.update_cad_ingestion(reverted)
+            except StoreError as revert_error:
+                logger.error(
+                    "CAD 确认回滚失败 (project=%s ingestion=%s): %s",
+                    project_id, ingestion.id, revert_error,
+                )
+            raise
     except KeyError as exc:
         raise HTTPException(status_code=422, detail="候选视口不存在。") from exc
     except ProjectNotFoundError as exc:
@@ -1156,7 +1303,9 @@ async def create_project_drawing_export(
         summary = next(
             project for project in store.list_projects() if project.project_id == project_id
         )
-    except (ProjectNotFoundError, StopIteration) as exc:
+    except StopIteration as exc:
+        raise HTTPException(status_code=404, detail=f"项目 {project_id} 不存在") from exc
+    except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     drawing_files = store.list_drawing_files(project_id)
     if any(item.kind == "dwg" for item in drawing_files) and not response.spec.cad_imports:
@@ -1228,9 +1377,11 @@ async def create_project_drawing_export(
 async def list_project_drawing_exports(
     project_id: str,
     store: SpecStore = Depends(get_store),
+    pagination: tuple[int, int] = Depends(_pagination),
 ) -> list[DrawingExportArtifact]:
+    limit, offset = pagination
     try:
-        return store.list_drawing_exports(project_id)
+        return store.list_drawing_exports(project_id, limit=limit, offset=offset)
     except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -1274,12 +1425,13 @@ async def post_project_message(
         connection = get_connection()
         provider_source, intent_model = _configured_intent_identity(settings, connection)
         intent = await provider.extract(request.text)
+        actual_source, actual_model = current_provider_usage(provider_source, intent_model)
         updated = update_spec(
             current,
             request.text,
             intent,
-            provider_source=getattr(provider, "last_source", provider_source),
-            model=getattr(provider, "last_model", intent_model),
+            provider_source=actual_source or provider_source,
+            model=actual_model or intent_model,
         )
         saved = store.append(updated, expected_latest_version=request.base_spec_version)
         user_message = store.add_message(ProjectMessage(project_id=project_id, sequence=1, role=MessageRole.USER, content=request.text, spec_version=saved.spec.spec_version))
@@ -1289,8 +1441,12 @@ async def post_project_message(
                 request.text,
                 _assistant_reply_context(saved, scene_preview, intent, request.text),
             )
-        except ModelProviderError:
-            assistant_text = _assistant_summary(saved, scene_preview)
+        except ModelProviderError as exc:
+            logger.warning(
+                "模型回复生成失败，降级为确定性摘要 (project=%s): %s",
+                project_id, exc,
+            )
+            assistant_text = "模型回复暂不可用，以下为确定性摘要。\n" + _assistant_summary(saved, scene_preview)
         assistant_message = store.add_message(ProjectMessage(project_id=project_id, sequence=1, role=MessageRole.ASSISTANT, content=assistant_text, spec_version=saved.spec.spec_version))
         return ProjectMessageResponse(project=saved, user_message=user_message, assistant_message=assistant_message)
     except ProjectNotFoundError as exc:
@@ -1320,13 +1476,17 @@ def _assistant_summary(
             f"并准备了 {len(preview.render.camera_views)} 个渲染机位；"
             f"{len(eligible_openings)}/{len(preview.construction.openings)} 组源门窗通过几何校核并允许进入 Blender。"
         )
-        if preview.construction.source == "cad_import" and any(
+        has_entry_intent = any(
             intent.category == "entry_door" for intent in response.spec.object_intents
+        )
+        if (
+            preview.construction.source == "cad_import"
+            and has_entry_intent
+            and not any(opening.is_entry for opening in preview.construction.openings)
         ):
-            if not any(opening.is_entry for opening in preview.construction.openings):
-                lines.append(
-                    "入户门尺寸要求已记录，但尚未指定源图门编号、墙段或坐标，因此没有擅自新增门位。"
-                )
+            lines.append(
+                "入户门尺寸要求已记录，但尚未指定源图门编号、墙段或坐标，因此没有擅自新增门位。"
+            )
     if response.questions:
         lines.append(f"还有 {len(response.questions)} 项会影响设计的内容需要确认，我会按影响顺序继续问。")
     else:
@@ -1509,8 +1669,7 @@ async def _run_message_task(
             {"model": configured_model, "schema": "IntentResult"},
         )
         intent = await provider.extract(request.text)
-        actual_model = getattr(provider, "last_model", configured_model)
-        actual_source = getattr(provider, "last_source", configured_source)
+        actual_source, actual_model = current_provider_usage(configured_source, configured_model)
         task = store.update_message_task(
             task.model_copy(update={"model": actual_model, "provider_source": actual_source})
         )
@@ -1743,6 +1902,9 @@ async def _run_message_task(
         else:
             detail = "处理过程未完成，规格未被本轮任务覆盖。"
             error_type = type(exc).__name__
+        logger.exception(
+            "消息任务失败 task=%s project=%s type=%s", task.id, task.project_id, error_type
+        )
         if active_event is not None:
             store.update_process_event(active_event, status="failed", detail=detail)
         task = store.update_message_task(
@@ -1850,9 +2012,11 @@ async def list_project_process_events(
 async def list_project_versions(
     project_id: str,
     store: SpecStore = Depends(get_store),
+    pagination: tuple[int, int] = Depends(_pagination),
 ) -> list[ProjectVersionSummary]:
+    limit, offset = pagination
     try:
-        return store.list_versions(project_id)
+        return store.list_versions(project_id, limit=limit, offset=offset)
     except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

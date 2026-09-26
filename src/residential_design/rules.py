@@ -190,8 +190,20 @@ def _entry_door_candidate(spec: ProjectSpec) -> list[Finding]:
         return []
     candidate_width = int(knowledge_value("CN.RES.DOOR.OPENING.MIN", "entry_width_mm", 900))
     candidate_height = int(knowledge_value("CN.RES.DOOR.OPENING.MIN", "minimum_height_mm", 2000))
-    width = int(dimensioned.parameters.get("width_mm", 0))
-    height = int(dimensioned.parameters.get("height_mm", spec.defaults.door_height_mm))
+    width = _coerce_int(dimensioned.parameters.get("width_mm", 0), 0)
+    height = _coerce_int(
+        dimensioned.parameters.get("height_mm", spec.defaults.door_height_mm),
+        spec.defaults.door_height_mm,
+    )
+    if width <= 0 or height <= 0:
+        return [Finding(
+            rule_id="CANDIDATE.CN.RES.ENTRY_DOOR.INVALID_DIMENSION",
+            outcome=Outcome.PASS,
+            severity=Severity.WARNING,
+            message="入户门洞尺寸参数无法解析为有效数值，须人工核对门洞宽高。",
+            actual={"width_mm": width, "height_mm": height},
+            expected={"candidate_width_min_mm": candidate_width, "candidate_height_min_mm": candidate_height},
+        )]
     if width >= candidate_width and height >= candidate_height:
         return []
     return [Finding(
@@ -202,6 +214,16 @@ def _entry_door_candidate(spec: ProjectSpec) -> list[Finding]:
         actual={"width_mm": width, "height_mm": height},
         expected={"candidate_width_min_mm": candidate_width, "candidate_height_min_mm": candidate_height},
     )]
+
+
+def _coerce_int(value: object, default: int) -> int:
+    """Model-controlled parameters may hold strings or None; never crash rules."""
+    if isinstance(value, bool) or value is None:
+        return default
+    try:
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return default
 
 
 def _window_sill_candidate(spec: ProjectSpec) -> list[Finding]:

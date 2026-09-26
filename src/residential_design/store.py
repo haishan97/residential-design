@@ -1,27 +1,30 @@
 from __future__ import annotations
 
+import contextlib
+import logging
 import sqlite3
 import json
 import hashlib
-from datetime import datetime, timezone
+from collections.abc import Iterator
+from datetime import datetime, UTC
 from pathlib import Path
 
 from .models import (
-    Assumption,
     CadIngestion,
     DraftResponse,
     DrawingExportArtifact,
     MessageTask,
     MemoryCategory,
-    MessageRole,
     ProcessEvent,
     ProjectMemory,
     ProjectMessage,
     ProjectDrawingFile,
-    ProjectSpec,
     ProjectSummary,
     ProjectVersionSummary,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class StoreError(RuntimeError):
@@ -47,7 +50,10 @@ class SpecStore:
 
     def initialize(self) -> None:
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
+        with self._session() as connection:
+            journal_mode = str(connection.execute("PRAGMA journal_mode = WAL").fetchone()[0])
+            if journal_mode.lower() != "wal":
+                logger.warning("SQLite WAL 模式未启用（当前 journal_mode=%s）", journal_mode)
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS project_versions (
@@ -239,7 +245,7 @@ class SpecStore:
         spec = response.spec
         if spec.spec_version != 1 or spec.parent_version is not None:
             raise StoreError("Initial project version must be version 1 with no parent")
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute("BEGIN IMMEDIATE")
             exists = connection.execute(
                 "SELECT 1 FROM project_versions WHERE project_id = ? LIMIT 1",
@@ -256,7 +262,7 @@ class SpecStore:
         self, response: DraftResponse, *, expected_latest_version: int
     ) -> DraftResponse:
         spec = response.spec
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute("BEGIN IMMEDIATE")
             latest = connection.execute(
                 "SELECT MAX(spec_version) FROM project_versions WHERE project_id = ?",
@@ -275,45 +281,54 @@ class SpecStore:
             self._sync_memories(connection, response)
         return response
 
-    def list_projects(self) -> list[ProjectSummary]:
-        with self._connect() as connection:
+    def list_projects(self, *, limit: int | None = None, offset: int = 0) -> list[ProjectSummary]:
+        with self._session() as connection:
             rows = connection.execute(
                 """SELECT project_id, name, created_at, updated_at, latest_spec_version,
                           outcome, open_question_count, status
-                   FROM projects ORDER BY updated_at DESC"""
+                   FROM projects ORDER BY updated_at DESC LIMIT ? OFFSET ?""",
+                (self._limit_or_all(limit), offset),
             ).fetchall()
         return [ProjectSummary(
             project_id=row[0], name=row[1], created_at=row[2], updated_at=row[3],
             latest_spec_version=row[4], outcome=row[5], open_question_count=row[6], status=row[7]
         ) for row in rows]
 
-    def list_messages(self, project_id: str) -> list[ProjectMessage]:
+    def list_messages(
+        self, project_id: str, *, limit: int | None = None, offset: int = 0
+    ) -> list[ProjectMessage]:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 """SELECT id, project_id, sequence, role, content, created_at, spec_version
-                   FROM project_messages WHERE project_id = ? ORDER BY sequence ASC""",
-                (project_id,),
+                   FROM project_messages WHERE project_id = ? ORDER BY sequence ASC LIMIT ? OFFSET ?""",
+                (project_id, self._limit_or_all(limit), offset),
             ).fetchall()
         return [ProjectMessage(id=r[0], project_id=r[1], sequence=r[2], role=r[3], content=r[4], created_at=r[5], spec_version=r[6]) for r in rows]
 
     def add_message(self, message: ProjectMessage) -> ProjectMessage:
         self._ensure_project(message.project_id)
-        with self._connect() as connection:
-            sequence = connection.execute(
-                "SELECT COALESCE(MAX(sequence), 0) + 1 FROM project_messages WHERE project_id = ?",
-                (message.project_id,),
-            ).fetchone()[0]
-            message = message.model_copy(update={"sequence": sequence})
-            connection.execute(
-                "INSERT INTO project_messages (id, project_id, sequence, role, content, created_at, spec_version) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (message.id, message.project_id, message.sequence, message.role.value, message.content, message.created_at.isoformat(), message.spec_version),
-            )
+        with self._session() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                sequence = connection.execute(
+                    "SELECT COALESCE(MAX(sequence), 0) + 1 FROM project_messages WHERE project_id = ?",
+                    (message.project_id,),
+                ).fetchone()[0]
+                message = message.model_copy(update={"sequence": sequence})
+                connection.execute(
+                    "INSERT INTO project_messages (id, project_id, sequence, role, content, created_at, spec_version) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (message.id, message.project_id, message.sequence, message.role.value, message.content, message.created_at.isoformat(), message.spec_version),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise StoreError(
+                    "并发写入导致消息序号冲突，请稍后重试"
+                ) from exc
         return message
 
     def create_message_task(self, task: MessageTask) -> MessageTask:
         self._ensure_project(task.project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute(
                 """INSERT INTO project_message_tasks
                    (id, project_id, base_spec_version, status, provider_source, model,
@@ -336,7 +351,7 @@ class SpecStore:
 
     def get_message_task(self, project_id: str, task_id: str) -> MessageTask:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             row = connection.execute(
                 """SELECT id, project_id, base_spec_version, status, provider_source,
                           model, result_spec_version, error, created_at, updated_at
@@ -349,7 +364,7 @@ class SpecStore:
 
     def get_latest_message_task(self, project_id: str) -> MessageTask | None:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             row = connection.execute(
                 """SELECT id, project_id, base_spec_version, status, provider_source,
                           model, result_spec_version, error, created_at, updated_at
@@ -361,8 +376,8 @@ class SpecStore:
 
     def update_message_task(self, task: MessageTask) -> MessageTask:
         self.get_message_task(task.project_id, task.id)
-        task = task.model_copy(update={"updated_at": datetime.now(timezone.utc)})
-        with self._connect() as connection:
+        task = task.model_copy(update={"updated_at": datetime.now(UTC)})
+        with self._session() as connection:
             connection.execute(
                 """UPDATE project_message_tasks SET status = ?, provider_source = ?,
                           model = ?, result_spec_version = ?, error = ?, updated_at = ?
@@ -382,8 +397,8 @@ class SpecStore:
 
     def add_process_event(self, event: ProcessEvent) -> ProcessEvent:
         self.get_message_task(event.project_id, event.task_id)
-        now = datetime.now(timezone.utc)
-        with self._connect() as connection:
+        now = datetime.now(UTC)
+        with self._session() as connection:
             connection.execute("BEGIN IMMEDIATE")
             sequence = connection.execute(
                 """SELECT COALESCE(MAX(sequence), 0) + 1
@@ -428,10 +443,10 @@ class SpecStore:
                 "status": status,
                 "detail": detail or event.detail,
                 "metadata": metadata if metadata is not None else event.metadata,
-                "updated_at": datetime.now(timezone.utc),
+                "updated_at": datetime.now(UTC),
             }
         )
-        with self._connect() as connection:
+        with self._session() as connection:
             cursor = connection.execute(
                 """UPDATE project_process_events SET status = ?, detail = ?,
                           metadata_json = ?, updated_at = ?
@@ -452,7 +467,7 @@ class SpecStore:
 
     def list_process_events(self, project_id: str, task_id: str) -> list[ProcessEvent]:
         self.get_message_task(project_id, task_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 """SELECT id, project_id, task_id, sequence, stage, status, title,
                           detail, metadata_json, created_at, updated_at
@@ -473,7 +488,7 @@ class SpecStore:
         self, record: ProjectDrawingFile, storage_path: Path
     ) -> ProjectDrawingFile:
         self._ensure_project(record.project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             try:
                 connection.execute(
                     """INSERT INTO project_drawing_files
@@ -491,15 +506,17 @@ class SpecStore:
                 raise StoreError("This drawing file already exists in the project") from exc
         return record
 
-    def list_drawing_files(self, project_id: str) -> list[ProjectDrawingFile]:
+    def list_drawing_files(
+        self, project_id: str, *, limit: int | None = None, offset: int = 0
+    ) -> list[ProjectDrawingFile]:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 """SELECT id, project_id, original_name, kind, discipline, media_type,
                           size_bytes, sha256, created_at
                    FROM project_drawing_files WHERE project_id = ?
-                   ORDER BY created_at DESC""",
-                (project_id,),
+                   ORDER BY created_at DESC LIMIT ? OFFSET ?""",
+                (project_id, self._limit_or_all(limit), offset),
             ).fetchall()
         return [self._drawing_file_from_row(row) for row in rows]
 
@@ -507,7 +524,7 @@ class SpecStore:
         self, project_id: str, file_id: str
     ) -> tuple[ProjectDrawingFile, Path]:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             row = connection.execute(
                 """SELECT id, project_id, original_name, kind, discipline, media_type,
                           size_bytes, sha256, created_at, storage_path
@@ -526,7 +543,7 @@ class SpecStore:
     ) -> CadIngestion:
         self._ensure_project(record.project_id)
         self.get_drawing_file(record.project_id, record.file_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute(
                 """INSERT INTO project_cad_ingestions
                    (id, project_id, file_id, status, payload_json, dxf_path, ir_path,
@@ -554,7 +571,7 @@ class SpecStore:
         return record
 
     def update_cad_ingestion(self, record: CadIngestion) -> CadIngestion:
-        with self._connect() as connection:
+        with self._session() as connection:
             cursor = connection.execute(
                 """UPDATE project_cad_ingestions
                    SET status = ?, payload_json = ?, updated_at = ?
@@ -574,13 +591,15 @@ class SpecStore:
             )
         return record
 
-    def list_cad_ingestions(self, project_id: str) -> list[CadIngestion]:
+    def list_cad_ingestions(
+        self, project_id: str, *, limit: int | None = None, offset: int = 0
+    ) -> list[CadIngestion]:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 """SELECT payload_json FROM project_cad_ingestions
-                   WHERE project_id = ? ORDER BY updated_at DESC""",
-                (project_id,),
+                   WHERE project_id = ? ORDER BY updated_at DESC LIMIT ? OFFSET ?""",
+                (project_id, self._limit_or_all(limit), offset),
             ).fetchall()
         return [CadIngestion.model_validate_json(row[0]) for row in rows]
 
@@ -588,7 +607,7 @@ class SpecStore:
         self, project_id: str, ingestion_id: str
     ) -> tuple[CadIngestion, Path, Path]:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             row = connection.execute(
                 """SELECT payload_json, dxf_path, ir_path
                    FROM project_cad_ingestions
@@ -605,7 +624,7 @@ class SpecStore:
         self, project_id: str, file_id: str
     ) -> tuple[CadIngestion, Path, Path] | None:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             row = connection.execute(
                 """SELECT payload_json, dxf_path, ir_path
                    FROM project_cad_ingestions
@@ -629,7 +648,7 @@ class SpecStore:
             sql += " AND id = ?"
             parameters = (project_id, ingestion_id)
         sql += " ORDER BY updated_at DESC LIMIT 1"
-        with self._connect() as connection:
+        with self._session() as connection:
             row = connection.execute(sql, parameters).fetchone()
         if row is None:
             return None
@@ -639,7 +658,7 @@ class SpecStore:
         self, artifact: DrawingExportArtifact, storage_path: Path
     ) -> DrawingExportArtifact:
         self._ensure_project(artifact.project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.execute(
                 """INSERT INTO project_drawing_exports
                    (id, project_id, spec_version, format, filename, size_bytes,
@@ -654,15 +673,17 @@ class SpecStore:
             )
         return artifact
 
-    def list_drawing_exports(self, project_id: str) -> list[DrawingExportArtifact]:
+    def list_drawing_exports(
+        self, project_id: str, *, limit: int | None = None, offset: int = 0
+    ) -> list[DrawingExportArtifact]:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 """SELECT id, project_id, spec_version, format, filename, size_bytes,
                           sheet, scale, created_at
                    FROM project_drawing_exports WHERE project_id = ?
-                   ORDER BY created_at DESC""",
-                (project_id,),
+                   ORDER BY created_at DESC LIMIT ? OFFSET ?""",
+                (project_id, self._limit_or_all(limit), offset),
             ).fetchall()
         return [self._drawing_export_from_row(row) for row in rows]
 
@@ -670,7 +691,7 @@ class SpecStore:
         self, project_id: str, export_id: str
     ) -> tuple[DrawingExportArtifact, Path]:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             row = connection.execute(
                 """SELECT id, project_id, spec_version, format, filename, size_bytes,
                           sheet, scale, created_at, storage_path
@@ -683,7 +704,7 @@ class SpecStore:
 
     def list_memories(self, project_id: str) -> list[ProjectMemory]:
         self._ensure_project(project_id)
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 """SELECT id, project_id, category, semantic_key, label, value_json, status,
                           source_spec_version, created_at, updated_at
@@ -701,24 +722,26 @@ class SpecStore:
             "WHERE project_id = ? AND spec_version = ?"
         )
         parameters = (project_id,) if version is None else (project_id, version)
-        with self._connect() as connection:
+        with self._session() as connection:
             row = connection.execute(query, parameters).fetchone()
         if row is None:
             suffix = "" if version is None else f" version {version}"
             raise ProjectNotFoundError(f"{project_id}{suffix}")
         return DraftResponse.model_validate_json(row[0])
 
-    def list_versions(self, project_id: str) -> list[ProjectVersionSummary]:
-        with self._connect() as connection:
+    def list_versions(
+        self, project_id: str, *, limit: int | None = None, offset: int = 0
+    ) -> list[ProjectVersionSummary]:
+        with self._session() as connection:
             rows = connection.execute(
                 """
                 SELECT project_id, spec_version, parent_version, created_at,
                        change_reason, outcome, open_question_count
                 FROM project_versions
                 WHERE project_id = ?
-                ORDER BY spec_version ASC
+                ORDER BY spec_version ASC LIMIT ? OFFSET ?
                 """,
-                (project_id,),
+                (project_id, self._limit_or_all(limit), offset),
             ).fetchall()
         if not rows:
             raise ProjectNotFoundError(project_id)
@@ -775,7 +798,7 @@ class SpecStore:
 
     def _sync_memories(self, connection: sqlite3.Connection, response: DraftResponse) -> None:
         spec = response.spec
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         connection.execute(
             "UPDATE project_memories SET status = 'superseded', updated_at = ? WHERE project_id = ? AND status = 'active'",
             (now, spec.project_id),
@@ -798,8 +821,8 @@ class SpecStore:
         for question in response.questions:
             entries.append((MemoryCategory.PENDING, question.id, question.prompt, question.why))
         for category, key, label, value in entries:
-            memory_key = hashlib.sha1(
-                f"{spec.project_id}:{spec.spec_version}:{key}".encode("utf-8")
+            memory_key = hashlib.sha256(
+                f"{spec.project_id}:{spec.spec_version}:{key}".encode()
             ).hexdigest()[:20]
             connection.execute(
                 """INSERT INTO project_memories (id, project_id, category, semantic_key, label, value_json, status, source_spec_version, created_at, updated_at)
@@ -808,7 +831,7 @@ class SpecStore:
             )
 
     def _ensure_project(self, project_id: str) -> None:
-        with self._connect() as connection:
+        with self._session() as connection:
             if connection.execute("SELECT 1 FROM projects WHERE project_id = ?", (project_id,)).fetchone() is None:
                 raise ProjectNotFoundError(project_id)
 
@@ -843,3 +866,28 @@ class SpecStore:
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("PRAGMA busy_timeout = 10000")
         return connection
+
+    @contextlib.contextmanager
+    def _session(self) -> Iterator[sqlite3.Connection]:
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
+    @staticmethod
+    def _limit_or_all(limit: int | None) -> int:
+        # SQLite treats a negative LIMIT as "no limit".
+        return -1 if limit is None else limit
+
+    def fail_stale_message_tasks(self, *, created_before: datetime) -> int:
+        """Mark tasks still queued/running from a previous process run as failed."""
+        with self._session() as connection:
+            cursor = connection.execute(
+                """UPDATE project_message_tasks
+                   SET status = 'failed', error = ?, updated_at = ?
+                   WHERE status IN ('queued', 'running') AND created_at < ?""",
+                ("进程重启导致任务中断", datetime.now(UTC).isoformat(), created_before.isoformat()),
+            )
+        return cursor.rowcount

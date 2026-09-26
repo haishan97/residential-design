@@ -210,8 +210,9 @@ async def test_intent_failover_records_actual_source_and_model():
     result = await provider.extract("测试")
 
     assert result is fallback_result
-    assert provider.last_source == "ccswitch:ahei"
-    assert provider.last_model == "gpt-5.6-sol"
+    from residential_design.providers import current_provider_usage
+
+    assert current_provider_usage("unknown", "unknown") == ("ccswitch:ahei", "gpt-5.6-sol")
 
 
 def cad_manifest():

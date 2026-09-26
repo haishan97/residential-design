@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextvars
 import json
+import logging
+import random
 import re
 from abc import ABC, abstractmethod
 from typing import Any, TypeVar
@@ -23,6 +26,38 @@ from .models import (
 
 T = TypeVar("T", bound=BaseModel)
 
+logger = logging.getLogger(__name__)
+
+# Per-call provenance: failover providers record which connection actually
+# served the request here, so concurrent requests can never observe each
+# other's source/model through shared mutable state.
+_used_source: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "provider_used_source", default=None
+)
+_used_model: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "provider_used_model", default=None
+)
+
+# Long-lived HTTP clients registered here are closed on application shutdown.
+_OPEN_CLIENTS: set[httpx.AsyncClient] = set()
+
+# Upstream bodies are small JSON documents; refuse to buffer anything bigger.
+MAX_PROVIDER_RESPONSE_BYTES = 20 * 1024 * 1024
+
+RETRYABLE_STATUS_CODES = frozenset({408, 429, 500, 502, 503, 504})
+
+
+def current_provider_usage(
+    default_source: str | None, default_model: str | None
+) -> tuple[str | None, str | None]:
+    return _used_source.get() or default_source, _used_model.get() or default_model
+
+
+async def aclose_provider_clients() -> None:
+    for client in list(_OPEN_CLIENTS):
+        await client.aclose()
+    _OPEN_CLIENTS.clear()
+
 
 class _CadLayerAnalysis(BaseModel):
     drawing_summary: str
@@ -40,6 +75,10 @@ class _CadCandidateSelection(BaseModel):
 
 class ModelProviderError(RuntimeError):
     """A provider request failed or returned an invalid contract."""
+
+
+class ModelRequestError(ModelProviderError):
+    """A non-retryable provider failure (bad key, bad request, bad contract)."""
 
 
 class IntentProvider(ABC):
@@ -81,6 +120,7 @@ class OpenAICompatibleProvider(IntentProvider):
         self.max_retries = max_retries
         self.max_output_tokens = max_output_tokens
         self.transport = transport
+        self._client_instance: httpx.AsyncClient | None = None
 
     async def extract(self, text: str) -> IntentResult:
         system = (
@@ -98,15 +138,23 @@ class OpenAICompatibleProvider(IntentProvider):
             result_type=IntentResult,
         )
         deterministic = deterministic_object_intents(text)
-        known = {
-            (item.category, str(item.parameters.get("action", "add")))
-            for item in result.object_intents
-        }
-        result.object_intents.extend(
-            item
-            for item in deterministic
-            if (item.category, str(item.parameters.get("action", "add"))) not in known
-        )
+        known: dict[tuple[str, str], ObjectIntent] = {}
+        for item in result.object_intents:
+            known.setdefault(
+                (item.category, str(item.parameters.get("action", "add"))), item
+            )
+        for item in deterministic:
+            key = (item.category, str(item.parameters.get("action", "add")))
+            existing = known.get(key)
+            if existing is None:
+                result.object_intents.append(item)
+                known[key] = item
+            else:
+                # The deterministic parser found concrete parameters from the
+                # raw user text (dx_mm, rotation_deg, ...) that the model
+                # omitted; merge them instead of discarding the whole intent.
+                for parameter_key, parameter_value in item.parameters.items():
+                    existing.parameters.setdefault(parameter_key, parameter_value)
         return result
 
     async def invoke_json(
@@ -279,7 +327,7 @@ class OpenAICompatibleProvider(IntentProvider):
                 warnings=[],
             )
             warnings.append(
-                "gpt-5.6-sol 图层语义请求失败，已保留确定性关键字映射："
+                f"{model} 图层语义请求失败，已保留确定性关键字映射："
                 f"{_provider_error_label(layer_outcome)}"
             )
 
@@ -293,7 +341,7 @@ class OpenAICompatibleProvider(IntentProvider):
                 warnings=[],
             )
             warnings.append(
-                "gpt-5.6-sol 候选图像请求失败，当前推荐仅为临时默认值，必须人工确认："
+                f"{model} 候选图像请求失败，当前推荐仅为临时默认值，必须人工确认："
                 f"{_provider_error_label(candidate_outcome)}"
             )
 
@@ -416,44 +464,81 @@ class OpenAICompatibleProvider(IntentProvider):
                 "Authorization": f"Bearer {self.connection.api_key.get_secret_value()}",
                 "Content-Type": "application/json",
             }
+        request_timeout = self.timeout_seconds or self.settings.model_timeout_seconds
         timeout = httpx.Timeout(
-            self.timeout_seconds or self.settings.model_timeout_seconds
+            connect=10.0, read=request_timeout, write=request_timeout, pool=request_timeout
         )
         max_retries = (
             self.max_retries
             if self.max_retries is not None
             else self.settings.model_max_retries
         )
+        client = self._http_client(timeout)
         last_error: Exception | None = None
-        async with httpx.AsyncClient(
-            timeout=timeout,
-            verify=self.settings.model_verify_tls,
-            transport=self.transport,
-        ) as client:
-            for attempt in range(max_retries + 1):
-                try:
-                    response = await client.post(endpoint, headers=headers, json=payload)
-                    if response.status_code in {408, 429, 500, 502, 503, 504}:
-                        response.raise_for_status()
-                    if response.is_error:
-                        raise ModelProviderError(
-                            f"Provider returned HTTP {response.status_code}: "
-                            f"{response.text[:500]}"
-                        )
+        for attempt in range(max_retries + 1):
+            retry_after: float | None = None
+            try:
+                response = await client.post(endpoint, headers=headers, json=payload)
+                if response.status_code in RETRYABLE_STATUS_CODES:
+                    retry_after = _parse_retry_after(response.headers.get("retry-after"))
+                    last_error = ModelProviderError(
+                        f"Provider returned HTTP {response.status_code}: "
+                        f"{response.text[:500]}"
+                    )
+                elif response.is_error:
+                    # 401/400/... will not succeed on retry: fail immediately.
+                    raise ModelRequestError(
+                        f"Provider returned HTTP {response.status_code}: "
+                        f"{response.text[:500]}"
+                    )
+                elif len(response.content) > MAX_PROVIDER_RESPONSE_BYTES:
+                    last_error = ModelProviderError("Provider response exceeded the size limit")
+                else:
                     body = response.json()
                     if not isinstance(body, dict):
-                        raise ModelProviderError("Provider returned a non-object JSON body")
-                    return body
-                except (httpx.HTTPError, json.JSONDecodeError, ModelProviderError) as exc:
-                    last_error = exc
-                    if attempt >= max_retries:
-                        break
-                    await asyncio.sleep(min(2**attempt, 4))
+                        last_error = ModelProviderError(
+                            "Provider returned a non-object JSON body"
+                        )
+                    else:
+                        return body
+            except (httpx.HTTPError, json.JSONDecodeError) as exc:
+                last_error = exc
+            if attempt >= max_retries:
+                break
+            delay = min(2**attempt, 4) + random.uniform(0, 0.5)
+            if retry_after is not None:
+                delay = max(delay, min(retry_after, 10.0))
+            await asyncio.sleep(delay)
         error_name = type(last_error).__name__ if last_error else "UnknownError"
         error_text = str(last_error) or repr(last_error)
         raise ModelProviderError(
             f"Provider request failed ({error_name}): {error_text}"
         ) from last_error
+
+    def _http_client(self, timeout: httpx.Timeout) -> httpx.AsyncClient:
+        if self._client_instance is None:
+            if not self.settings.model_verify_tls:
+                logger.warning(
+                    "DESIGN_MODEL_VERIFY_TLS=false：已对所有模型供应商禁用 TLS 校验，"
+                    "API 密钥可能被中间人截获；仅允许在隔离测试环境使用。"
+                )
+            self._client_instance = httpx.AsyncClient(
+                timeout=timeout,
+                verify=self.settings.model_verify_tls,
+                transport=self.transport,
+                limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+            )
+            _OPEN_CLIENTS.add(self._client_instance)
+        return self._client_instance
+
+
+def _parse_retry_after(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        return max(0.0, float(value))
+    except ValueError:
+        return None
 
 
 _OBJECT_ALIASES = (
@@ -478,7 +563,6 @@ _OBJECT_ALIASES = (
 def deterministic_object_intents(text: str) -> list[ObjectIntent]:
     """Extract scene-changing commands that must not depend on model wording."""
     intents: list[ObjectIntent] = []
-    lowered = text.casefold()
     move_words = ("移动", "移到", "移至", "挪到", "挪动", "放到", "放在", "旋转", "转到")
     add_words = ("增加", "添加", "新增", "加上", "放一个", "放一盏", "要一个")
     seen_categories: set[str] = set()
@@ -650,20 +734,17 @@ class FailoverIntentProvider(IntentProvider):
         self.fallback_source = fallback_source
         self.primary_model = primary_model
         self.fallback_model = fallback_model
-        self.last_source = primary_source
-        self.last_model = primary_model
+        self.last_reply_source = primary_source
 
     async def extract(self, text: str) -> IntentResult:
         try:
             result = await self.primary.extract(text)
-            self.last_source = self.primary_source
-            self.last_model = self.primary_model
+            _record_usage(self.primary_source, self.primary_model)
             return result
         except ModelProviderError as primary_error:
             try:
                 result = await self.fallback.extract(text)
-                self.last_source = self.fallback_source
-                self.last_model = self.fallback_model
+                _record_usage(self.fallback_source, self.fallback_model)
                 return result
             except ModelProviderError as fallback_error:
                 raise ModelProviderError(
@@ -672,21 +753,28 @@ class FailoverIntentProvider(IntentProvider):
                 ) from fallback_error
 
     async def probe(self, model: str) -> str:
-        return await self.primary.probe(model)
+        try:
+            return await self.primary.probe(model)
+        except ModelProviderError as primary_error:
+            try:
+                return await self.fallback.probe(model)
+            except ModelProviderError as fallback_error:
+                raise ModelProviderError(
+                    f"Primary probe failed ({primary_error}); "
+                    f"fallback probe failed ({fallback_error})"
+                ) from fallback_error
 
     async def analyze_cad(
         self, manifest: dict[str, object], image_data_urls: list[str]
     ) -> CadSemanticResult:
         try:
             result = await self.primary.analyze_cad(manifest, image_data_urls)
-            self.last_source = self.primary_source
-            self.last_model = self.primary_model
+            _record_usage(self.primary_source, self.primary_model)
             return result
         except ModelProviderError as primary_error:
             try:
                 result = await self.fallback.analyze_cad(manifest, image_data_urls)
-                self.last_source = self.fallback_source
-                self.last_model = self.fallback_model
+                _record_usage(self.fallback_source, self.fallback_model)
                 return result
             except ModelProviderError as fallback_error:
                 raise ModelProviderError(
@@ -695,12 +783,20 @@ class FailoverIntentProvider(IntentProvider):
                 ) from fallback_error
 
     async def compose_reply(self, user_text: str, context: dict[str, object]) -> str:
-        preferred = self.primary if self.last_source == self.primary_source else self.fallback
+        preferred = self.primary if self.last_reply_source == self.primary_source else self.fallback
         alternate = self.fallback if preferred is self.primary else self.primary
         try:
             return await preferred.compose_reply(user_text, context)
         except ModelProviderError:
+            self.last_reply_source = (
+                self.fallback_source if preferred is self.primary else self.primary_source
+            )
             return await alternate.compose_reply(user_text, context)
+
+
+def _record_usage(source: str, model: str) -> None:
+    _used_source.set(source)
+    _used_model.set(model)
 
 
 def _compact_cad_manifest(manifest: dict[str, object]) -> dict[str, object]:
@@ -823,7 +919,7 @@ def _parse_json_object(text: str) -> dict[str, Any]:
         start = stripped.find("{")
         end = stripped.rfind("}")
         if start < 0 or end <= start:
-            raise ModelProviderError("Model output did not contain a JSON object")
+            raise ModelProviderError("Model output did not contain a JSON object") from None
         try:
             value = json.loads(stripped[start : end + 1])
         except json.JSONDecodeError as exc:

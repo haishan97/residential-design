@@ -9,7 +9,7 @@ import subprocess
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
+from collections.abc import Iterable
 
 from PIL import Image, ImageDraw
 from shapely.geometry import LineString, box
@@ -298,6 +298,7 @@ def _convert_dwg_to_dxf(source_path: Path, output_dir: Path) -> Path:
         cwd=str(output_dir),
         capture_output=True,
         text=True,
+        encoding="utf-8",
         errors="replace",
         timeout=180,
         check=False,

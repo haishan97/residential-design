@@ -398,7 +398,7 @@ def build_a3_dxf(
 def build_a3_pdf(
     preview: ProjectPreview, output_path: Path, project_name: str
 ) -> tuple[Path, int]:
-    from reportlab.lib.colors import HexColor, black, white
+    from reportlab.lib.colors import HexColor, black
     from reportlab.lib.pagesizes import A3, landscape
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
@@ -598,6 +598,7 @@ def convert_dxf_to_dwg(dxf_path: Path, dwg_path: Path) -> Path:
             cwd=str(dwg_path.parent),
             capture_output=True,
             text=True,
+            encoding="utf-8",
             errors="replace",
             timeout=90,
             check=False,
@@ -622,17 +623,25 @@ def convert_dxf_to_dwg(dxf_path: Path, dwg_path: Path) -> Path:
         )
     dwg_path.parent.mkdir(parents=True, exist_ok=True)
     script_path = dwg_path.with_suffix(".scr")
-    script_path.write_text(
-        "_.FILEDIA\n0\n_.SAVEAS\n2013\n"
-        f'"{dwg_path.as_posix()}"\n'
-        "_.QUIT\n",
-        encoding="ascii",
-    )
+    try:
+        script_path.write_text(
+            "_.FILEDIA\n0\n_.SAVEAS\n2013\n"
+            f'"{dwg_path.as_posix()}"\n'
+            "_.QUIT\n",
+            encoding="ascii",
+        )
+    except UnicodeEncodeError as exc:
+        raise RuntimeError(
+            "AutoCAD Core Console 脚本要求输出路径为纯 ASCII；"
+            "请将项目存储目录或 AUTOCAD 输出目录改到 ASCII 路径，"
+            "或安装 ODA File Converter。"
+        ) from exc
     result = subprocess.run(
         [str(executable), "/i", str(dxf_path), "/s", str(script_path)],
         cwd=str(dwg_path.parent),
         capture_output=True,
         text=True,
+        encoding="utf-8",
         errors="replace",
         timeout=90,
         check=False,
@@ -653,9 +662,19 @@ async def open_in_autocad(path: Path) -> dict[str, object]:
     if executable is None:
         return {"ok": False, "error": "AutoCAD executable not found; set AUTOCAD_EXECUTABLE."}
     try:
-        subprocess.Popen([str(executable), str(path)], cwd=str(path.parent))
+        # argv list + shell=False: no shell interpretation of path contents.
+        process = subprocess.Popen(
+            [str(executable), str(path)], cwd=str(path.parent), shell=False
+        )
     except OSError as exc:
         return {"ok": False, "executable": str(executable), "error": str(exc)}
+    # Reap the launcher process so its handle is not leaked; AutoCAD itself
+    # keeps running detached after the launcher exits.
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        pass
+    process.poll()
     return {"ok": True, "executable": str(executable), "path": str(path)}
 
 

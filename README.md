@@ -275,6 +275,56 @@ GET  /v1/projects/{project_id}/preview
 
 回答请求必须携带 `base_spec_version`。如果服务端已经存在更新版本，返回 HTTP 409 和 `SPEC_VERSION_CONFLICT`，不会覆盖新数据。数据库默认位于 `data/runtime/residential-design.db`，该运行文件不进入 Git。
 
+## 运维与工程化
+
+### 日志与可观测性
+
+- 服务启动时输出 SQLite 数据库绝对路径，便于备份与排查；
+- 每个请求都会记录 `方法 路径 -> 状态码 耗时`，并附带 `X-Request-ID` 响应头（可透传外部 ID 用于串联日志）；
+- 后台消息任务失败会记录完整 traceback（含任务与项目 ID），不再只留下异常类名；
+- 进程重启时自动把遗留的 `queued/running` 消息任务标记为失败，杜绝"永远进行中"的任务；
+- `/health` 会实际探测数据库（`SELECT ... LIMIT 1`），数据库损坏时返回 503。
+
+### 数据层
+
+- SQLite 已启用 WAL 模式（`PRAGMA journal_mode=WAL`），读写在多数场景下不再互斥；
+- 每次操作使用独立连接，用完即关，`busy_timeout=10s`；
+- 消息序号在 `BEGIN IMMEDIATE` 事务内分配，并发发送消息不会产生序号冲突 500；
+- 列表接口（项目/消息/版本/文件/导出/CAD 解析记录）统一支持 `limit`（1–1000，默认 200）与 `offset` 分页参数。
+
+### 模型供应商层
+
+- 重试只针对可重试状态码（408/429/5xx），401/400 等配置类错误立即失败，不再浪费重试；
+- 429/503 响应遵循 `Retry-After`；重试退避带随机抖动；
+- HTTP 客户端按供应商实例复用连接池（connect 超时 10 秒，与读取超时分离），应用关闭时统一释放；
+- 供应商响应体超过 20 MB 直接拒绝；
+- `DESIGN_MODEL_VERIFY_TLS=false` 会在启动日志中告警；
+- 故障转移的实际来源/模型按请求记录（ContextVar），并发请求不会互相串写 provenance。
+
+### 安全
+
+- 服务默认只绑定 `127.0.0.1`（`scripts/start.ps1`），不要直接暴露到局域网或公网；
+- 如需放开访问，设置 `DESIGN_API_TOKEN=<token>`：所有 POST/PUT/DELETE 请求必须携带 `Authorization: Bearer <token>`，GET 保持只读放行；
+- 上传文件校验扩展名与魔数，落盘使用原子 `.part` → rename，写入失败自动清理；
+- CAD 解析确认与规格版本追加失败时会回滚确认状态，避免出现"已确认但无规格版本"的不一致。
+
+### Blender 渲染链路
+
+- 渲染先写入独立 staging 目录，成功后才原子替换到版本目录；渲染失败会清理该变体的旧输出，绝不会把上一次的渲染文件当作新结果返回；
+- `blender_worker.py` 顶层捕获异常并以非零码退出，Blender `--background` 静默吞错的问题已封堵；
+- Blend-MCP stdio 客户端有整体超时看门狗、stderr 落盘防管道死锁，`id=null` 协议错误立即失败；
+- MCP Server 的 stdin/stdout 强制 UTF-8，中文请求在任何 Windows 区域设置下都不会乱码。
+
+### 代码质量
+
+```powershell
+.\scripts\test.ps1   # ruff check + pytest
+```
+
+- `ruff` 配置见 `pyproject.toml`（含中文字符串、FastAPI 依赖注入等有意豁免项）；
+- LLM 返回的 `*_mm`/`*_deg` 参数在 Pydantic 层做数值清洗，无法解析的值丢弃而不是让整个项目 500；
+- 规则引擎与预览层对所有模型控制的参数做了防御性强转，坏参数降级为 WARNING/默认值而不是崩溃。
+
 ## 下一阶段
 
 1. 扩充墙、房间、门窗和参数化物件目录；

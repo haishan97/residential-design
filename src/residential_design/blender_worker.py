@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+import traceback
 from pathlib import Path
 
 import bpy
@@ -49,8 +50,8 @@ def principled_material(name, color, roughness=0.55, metallic=0.0, texture=None,
         tex.inputs["Detail"].default_value = 3.0
         tex.inputs["Roughness"].default_value = 0.72
         ramp = nodes.new("ShaderNodeValToRGB")
-        ramp.color_ramp.elements[0].color = tuple(max(0.0, c * 0.55) for c in color[:3]) + (1,)
-        ramp.color_ramp.elements[1].color = tuple(min(1.0, c * 1.25 + 0.04) for c in color[:3]) + (1,)
+        ramp.color_ramp.elements[0].color = (*tuple(max(0.0, c * 0.55) for c in color[:3]), 1)
+        ramp.color_ramp.elements[1].color = (*tuple(min(1.0, c * 1.25 + 0.04) for c in color[:3]), 1)
         links.new(tex.outputs["Fac"], ramp.inputs["Fac"])
         links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
         bump = nodes.new("ShaderNodeBump")
@@ -540,8 +541,16 @@ def add_mep(preview, collection):
 
 
 def point_camera(camera, target):
-    forward = (Vector(target) - camera.location).normalized()
-    right = forward.cross(Vector((0, 1, 0))).normalized()
+    forward = Vector(target) - camera.location
+    if forward.length <= 1e-9:
+        # Camera exactly on target would zero the basis vectors; keep the
+        # previous orientation instead of crashing the whole render.
+        return
+    forward = forward.normalized()
+    right = forward.cross(Vector((0, 1, 0)))
+    if right.length <= 1e-9:
+        right = Vector((1, 0, 0))
+    right = right.normalized()
     up = right.cross(forward).normalized()
     camera.rotation_euler = Matrix((right, up, -forward)).transposed().to_quaternion().to_euler()
 
@@ -869,7 +878,9 @@ def main(input_path, blend_path, image_path):
         # Low-confidence CAD clusters are useful in overview audits, but their
         # guessed categories should not overlap reviewed case furniture in a
         # presentation image.
-        for asset_data, asset_root in zip(preview["render"].get("assets", []), asset_records):
+        for asset_data, asset_root in zip(
+            preview["render"].get("assets", []), asset_records, strict=False
+        ):
             hide_placeholder = (
                 is_human_view
                 and asset_data.get("provenance") == "catalog_placeholder"
@@ -916,5 +927,13 @@ def main(input_path, blend_path, image_path):
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]
-    if len(args) != 3: raise SystemExit("expected preview.json blend_path image_path")
-    main(*args)
+    if len(args) != 3:
+        raise SystemExit("expected preview.json blend_path image_path")
+    try:
+        main(*args)
+    except BaseException:
+        # Blender's --background exits 0 even when the script raises; turn any
+        # worker failure into a nonzero exit so callers never mistake stale
+        # output files from a previous render for a fresh result.
+        traceback.print_exc()
+        sys.exit(1)
