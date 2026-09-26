@@ -210,6 +210,9 @@ export class BlenderWorkbench {
   }
 
   setPreview(preview) {
+    // Same-project refreshes (drag/nudge/finish/paint) keep the current orbit;
+    // switching projects resets to the designed camera view.
+    const sameProject = this.preview && this.preview.project_id === preview.project_id;
     this.preview = preview;
     this.clearRoot();
     this.roomsGroup = new THREE.Group(); this.roomsGroup.name = "Rooms";
@@ -242,7 +245,10 @@ export class BlenderWorkbench {
     this.setFloorSlabVisible(this.floorSlabVisible);
     this.setMepVisible(this.mepVisible);
     this.applyEnvironment(this.environmentOptions || { weather: "sunny" });
-    if (!this.setCameraView(preview.render.camera_views?.[0]?.id)) this.fitView();
+    if (!sameProject) {
+      // First load (or project switch): jump to the designed view.
+      if (!this.setCameraView(preview.render.camera_views?.[0]?.id)) this.fitView();
+    }
     this.onSceneChange(this.listObjects(), this.sceneStats());
   }
 

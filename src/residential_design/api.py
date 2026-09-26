@@ -93,11 +93,13 @@ from .cad_ingest import (
     write_scene_ir,
 )
 from .providers import (
+    FurnitureExtraction,
     IntentProvider,
     ModelProviderError,
     aclose_provider_clients,
     build_intent_provider,
     current_provider_usage,
+    heuristic_furniture_extraction,
     OpenAICompatibleProvider,
     FailoverIntentProvider,
 )
@@ -221,6 +223,7 @@ def _apply_furniture_overlays(store: SpecStore, preview: ProjectPreview) -> None
             width_mm=int(record["width_mm"]),
             depth_mm=int(record["depth_mm"]),
             height_mm=int(record["height_mm"]),
+            rotation_deg=int(record.get("rotation_deg") or 0),
             material_id=str(params.get("primary_color_hex") or "#8f8f8b"),
             movable=True,
             provenance="custom_match",
@@ -645,6 +648,56 @@ def _default_custom_placement(preview: ProjectPreview, width_mm: int, depth_mm: 
     )
 
 
+def _build_vision_extractor(settings: Settings) -> OpenAICompatibleProvider | None:
+    """Route reference photos to the configured vision role (Kimi primary)."""
+    if settings.provider_mode == "mock":
+        return None
+    try:
+        connection = resolve_named_connection(settings.vision_primary_provider)
+    except ProviderConfigurationError:
+        logger.warning("视觉角色 %s 未配置，回退意图模型", settings.vision_primary_provider)
+        return None
+    return OpenAICompatibleProvider(
+        settings,
+        connection,
+        default_model=settings.vision_primary_model,
+        timeout_seconds=45.0,
+        max_retries=0,
+        max_output_tokens=1024,
+    )
+
+
+async def _extract_furniture_with_vision(
+    settings: Settings,
+    intent_provider: IntentProvider,
+    image_data_url: str,
+    *,
+    width_mm: int,
+    depth_mm: int,
+    height_mm: int,
+) -> tuple[FurnitureExtraction, str]:
+    vision = _build_vision_extractor(settings)
+    if vision is None:
+        extraction = await intent_provider.analyze_furniture_image(
+            image_data_url, width_mm=width_mm, depth_mm=depth_mm, height_mm=height_mm
+        )
+        return extraction, "mock" if settings.provider_mode == "mock" else "intent"
+    try:
+        extraction = await vision.analyze_furniture_image(
+            image_data_url, width_mm=width_mm, depth_mm=depth_mm, height_mm=height_mm
+        )
+        return extraction, f"vision:{settings.vision_primary_model}"
+    except ModelProviderError as exc:
+        logger.warning(
+            "视觉模型 %s 参考图解析失败，回退意图模型: %s",
+            settings.vision_primary_model, exc,
+        )
+    extraction = await intent_provider.analyze_furniture_image(
+        image_data_url, width_mm=width_mm, depth_mm=depth_mm, height_mm=height_mm
+    )
+    return extraction, "intent"
+
+
 @app.post(
     "/v1/projects/{project_id}/furniture/custom",
     response_model=dict[str, object],
@@ -679,14 +732,15 @@ async def create_custom_furniture(
             f"data:{media_type};base64,{base64.b64encode(payload).decode('ascii')}"
         )
     if image_data_url is not None:
-        extraction = await provider.analyze_furniture_image(
-            image_data_url, width_mm=width_mm, depth_mm=depth_mm, height_mm=height_mm
+        extraction, extraction_source = await _extract_furniture_with_vision(
+            settings, provider, image_data_url,
+            width_mm=width_mm, depth_mm=depth_mm, height_mm=height_mm,
         )
     else:
-        from .providers import heuristic_furniture_extraction
-
         extraction = heuristic_furniture_extraction(width_mm, depth_mm, height_mm)
+        extraction_source = "heuristic"
     placement = _default_custom_placement(preview, width_mm, depth_mm)
+    params = {**extraction.model_dump(), "extraction_source": extraction_source}
     record = await asyncio.to_thread(
         store.add_custom_furniture,
         project_id=project_id,
@@ -698,7 +752,7 @@ async def create_custom_furniture(
         height_mm=height_mm,
         position_x_mm=placement.x_mm,
         position_y_mm=placement.y_mm,
-        params=extraction.model_dump(),
+        params=params,
     )
     logger.info(
         "自定义家具已生成 project=%s id=%s category=%s source=%s",
@@ -710,8 +764,8 @@ async def create_custom_furniture(
 
 def _resolve_furniture_target(
     store: SpecStore, project_id: str, asset_id: str, preview: ProjectPreview
-) -> tuple[bool, int, int]:
-    """Return (is_custom, current_x_mm, current_y_mm) for a furniture asset."""
+) -> tuple[bool, int, int, int]:
+    """Return (is_custom, current_x_mm, current_y_mm, current_rotation_deg)."""
     if asset_id.startswith("custom_"):
         identifier = asset_id.removeprefix("custom_")
         record = next(
@@ -720,14 +774,14 @@ def _resolve_furniture_target(
         )
         if record is None:
             raise HTTPException(status_code=404, detail=f"定制家具 {asset_id} 不存在。")
-        return True, int(record["position_x_mm"]), int(record["position_y_mm"])
+        return True, int(record["position_x_mm"]), int(record["position_y_mm"]), int(record["rotation_deg"])
     asset = next(
         (item for item in preview.render.assets if item.id == asset_id),
         None,
     )
     if asset is None:
         raise HTTPException(status_code=404, detail=f"家具 {asset_id} 不在当前场景中。")
-    return False, asset.position.x_mm, asset.position.y_mm
+    return False, asset.position.x_mm, asset.position.y_mm, asset.rotation_deg % 360
 
 
 def _validate_finish(finish_material_id: str) -> str:
@@ -753,7 +807,7 @@ async def transform_project_furniture(
         preview = _build_project_preview(store, store.get(project_id).spec)
     except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    is_custom, current_x, current_y = _resolve_furniture_target(
+    is_custom, current_x, current_y, current_rotation = _resolve_furniture_target(
         store, project_id, asset_id, preview
     )
     next_x = request.position_x_mm if request.position_x_mm is not None else current_x
@@ -775,7 +829,7 @@ async def transform_project_furniture(
             asset_id.removeprefix("custom_"),
             position_x_mm=next_x,
             position_y_mm=next_y,
-            rotation_deg=rotation or 0,
+            rotation_deg=rotation if rotation is not None else current_rotation,
         )
     if finish is not None or (not is_custom and rotation is not None):
         await asyncio.to_thread(
@@ -791,7 +845,7 @@ async def transform_project_furniture(
         "asset_id": asset_id,
         "position_x_mm": next_x,
         "position_y_mm": next_y,
-        "rotation_deg": rotation,
+        "rotation_deg": rotation if rotation is not None else current_rotation,
         "finish_material_id": finish,
     }
 

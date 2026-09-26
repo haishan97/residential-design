@@ -195,6 +195,31 @@ async def test_custom_furniture_from_reference_image(client):
     after = (await client.get(f"/v1/projects/{project_id}/preview")).json()
     after_custom = next(item for item in after["render"]["assets"] if item["id"] == asset_id)
     assert after_custom["position"]["x_mm"] == original_x + 300
+    # Extraction provenance is recorded for auditability.
+    assert custom[0]["custom_params"]["extraction_source"] == "mock"
+
+    # Rotation then position-only drag: the rotation must survive.
+    rotated = await client.patch(
+        f"/v1/projects/{project_id}/furniture/{asset_id}/transform",
+        json={"rotation_deg": 90},
+    )
+    assert rotated.status_code == 200
+    rotated_preview = (await client.get(f"/v1/projects/{project_id}/preview")).json()
+    rotated_custom = next(
+        item for item in rotated_preview["render"]["assets"] if item["id"] == asset_id
+    )
+    assert rotated_custom["rotation_deg"] == 90
+
+    nudged = await client.patch(
+        f"/v1/projects/{project_id}/furniture/{asset_id}/transform",
+        json={"position_x_mm": original_x + 350},
+    )
+    assert nudged.status_code == 200
+    assert nudged.json()["rotation_deg"] == 90
+    final = (await client.get(f"/v1/projects/{project_id}/preview")).json()
+    final_custom = next(item for item in final["render"]["assets"] if item["id"] == asset_id)
+    assert final_custom["rotation_deg"] == 90
+    assert final_custom["position"]["x_mm"] == original_x + 350
 
 
 async def test_custom_furniture_rejects_bad_upload(client):
