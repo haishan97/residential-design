@@ -114,6 +114,12 @@
       <div class="workspace" id="blender-workspace" hidden>
         <div class="workbench-menubar blender-menu">
           <div class="mode-select dark"><i data-lucide="mouse-pointer-2"></i><span>Object Mode</span><i data-lucide="chevron-down"></i></div>
+          <div class="view-switch" role="group" aria-label="环境预设">
+            <button data-env-preset="daylight" class="active">日光</button>
+            <button data-env-preset="golden">黄昏</button>
+            <button data-env-preset="night">夜景</button>
+            <button data-env-preset="studio">工程查看</button>
+          </div>
           <div class="viewport-actions" role="group" aria-label="Blender 视角">
             <select id="blender-camera-view" class="camera-view-select" title="选择三维机位" aria-label="选择三维机位"></select>
             <button class="tool-button" data-blender-view="top" title="顶视图">顶</button>
@@ -123,6 +129,7 @@
           <details class="render-settings" id="render-settings">
             <summary title="渲染环境设置" aria-label="渲染环境设置"><i data-lucide="sliders-horizontal"></i><span>环境</span></summary>
             <div class="render-settings-popover">
+              <div class="render-settings-title">渲染参数 · 提交原生 Blender 5.2 Worker</div>
               <label><span>天气</span><select id="render-weather"><option value="sunny">晴天</option><option value="cloudy">阴天</option><option value="rainy">雨天</option><option value="night">夜间</option></select></label>
               <label><span>质量</span><select id="render-quality"><option value="standard">标准 1120×720</option><option value="final">最终 1600×1024</option></select></label>
               <label class="switch-row"><span>自然光</span><input id="render-daylight" type="checkbox" checked><i></i></label>
@@ -130,11 +137,10 @@
               <label class="switch-row"><span>重点照明</span><input id="render-accent-lights" type="checkbox" checked><i></i></label>
               <label class="switch-row"><span>墙体透视</span><input id="render-transparent-walls" type="checkbox"><i></i></label>
               <label class="switch-row"><span>显示楼板</span><input id="render-floor-slab" type="checkbox" checked><i></i></label>
-              <small>坐标原点取 CAD 左下角，北向暂定为画布正上方。</small>
+              <small>坐标原点取 CAD 左下角，北向暂定为画布正上方。预设仅改变实时视口，出图以上方参数为准。</small>
             </div>
           </details>
           <button class="render-command" id="render-effects" type="button" title="渲染出图" aria-label="渲染出图"><i data-lucide="aperture"></i><span>渲染出图</span></button>
-          <button class="tool-button gallery-command" id="open-render-gallery" type="button" title="查看效果图" aria-label="查看效果图"><i data-lucide="images"></i></button>
           <button class="tool-button mobile-dock-toggle" data-action="toggle-blender-dock" title="场景与属性" aria-label="场景与属性"><i data-lucide="panel-right"></i></button>
         </div>
         <div class="workbench-body blender-body">
@@ -157,17 +163,45 @@
             <div class="empty-state" id="blender-empty">等待场景数据</div>
           </div>
           <aside class="workspace-dock blender-dock" id="blender-dock">
-            <section class="dock-section outliner-section">
-              <header><span>Scene Collection</span><small id="scene-count">0</small></header>
-              <div class="outliner" id="scene-outliner"></div>
+            <nav class="dock-tabs" role="tablist" aria-label="资源面板">
+              <button role="tab" aria-selected="true" data-dock-tab="cases"><i data-lucide="layout-grid"></i>案例库</button>
+              <button role="tab" aria-selected="false" data-dock-tab="assets"><i data-lucide="armchair"></i>素材库</button>
+              <button role="tab" aria-selected="false" data-dock-tab="gallery"><i data-lucide="images"></i>效果图</button>
+              <button role="tab" aria-selected="false" data-dock-tab="scene"><i data-lucide="list-tree"></i>场景</button>
+            </nav>
+            <section class="dock-tabpanel active" data-dock-panel="cases">
+              <div class="case-filter" role="group" aria-label="案例风格筛选">
+                <button class="active" data-case-style="all">全部</button>
+                <button data-case-style="modern">现代</button>
+                <button data-case-style="japandi">日式</button>
+                <button data-case-style="nordic">北欧</button>
+                <button data-case-style="neo_chinese">新中式</button>
+                <button data-case-style="cream">奶油</button>
+                <button data-case-style="light_luxury">轻奢</button>
+              </div>
+              <div class="case-library" id="case-library"></div>
             </section>
-            <section class="dock-section inspector-section">
-              <header><span>Object Properties</span><small>Scene IR</small></header>
-              <div class="property-list" id="blender-properties"><p>选择场景对象查看属性</p></div>
+            <section class="dock-tabpanel" data-dock-panel="assets" hidden>
+              <section class="dock-section">
+                <header><span>案例素材库</span><small id="asset-count">0</small></header>
+                <div class="asset-library" id="asset-library"></div>
+              </section>
             </section>
-            <section class="dock-section asset-library-section">
-              <header><span>案例素材库</span><small id="asset-count">0</small></header>
-              <div class="asset-library" id="asset-library"></div>
+            <section class="dock-tabpanel" data-dock-panel="gallery" hidden>
+              <section class="dock-section">
+                <header><span>渲染图库 · 按机位归档</span><small id="render-count">0</small></header>
+                <div class="render-dock-gallery" id="render-dock-gallery"></div>
+              </section>
+            </section>
+            <section class="dock-tabpanel" data-dock-panel="scene" hidden>
+              <section class="dock-section outliner-section">
+                <header><span>Scene Collection</span><small id="scene-count">0</small></header>
+                <div class="outliner" id="scene-outliner"></div>
+              </section>
+              <section class="dock-section inspector-section">
+                <header><span>Object Properties</span><small>Scene IR</small></header>
+                <div class="property-list" id="blender-properties"><p>选择场景对象查看属性</p></div>
+              </section>
             </section>
           </aside>
         </div>
@@ -226,6 +260,7 @@
       <div class="dialog-actions"><button type="button" class="secondary" data-close-dialog="export-drawing-dialog">关闭</button><button type="submit" class="primary" id="generate-export">生成并下载</button></div>
     </form>
   </dialog>
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
   <script type="importmap">
     {"imports":{"three":"/assets/vendor/three.module.js"}}
   </script>

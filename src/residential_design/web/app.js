@@ -8,6 +8,7 @@ const state = {
   cadObjects: new Map(), cadSelected: null, measurePoints: [], drag: null,
   layerVisibility: {},
   mepFilter: "all", renderImages: [], catalog: { assets: [], materials: [] },
+  cases: [], caseStyle: "all",
   processTask: null, processEvents: [], processPollTimer: null,
   drawingFiles: [], drawingExports: [], cadIngestions: [], selectedCadIngestion: null, autocadInfo: null,
 };
@@ -43,6 +44,43 @@ function refreshIcons() {
   window.lucide?.createIcons({ attrs: { "aria-hidden": "true" } });
 }
 
+function showToast(message, kind = "info", duration = 4200) {
+  const stack = $("#toast-stack");
+  const toast = document.createElement("div");
+  toast.className = `toast ${kind}`;
+  toast.textContent = message;
+  stack.appendChild(toast);
+  window.setTimeout(() => toast.remove(), duration);
+}
+
+function showError(error) {
+  showToast(`操作未完成：${error.message}`, "error", 6000);
+}
+
+const ENV_PRESETS = {
+  daylight: { weather: "sunny", daylight: true, ceiling_lights: false, accent_lights: false },
+  golden: { weather: "cloudy", daylight: true, ceiling_lights: false, accent_lights: true },
+  night: { weather: "night", daylight: false, ceiling_lights: true, accent_lights: true },
+  studio: { weather: "cloudy", daylight: true, ceiling_lights: true, accent_lights: false },
+};
+
+function applyEnvironmentPreset(preset) {
+  const options = ENV_PRESETS[preset];
+  if (!options) return;
+  $("#render-weather").value = options.weather;
+  $("#render-daylight").checked = options.daylight;
+  $("#render-ceiling-lights").checked = options.ceiling_lights;
+  $("#render-accent-lights").checked = options.accent_lights;
+  blender.applyEnvironment({
+    weather: options.weather,
+    daylight: options.daylight,
+    ceiling_lights: options.ceiling_lights,
+    accent_lights: options.accent_lights,
+  });
+  $$('[data-env-preset]').forEach((button) => button.classList.toggle("active", button.dataset.envPreset === preset));
+  $("#blender-status").textContent = `实时视口环境已切换：${{ daylight: "日光", golden: "黄昏", night: "夜景", studio: "工程查看" }[preset]}`;
+}
+
 function projectLabel(project) {
   const status = project.status === "ready" ? "规则校验通过" : project.status === "attention" ? "需要处理冲突" : `${project.open_question_count} 项待澄清`;
   return `<span class="project-icon"><i data-lucide="house"></i></span><span><b>${escapeHtml(project.name)}</b><small>v${project.latest_spec_version} · ${status}</small></span>`;
@@ -62,6 +100,15 @@ async function loadProjects(selectNewest = false) {
   if (selectNewest && state.projects[0]) state.activeId = state.projects[0].project_id;
   renderProjects();
   if (!state.activeId && state.projects[0]) await selectProject(state.projects[0].project_id);
+}
+
+async function loadCases() {
+  try {
+    state.cases = (await api("/v1/cases")).cases || [];
+    renderCaseLibrary();
+  } catch (error) {
+    state.cases = [];
+  }
 }
 
 async function selectProject(id) {
@@ -102,6 +149,8 @@ async function selectProject(id) {
     renderDrawingExports();
     renderCadAnalysis();
     renderAssetLibrary();
+    renderCaseLibrary();
+    renderRenderDock();
     renderEffectGallery();
     state.processTask = latestTask;
     state.processEvents = latestTask
@@ -748,9 +797,85 @@ function renderAssetLibrary() {
   $("#asset-library").innerHTML = assets.length
     ? assets.map((asset) => {
       const material = (state.catalog.materials || []).find((item) => item.id === asset.material_id);
-      return `<div class="asset-row" title="${escapeHtml(asset.id)}"><i style="background:${escapeHtml(material?.base_color || "#777")}"></i><span><b>${escapeHtml(asset.name)}</b><small>${asset.width_mm} x ${asset.depth_mm} x ${asset.height_mm} mm · ${escapeHtml(materials.get(asset.material_id) || asset.material_id)} · 案例占位</small></span></div>`;
+      return `<div class="asset-row" title="${escapeHtml(asset.id)}"><i style="background:${escapeHtml(material?.base_color || "#777")}"></i><span><b>${escapeHtml(asset.name)}</b><small>${asset.width_mm} × ${asset.depth_mm} × ${asset.height_mm} mm · ${escapeHtml(materials.get(asset.material_id) || asset.material_id)}</small></span></div>`;
     }).join("")
     : `<div class="artifact-empty">素材库未加载</div>`;
+}
+
+function renderCaseLibrary() {
+  const host = $("#case-library");
+  if (!host) return;
+  const materials = new Map((state.catalog?.materials || []).map((material) => [material.id, material]));
+  const cases = (state.cases || []).filter((item) => state.caseStyle === "all" || item.style === state.caseStyle);
+  host.innerHTML = cases.length
+    ? cases.map((item) => {
+      const swatches = (item.palette || []).map((id) => {
+        const material = materials.get(id);
+        return `<i style="background:${escapeHtml(material?.base_color || "#555")}" title="${escapeHtml(material?.name || id)}"></i>`;
+      }).join("");
+      const meta = [
+        `${item.area_min_m2}–${item.area_max_m2}㎡`,
+        `层高 ${(item.floor_height_mm / 1000).toFixed(1)}m`,
+        item.kitchen_type === "open" ? "开放厨房" : item.kitchen_type === "semi_open" ? "半开放厨房" : "封闭厨房",
+        `${item.bathrooms?.[0]?.count || 1} 卫`,
+      ].map((text) => `<span>${escapeHtml(text)}</span>`).join("");
+      const composition = (item.composition || []).map((entry) => `<li><b>×${entry.count}</b><span>${escapeHtml(entry.note)}</span></li>`).join("");
+      return `<article class="case-card" data-case-id="${escapeHtml(item.id)}">
+        <div class="case-card-head"><span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.style_label)}</small></span><span class="case-area">${escapeHtml(item.style_label)}</span></div>
+        <div class="case-swatches">${swatches}</div>
+        <p class="case-summary">${escapeHtml(item.summary)}</p>
+        <div class="case-meta">${meta}</div>
+        <ul class="case-composition">${composition}</ul>
+        <div class="case-actions">
+          <button type="button" class="case-apply" data-case-apply="${escapeHtml(item.id)}">作为新项目需求</button>
+          <button type="button" data-case-copy="${escapeHtml(item.id)}">复制要点</button>
+        </div>
+      </article>`;
+    }).join("")
+    : `<div class="artifact-empty">该风格暂无案例</div>`;
+  host.querySelectorAll("[data-case-apply]").forEach((button) => button.addEventListener("click", () => applyCase(button.dataset.caseApply)));
+  host.querySelectorAll("[data-case-copy]").forEach((button) => button.addEventListener("click", () => copyCaseBrief(button.dataset.caseCopy)));
+}
+
+function applyCase(caseId) {
+  const item = state.cases.find((entry) => entry.id === caseId);
+  if (!item) return;
+  $("#project-brief").value = item.brief;
+  $("#new-project-dialog").showModal();
+  showToast(`已载入案例「${item.name}」的需求要点，可继续补充后创建项目。`, "info");
+}
+
+function copyCaseBrief(caseId) {
+  const item = state.cases.find((entry) => entry.id === caseId);
+  if (!item) return;
+  navigator.clipboard?.writeText(item.brief).then(
+    () => showToast("案例需求要点已复制到剪贴板。", "success"),
+    () => showToast("剪贴板不可用，请手动复制。", "error"),
+  );
+}
+
+function setCaseStyle(style) {
+  state.caseStyle = style;
+  $$('[data-case-style]').forEach((button) => button.classList.toggle("active", button.dataset.caseStyle === style));
+  renderCaseLibrary();
+}
+
+function switchDockTab(tab) {
+  $$('[data-dock-tab]').forEach((button) => button.setAttribute("aria-selected", String(button.dataset.dockTab === tab)));
+  $$('[data-dock-panel]').forEach((panel) => {
+    const active = panel.dataset.dockPanel === tab;
+    panel.classList.toggle("active", active);
+    panel.hidden = !active;
+  });
+}
+
+function renderRenderDock() {
+  const host = $("#render-dock-gallery");
+  const items = state.renderImages || [];
+  $("#render-count").textContent = items.length;
+  host.innerHTML = items.length
+    ? items.map((item) => `<figure class="render-result"><a href="${item.download_url}" target="_blank" rel="noopener"><img src="${item.download_url}" alt="${escapeHtml(item.label || item.id)}" loading="lazy"></a><figcaption><span>${escapeHtml(item.label || item.id)}</span><a href="${item.download_url}" download>PNG</a></figcaption></figure>`).join("")
+    : `<div class="artifact-empty">当前规格版本尚未渲染出图，点击「渲染出图」生成。</div>`;
 }
 
 function renderEffectGallery(show = false) {
@@ -785,8 +910,11 @@ async function renderBlenderEffects() {
     if (!result.ok) throw new Error(result.error || "Blender 渲染失败");
     state.renderImages = result.images || [];
     renderEffectGallery(true);
+    renderRenderDock();
+    switchDockTab("gallery");
     const weatherLabels = { sunny: "晴天", cloudy: "阴天", rainy: "雨天", night: "夜间" };
     $("#blender-status").textContent = `渲染完成 · ${weatherLabels[renderOptions.weather]} · ${state.renderImages.length} 个机位 · v${result.spec_version}`;
+    showToast(`Blender 渲染完成：${state.renderImages.length} 个机位已归档到图库。`, "success");
   } catch (error) {
     showError(error);
     $("#blender-status").textContent = "渲染未完成，请查看错误信息";
@@ -987,7 +1115,6 @@ function formatTime(value) { return new Intl.DateTimeFormat("zh-CN", { month: "2
 function formatClock(value) { return new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(value)); }
 function formatBytes(value) { if (value < 1024) return `${value} B`; if (value < 1048576) return `${(value / 1024).toFixed(1)} KB`; return `${(value / 1048576).toFixed(1)} MB`; }
 function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character]); }
-function showError(error) { window.alert(`操作未完成：${error.message}`); }
 
 $("#new-project").addEventListener("click", () => $("#new-project-dialog").showModal());
 $("#open-import").addEventListener("click", openImportDialog);
@@ -1033,8 +1160,11 @@ $$('[data-blender-toggle]').forEach((button) => button.addEventListener("click",
   else blender.setMepVisible(button.classList.contains("active"));
 }));
 $("#render-effects").addEventListener("click", renderBlenderEffects);
-$("#open-render-gallery").addEventListener("click", () => renderEffectGallery(true));
+$("#open-render-gallery")?.addEventListener("click", () => renderEffectGallery(true));
 $("#close-render-gallery").addEventListener("click", () => { $("#render-gallery").hidden = true; });
+$$('[data-dock-tab]').forEach((button) => button.addEventListener("click", () => switchDockTab(button.dataset.dockTab)));
+$$('[data-case-style]').forEach((button) => button.addEventListener("click", () => setCaseStyle(button.dataset.caseStyle)));
+$$('[data-env-preset]').forEach((button) => button.addEventListener("click", () => applyEnvironmentPreset(button.dataset.envPreset)));
 $$('[data-action="toggle-cad-dock"]').forEach((button) => button.addEventListener("click", () => $("#cad-dock").classList.toggle("open")));
 $$('[data-action="toggle-blender-dock"]').forEach((button) => button.addEventListener("click", () => $("#blender-dock").classList.toggle("open")));
 const drawing = $("#drawing");
@@ -1052,6 +1182,8 @@ new ResizeObserver(() => {
     fitCad();
   });
 }).observe($("#cad-stage"));
+$("#render-weather").addEventListener("change", () => blender.applyEnvironment({ weather: $("#render-weather").value }));
+loadCases();
 setCadTool("select");
 refreshIcons();
 loadProjects().catch(showError);

@@ -76,7 +76,7 @@ from .autocad import (
 )
 from .mcp_bridge import blender_mcp_info
 from .blender_mcp_client import render_via_mcp
-from .catalog import load_asset_catalog
+from .catalog import load_asset_catalog, load_case_library
 from .clarification import ClarificationValueError, apply_clarification_answers
 from .clarification import select_questions
 from .cad_ingest import (
@@ -548,6 +548,11 @@ async def autocad_system_info() -> dict[str, object]:
 @app.get("/v1/catalog/assets")
 async def asset_catalog() -> dict[str, list[dict[str, object]]]:
     return await asyncio.to_thread(load_asset_catalog)
+
+
+@app.get("/v1/cases")
+async def case_library() -> dict[str, object]:
+    return await asyncio.to_thread(load_case_library)
 
 
 @app.get("/v1/knowledge/search")

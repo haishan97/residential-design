@@ -60,6 +60,13 @@ function segmentsIntersect(a, b, c, d) {
     && ((secondA > 0 && secondB < 0) || (secondA < 0 && secondB > 0));
 }
 
+const WEATHER_ENVIRONMENTS = {
+  sunny: { background: 0x64788c, sun: 2.6, hemi: 2.3, sunColor: 0xfff3e0 },
+  cloudy: { background: 0x49525c, sun: 1.0, hemi: 1.7, sunColor: 0xdfe6ee },
+  rainy: { background: 0x3a424c, sun: 0.45, hemi: 1.15, sunColor: 0xc9d2da },
+  night: { background: 0x14171c, sun: 0.04, hemi: 0.35, sunColor: 0x8ea4c8 },
+};
+
 export class BlenderWorkbench {
   constructor(canvas, { onSelect, onSceneChange } = {}) {
     this.canvas = canvas;
@@ -103,19 +110,34 @@ export class BlenderWorkbench {
   }
 
   addEnvironment() {
-    const hemisphere = new THREE.HemisphereLight(0xe8f1ff, 0x42403a, 2.2);
-    this.scene.add(hemisphere);
-    const sun = new THREE.DirectionalLight(0xffffff, 2.4);
-    sun.position.set(-8, 14, -9);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    this.scene.add(sun);
+    this.hemisphere = new THREE.HemisphereLight(0xe8f1ff, 0x42403a, 2.2);
+    this.scene.add(this.hemisphere);
+    this.sun = new THREE.DirectionalLight(0xffffff, 2.4);
+    this.sun.position.set(-8, 14, -9);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(1024, 1024);
+    this.scene.add(this.sun);
     this.grid = new THREE.GridHelper(30, 60, 0x65696f, 0x3a3d42);
     this.grid.position.y = -0.01;
     this.scene.add(this.grid);
     this.axes = new THREE.AxesHelper(1.2);
     this.axes.position.set(-0.4, 0.02, -0.4);
     this.scene.add(this.axes);
+    this.fixtureLights = [];
+  }
+
+  applyEnvironment({ weather, daylight = true, ceiling_lights = true, accent_lights = true } = {}) {
+    this.environmentOptions = { weather, daylight, ceiling_lights, accent_lights };
+    const environment = WEATHER_ENVIRONMENTS[weather] || WEATHER_ENVIRONMENTS.sunny;
+    this.scene.background = new THREE.Color(environment.background);
+    this.sun.intensity = daylight ? environment.sun : 0.04;
+    this.sun.color.setHex(environment.sunColor);
+    this.hemisphere.intensity = Math.max(environment.hemi, daylight ? 0.6 : 0.18);
+    (this.fixtureLights || []).forEach(({ light, lens, group }) => {
+      const enabled = group === "accent" ? accent_lights : ceiling_lights;
+      light.intensity = enabled ? light.userData.baseIntensity : 0;
+      lens.material.emissiveIntensity = enabled ? light.userData.baseEmissive : 0.05;
+    });
   }
 
   setPreview(preview) {
@@ -146,6 +168,7 @@ export class BlenderWorkbench {
     this.setWallsTransparent(this.transparentWalls);
     this.setFloorSlabVisible(this.floorSlabVisible);
     this.setMepVisible(this.mepVisible);
+    this.applyEnvironment(this.environmentOptions || { weather: "sunny" });
     if (!this.setCameraView(preview.render.camera_views?.[0]?.id)) this.fitView();
     this.onSceneChange(this.listObjects(), this.sceneStats());
   }
@@ -485,6 +508,10 @@ export class BlenderWorkbench {
     lens.userData = { id: fixture.id, label: fixture.label, category: "灯具", group: fixture.group === "accent" ? "重点照明" : "基础照明", kind: fixture.kind, power_w: fixture.power_w };
     const light = new THREE.PointLight(enabledColor, fixture.power_w * .28, 4.5, 2);
     light.position.copy(lens.position); light.position.y -= .1; light.castShadow = false;
+    light.userData.baseIntensity = fixture.power_w * .28;
+    lens.userData.baseEmissive = fixture.group === "accent" ? 1.2 : .8;
+    this.fixtureLights = this.fixtureLights || [];
+    this.fixtureLights.push({ light, lens, group: fixture.group });
     this.fixturesGroup.add(lens, light); this.selectables.push(lens);
   }
 
