@@ -35,6 +35,52 @@ function disposeObject(object) {
   });
 }
 
+let plankTextureCache = null;
+
+function plankTexture() {
+  // Procedural oak plank texture drawn once on a canvas: plank rows with
+  // per-plank tone variation, seams and subtle grain streaks.
+  if (plankTextureCache) return plankTextureCache;
+  const canvas = document.createElement("canvas");
+  canvas.width = 512; canvas.height = 512;
+  const context = canvas.getContext("2d");
+  const rows = 8, plankHeight = canvas.height / rows;
+  for (let row = 0; row < rows; row += 1) {
+    const offset = (row % 2) * 128;
+    for (let start = -256; start < canvas.width; start += 256) {
+      const tone = 0.86 + Math.random() * 0.22;
+      const base = [212, 168, 116];
+      context.fillStyle = `rgb(${base.map((c) => Math.round(Math.min(255, c * tone))).join(",")})`;
+      context.fillRect(start + offset, row * plankHeight, 253, plankHeight - 2);
+      context.strokeStyle = "rgba(84, 56, 30, 0.55)";
+      context.lineWidth = 2;
+      context.strokeRect(start + offset + 1, row * plankHeight + 1, 251, plankHeight - 3);
+      context.strokeStyle = "rgba(140, 100, 60, 0.25)";
+      context.lineWidth = 1;
+      for (let grain = 0; grain < 5; grain += 1) {
+        const y = row * plankHeight + 4 + Math.random() * (plankHeight - 8);
+        context.beginPath();
+        context.moveTo(start + offset + 4, y);
+        context.bezierCurveTo(start + offset + 90, y + 3, start + offset + 170, y - 3, start + offset + 250, y + 1);
+        context.stroke();
+      }
+    }
+  }
+  plankTextureCache = new THREE.CanvasTexture(canvas);
+  plankTextureCache.wrapS = THREE.RepeatWrapping;
+  plankTextureCache.wrapT = THREE.RepeatWrapping;
+  plankTextureCache.colorSpace = THREE.SRGBColorSpace;
+  plankTextureCache.anisotropy = 4;
+  return plankTextureCache;
+}
+
+function scaledSphereMesh(radiusMm, scale, material) {
+  const geometry = new THREE.SphereGeometry(0.5, 18, 14);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.scale.set(radiusMm * scale[0], radiusMm * scale[1], radiusMm * scale[2]);
+  return mesh;
+}
+
 function bounds(room) {
   const xs = room.boundary.map((point) => point.x_mm / 1000);
   const zs = room.boundary.map((point) => point.y_mm / 1000);
@@ -161,6 +207,10 @@ export class BlenderWorkbench {
       .filter((opening) => opening.eligible_for_blender !== false)
       .forEach((opening) => this.addOpening(opening));
     preview.render.assets.forEach((asset) => this.addCatalogAsset(asset));
+    this.addDecorations(preview);
+    preview.construction.openings
+      .filter((opening) => opening.kind !== "door" && opening.eligible_for_blender !== false)
+      .forEach((opening) => this.addCurtains(opening));
     preview.render.staircases.forEach((stair) => this.addStaircase(stair));
     (preview.render.ceiling_zones || []).forEach((zone) => this.addCeiling(zone));
     (preview.render.light_fixtures || []).forEach((fixture) => this.addLightFixture(fixture));
@@ -210,7 +260,10 @@ export class BlenderWorkbench {
     const width = slab.width_mm / 1000, depth = slab.depth_mm / 1000;
     const thickness = slab.thickness_mm / 1000, finish = slab.finish_thickness_mm / 1000;
     const concrete = new THREE.MeshStandardMaterial({ color: 0x8e9290, roughness: .92 });
-    const wood = new THREE.MeshStandardMaterial({ color: MATERIAL_COLORS[slab.finish_material_id] || MATERIAL_COLORS.mat_oak, roughness: .48 });
+    const texture = plankTexture().clone();
+    texture.needsUpdate = true;
+    texture.repeat.set(width / 2.9, depth / 2.9);
+    const wood = new THREE.MeshStandardMaterial({ map: texture, color: 0xd8c4a4, roughness: .42 });
     const structure = new THREE.Mesh(new THREE.BoxGeometry(width, thickness, depth), concrete);
     structure.position.set(width / 2, -thickness / 2, depth / 2);
     structure.name = slab.label; structure.receiveShadow = true;
@@ -334,10 +387,13 @@ export class BlenderWorkbench {
     root.position.set(asset.position.x_mm / 1000, 0, asset.position.y_mm / 1000);
     root.rotation.y = THREE.MathUtils.degToRad(asset.rotation_deg || 0);
     const upholstery = new THREE.MeshStandardMaterial({ color, roughness: 0.82 });
+    const cushion = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).offsetHSL(0, -0.04, 0.05), roughness: 0.86 });
     const wood = new THREE.MeshStandardMaterial({ color: MATERIAL_COLORS.mat_walnut, roughness: 0.52 });
     const white = new THREE.MeshStandardMaterial({ color: 0xe7e3d9, roughness: 0.9 });
     const metal = new THREE.MeshStandardMaterial({ color: MATERIAL_COLORS.mat_metal_black, roughness: 0.28, metalness: 0.68 });
-    const part = (name, dimensions, position, material = upholstery) => {
+    const pillowTone = new THREE.MeshStandardMaterial({ color: 0xcbb89a, roughness: 0.88 });
+    const pillowTone2 = new THREE.MeshStandardMaterial({ color: 0x8ba394, roughness: 0.88 });
+    const box = (name, dimensions, position, material = upholstery) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...dimensions), material);
       mesh.name = name;
       mesh.position.set(...position);
@@ -346,48 +402,199 @@ export class BlenderWorkbench {
       root.add(mesh); this.selectables.push(mesh);
       return mesh;
     };
+    const puff = (name, dimensions, position, material = cushion) => {
+      const mesh = scaledSphereMesh(1, dimensions, material);
+      mesh.name = name;
+      mesh.position.set(...position);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.userData = data;
+      root.add(mesh); this.selectables.push(mesh);
+      return mesh;
+    };
+    const leg = (name, position, radius = .028, legHeight = .22, material = wood) => {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.85, legHeight, 12), material);
+      mesh.name = name;
+      mesh.position.set(...position);
+      mesh.castShadow = true;
+      mesh.userData = data;
+      root.add(mesh); this.selectables.push(mesh);
+      return mesh;
+    };
     if (asset.category === "sofa") {
-      part("沙发底座", [width, height * .30, depth], [0, height * .18, 0]);
-      part("沙发靠背", [width, height * .72, depth * .16], [0, height * .58, depth * .42]);
-      part("左扶手", [width * .10, height * .58, depth], [-width * .46, height * .42, 0]);
-      part("右扶手", [width * .10, height * .58, depth], [width * .46, height * .42, 0]);
-      for (let index = -1; index <= 1; index += 1) part(`坐垫 ${index + 2}`, [width * .275, height * .18, depth * .68], [index * width * .29, height * .42, -depth * .08], upholstery);
+      box("沙发底座", [width * .96, height * .30, depth * .96], [0, height * .24, 0]);
+      box("沙发靠背", [width * .96, height * .68, depth * .17], [0, height * .62, depth * .40]);
+      box("左扶手", [width * .09, height * .50, depth * .94], [-width * .455, height * .46, 0]);
+      box("右扶手", [width * .09, height * .50, depth * .94], [width * .455, height * .46, 0]);
+      const cushionWidth = width * .29;
+      for (let index = -1; index <= 1; index += 1) {
+        puff(`坐垫 ${index + 2}`, [cushionWidth * .96, height * .17, depth * .68], [index * cushionWidth, height * .44, -depth * .10]);
+        puff(`靠包 ${index + 2}`, [cushionWidth * .92, height * .34, depth * .13], [index * cushionWidth, height * .60, depth * .28]);
+      }
+      puff("抱枕左", [width * .16, width * .16, depth * .12], [-width * .32, height * .56, depth * .18], pillowTone).rotation.x = -0.24;
+      puff("抱枕右", [width * .16, width * .16, depth * .12], [width * .32, height * .56, depth * .18], pillowTone2).rotation.x = -0.24;
+      box("搭毯", [width * .11, height * .10, depth * .55], [-width * .455, height * .60, -depth * .10], pillowTone);
+      for (const dx of [-.40, .40]) for (const dz of [-.38, .38]) leg(`沙发脚${dx}${dz}`, [width * dx, .11, depth * dz]);
     } else if (asset.category === "bed") {
-      part("床架", [width, .28, depth], [0, .14, 0], wood);
-      part("床垫", [width * .96, .28, depth * .92], [0, .42, -depth * .02], white);
-      part("软包床头", [width, height, .16], [0, height / 2, depth * .47]);
-      part("左枕", [width * .38, .14, depth * .20], [-width * .24, .64, depth * .28], white);
-      part("右枕", [width * .38, .14, depth * .20], [width * .24, .64, depth * .28], white);
-      part("床尾被面", [width * .92, .08, depth * .46], [0, .61, -depth * .20], upholstery);
+      box("床架", [width, .30, depth], [0, .17, 0], wood);
+      box("床垫", [width * .96, .28, depth * .93], [0, .42, 0], white);
+      box("被子", [width * 1.04, .13, depth * .82], [0, .56, -depth * .04], upholstery);
+      box("被褶", [width * .98, .07, depth * .30], [0, .63, depth * .26], upholstery);
+      box("软包床头", [width * 1.02, height, .14], [0, height / 2, depth * .47]);
+      for (const [index, dx] of [-width * .26, 0, width * .27].entries()) {
+        puff(`枕头 ${index + 1}`, [width * .28, .15, depth * .20], [dx, .665, depth * .30], white);
+      }
+      const bolster = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, width * .5, 14), upholstery);
+      bolster.name = "长枕"; bolster.position.set(-width * .13, .70, depth * .35);
+      bolster.rotation.z = Math.PI / 2;
+      bolster.castShadow = true; bolster.userData = data;
+      root.add(bolster); this.selectables.push(bolster);
     } else if (asset.category === "table") {
-      part("桌面", [width, .10, depth], [0, height - .05, 0], upholstery);
-      [-.42, .42].forEach((dx) => [-.36, .36].forEach((dz) => part("桌腿", [.055, height * .90, .055], [width * dx, height * .45, depth * dz], metal)));
-      if (asset.catalog_id.includes("dining")) {
-        [-1, 0, 1].forEach((index) => {
-          [-1, 1].forEach((side) => {
-            part("餐椅座", [width * .21, .10, .42], [index * width * .29, .46, side * (depth * .78)], upholstery);
-            part("餐椅背", [width * .21, .48, .08], [index * width * .29, .69, side * (depth * .78 + .17)], upholstery);
-          });
-        });
+      const isDining = String(asset.catalog_id || "").includes("dining");
+      box("桌面", [width, .08, depth], [0, height - .04, 0]);
+      if (isDining) {
+        box("餐桌腿左", [.08, height - .08, depth * .82], [-width * .34, (height - .04) / 2, 0], upholstery);
+        box("餐桌腿右", [.08, height - .08, depth * .82], [width * .34, (height - .04) / 2, 0], upholstery);
+        box("桌撑", [width * .62, .06, .07], [0, .18, 0], upholstery);
+        for (let index = -1; index <= 1; index += 1) {
+          for (const side of [-1, 1]) {
+            const chairX = index * width * .29, chairZ = side * depth * .84;
+            box(`餐椅座${index}${side}`, [width * .20, .09, .42], [chairX, .455, chairZ], white);
+            box(`餐椅背${index}${side}`, [width * .20, .50, .05], [chairX, .72, chairZ + side * .19], white);
+            for (const legDx of [-.075, .075]) for (const legDz of [-.16, .16]) {
+              leg(`餐椅腿${index}${side}${legDx}${legDz}`, [chairX + legDx, .225, chairZ + legDz], .014, .45, metal);
+            }
+          }
+        }
+      } else {
+        for (const dx of [-.40, .40]) for (const dz of [-.36, .36]) {
+          leg(`茶几腿${dx}${dz}`, [width * dx, (height - .04) / 2, depth * dz], .026, height - .08, metal);
+        }
+        box("茶几层板", [width * .80, .035, depth * .76], [0, height * .28, 0]);
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.09, .07, .05, 18), white);
+        bowl.name = "摆件"; bowl.position.set(0, height - .01, 0);
+        bowl.castShadow = true; bowl.userData = data;
+        root.add(bowl); this.selectables.push(bowl);
       }
     } else if (asset.category === "chair") {
-      part("椅座", [width, .15, depth], [0, .45, 0]);
-      part("椅背", [width, height * .58, .13], [0, height * .70, depth * .42]);
-      [-.38, .38].forEach((dx) => [-.34, .34].forEach((dz) => part("椅腿", [.045, .44, .045], [width * dx, .22, depth * dz], metal)));
+      box("椅座", [width, .13, depth], [0, .45, 0]);
+      box("椅背", [width, height * .56, .06], [0, height * .70, depth * .40]);
+      box("椅背框", [width * .9, .12, .04], [0, .48, depth * .43], metal);
+      for (const dx of [-.36, .36]) for (const dz of [-.32, .32]) {
+        leg(`椅腿${dx}${dz}`, [width * dx, .225, depth * dz], .014, .45, metal);
+      }
     } else if (asset.category === "table_lamp") {
-      part("台灯底座", [width * .72, .06, depth * .72], [0, .03, 0], metal);
-      part("台灯杆", [.045, height * .62, .045], [0, height * .34, 0], metal);
+      leg("台灯底座", [0, .022, 0], width * .34, .045, metal);
+      leg("台灯杆", [0, height * .36, 0], .017, height * .68, metal);
       const shade = new THREE.Mesh(new THREE.CylinderGeometry(width * .28, width * .45, height * .32, 24), new THREE.MeshStandardMaterial({ color: 0xe7dcc7, roughness: .72, emissive: 0xffb968, emissiveIntensity: .55 }));
-      shade.position.set(0, height * .78, 0); shade.userData = data; root.add(shade); this.selectables.push(shade);
+      shade.name = "灯罩"; shade.position.set(0, height * .78, 0); shade.userData = data; root.add(shade); this.selectables.push(shade);
     } else {
-      part("柜体", [width, height, depth], [0, height / 2, 0], upholstery);
-      part("左柜门", [width * .48, height * .94, .025], [-width * .245, height / 2, -depth * .51], white);
-      part("右柜门", [width * .48, height * .94, .025], [width * .245, height / 2, -depth * .51], white);
-      part("柜门拉手", [.025, .26, .035], [-.035, height * .53, -depth * .55], metal);
-      part("柜门拉手", [.025, .26, .035], [.035, height * .53, -depth * .55], metal);
+      const doorCount = width > 1.6 ? 4 : 2;
+      const doorWidth = (width - .06) / doorCount;
+      const plinth = new THREE.MeshStandardMaterial({ color: 0x1a1b1c, roughness: .5 });
+      box("柜体", [width, height - .10, depth], [0, height / 2 + .05, 0]);
+      box("柜顶线", [width * 1.02, .03, depth * 1.04], [0, height - .015, 0]);
+      box("柜脚座", [width * .96, .10, depth * .92], [0, .05, 0], plinth);
+      for (let index = 0; index < doorCount; index += 1) {
+        const doorX = -width / 2 + .03 + doorWidth * (index + .5);
+        box(`柜门 ${index + 1}`, [doorWidth - .012, height - .16, .022], [doorX, height / 2 + .05, -depth * .51], white);
+        leg(`柜门拉手 ${index + 1}`, [doorX + (index % 2 === 0 ? -1 : 1) * (doorWidth / 2 - .035), height * .55, -depth * .53], .009, height * .34, metal);
+      }
     }
     root.userData = data;
     this.furnitureGroup.add(root);
+  }
+
+  rotatePlan(offsetX, offsetZ, angle) {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    return [offsetX * cos + offsetZ * sin, -offsetX * sin + offsetZ * cos];
+  }
+
+  addDecorations(preview) {
+    const fabric = new THREE.MeshStandardMaterial({ color: 0x8a7d6a, roughness: .94 });
+    const diningFabric = new THREE.MeshStandardMaterial({ color: 0x746f64, roughness: .94 });
+    let plantBudget = 3;
+    const leafDark = new THREE.MeshStandardMaterial({ color: 0x17402a, roughness: .68 });
+    const leafLight = new THREE.MeshStandardMaterial({ color: 0x2a5a30, roughness: .66 });
+    const potMaterial = new THREE.MeshStandardMaterial({ color: 0x522919, roughness: .78 });
+    (preview.render.assets || []).forEach((asset) => {
+      if (asset.provenance === "catalog_placeholder" && (asset.confidence ?? 0) < .55) return;
+      if (!["sofa", "table"].includes(asset.category)) return;
+      const x = asset.position.x_mm / 1000, z = asset.position.y_mm / 1000;
+      const angle = THREE.MathUtils.degToRad(asset.rotation_deg || 0);
+      const width = asset.width_mm / 1000, depth = asset.depth_mm / 1000;
+      const isDining = String(asset.catalog_id || "").includes("dining");
+      const [rugW, rugD] = isDining
+        ? [Math.max(1.7, width * 1.35), Math.max(1.7, depth * 2.3)]
+        : [Math.max(1.9, width * 1.28), Math.max(1.4, depth * 1.9)];
+      const [ox, oz] = isDining ? [0, 0] : this.rotatePlan(0, -depth * .62, angle);
+      const [swapW, swapD] = Math.abs(Math.sin(angle)) < .7 ? [rugW, rugD] : [rugD, rugW];
+      const rug = new THREE.Mesh(new THREE.BoxGeometry(swapW, .022, swapD), isDining ? diningFabric : fabric);
+      rug.name = "地毯";
+      rug.position.set(x + ox, .012, z + oz);
+      rug.receiveShadow = true;
+      rug.userData = { id: `rug_${asset.id}`, label: "地毯", category: "软装", size: `${swapW.toFixed(1)} × ${swapD.toFixed(1)} m` };
+      this.furnitureGroup.add(rug); this.selectables.push(rug);
+      if (plantBudget > 0 && asset.category === "sofa") {
+        const [px, pz] = this.rotatePlan(width / 2 + .42, depth / 2, angle);
+        const plant = new THREE.Group();
+        plant.name = "绿植";
+        plant.position.set(x + px, 0, z + pz);
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(.125, .10, .30, 14), potMaterial);
+        pot.position.y = .15; pot.castShadow = true;
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(.14, .125, .03, 14), potMaterial);
+        rim.position.y = .305;
+        plant.add(pot, rim);
+        const clusters = [
+          [0, .46, 0, .17, leafDark], [.11, .56, .03, .14, leafLight], [-.11, .58, -.02, .14, leafLight],
+          [.05, .74, -.09, .13, leafDark], [-.07, .76, .08, .12, leafLight], [0, .92, 0, .13, leafDark],
+          [.07, 1.02, .04, .09, leafLight], [-.06, 1.04, -.04, .08, leafLight],
+        ];
+        clusters.forEach(([cx, cy, cz, radius, material], index) => {
+          const blob = scaledSphereMesh(radius, [1, .88, 1], material);
+          blob.name = `绿植叶 ${index + 1}`;
+          blob.position.set(cx, cy, cz);
+          blob.castShadow = true;
+          plant.add(blob);
+        });
+        plant.traverse((child) => { if (child.isMesh) child.userData = { id: `plant_${asset.id}`, label: "绿植", category: "软装", height_m: "1.1" }; });
+        this.furnitureGroup.add(plant);
+        plant.traverse((child) => { if (child.isMesh) this.selectables.push(child); });
+        plantBudget -= 1;
+      }
+    });
+  }
+
+  addCurtains(opening) {
+    const rodMaterial = new THREE.MeshStandardMaterial({ color: MATERIAL_COLORS.mat_metal_black, roughness: .28, metalness: .68 });
+    const linen = new THREE.MeshStandardMaterial({ color: 0xc7bfae, roughness: .92 });
+    const x = opening.position.x_mm / 1000, z = opening.position.y_mm / 1000;
+    const width = Math.min(3.2, opening.width_mm / 1000);
+    const top = (opening.sill_height_mm ?? 900) / 1000 + (opening.height_mm ?? 1420) / 1000;
+    const root = new THREE.Group();
+    root.name = "窗帘";
+    root.position.set(x, 0, z);
+    root.rotation.y = THREE.MathUtils.degToRad(opening.rotation_deg || 0);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, width + .34, 10), rodMaterial);
+    rod.rotation.z = Math.PI / 2;
+    rod.position.y = top + .09;
+    root.add(rod);
+    const data = { id: `curtain_${opening.id}`, label: "窗帘", category: "软装", width_m: width.toFixed(2) };
+    for (const side of [-1, 1]) {
+      const panelWidth = width * .30;
+      for (let index = 0; index < 6; index += 1) {
+        const slat = new THREE.Mesh(
+          new THREE.BoxGeometry(panelWidth / 6 * 1.28, top + .04, .055 + (index % 2) * .035),
+          linen,
+        );
+        slat.name = "帘片";
+        slat.position.set(side * (width / 2 + .06) - panelWidth / 2 + panelWidth * (index + .5) / 6, (top + .06) / 2, 0);
+        slat.castShadow = true;
+        slat.userData = data;
+        root.add(slat); this.selectables.push(slat);
+      }
+    }
+    root.traverse((child) => { if (child.isMesh && !child.userData.id) child.userData = data; });
+    this.openingsGroup.add(root);
   }
 
   addOpening(opening) {

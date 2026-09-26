@@ -813,7 +813,7 @@ def _catalog_asset(
     rotation_deg: int = 0,
     width_mm: int | None = None,
     depth_mm: int | None = None,
-    confidence: float = 0.5,
+    confidence: float = 0.62,
     room_name: str | None = None,
 ) -> RenderAsset:
     item = asset_by_id(identifier)
@@ -1287,9 +1287,14 @@ def _asset_camera_position(
     # Blender rotates furniture around +Y; its local front (-Z) maps to this
     # direction in the CAD X/Y plane.
     base_angle = -asset.rotation_deg - 90
-    candidates: list[tuple[tuple[int, int, int], Point2D]] = []
-    for radius in (4_200, 5_000):
-        for offset in (0, -25, 25, 180, 155, 205):
+    candidates: list[tuple[tuple[int, int, int, int], Point2D]] = []
+    # Ranked candidate arcs: interior shots read best from a 35-45° front
+    # diagonal (sofa front + room context), then near-front, then the rear
+    # arc as a last resort.
+    radius_order = (4_200, 5_200, 3_400)
+    offset_order = (35, -35, 55, -55, 15, -15, 0, 180, 150, 210, -130, 130)
+    for radius_rank, radius in enumerate(radius_order):
+        for offset_rank, offset in enumerate(offset_order):
             angle = math.radians(base_angle + offset)
             point = _point(
                 round(asset.position.x_mm + math.cos(angle) * radius),
@@ -1308,7 +1313,15 @@ def _asset_camera_position(
                 if _segments_intersect(point, asset.position, wall.start, wall.end)
             )
             candidates.append(
-                ((crossings, -min(clearance, edge_clearance, 2_000), abs(radius - 4_200)), point)
+                (
+                    (
+                        crossings,
+                        offset_rank,
+                        radius_rank,
+                        -min(clearance, edge_clearance, 2_000),
+                    ),
+                    point,
+                )
             )
     if candidates:
         return min(candidates, key=lambda item: item[0])[1]
