@@ -35,6 +35,114 @@ def _point(x: int, y: int) -> Point2D:
     return Point2D(x_mm=x, y_mm=y)
 
 
+WALL_MOUNTED_CATEGORIES = {"tv"}
+
+
+def is_floor_asset(asset: RenderAsset) -> bool:
+    """Items hung high on a wall (TV, wall-split AC, plates) never take floor space."""
+    if asset.category in WALL_MOUNTED_CATEGORIES:
+        return False
+    return not (asset.category == "ac" and asset.height_mm <= 500)
+
+
+def asset_footprint(
+    asset: RenderAsset, *, extra_mm: int = 0
+) -> tuple[float, float, float, float]:
+    """Axis-aligned footprint of a rotated asset, in mm, with optional slack."""
+    angle = math.radians(asset.rotation_deg % 360)
+    cos_a, sin_a = abs(math.cos(angle)), abs(math.sin(angle))
+    half_w = (asset.width_mm * cos_a + asset.depth_mm * sin_a) / 2
+    half_d = (asset.width_mm * sin_a + asset.depth_mm * cos_a) / 2
+    # A dining set needs room for the pulled-out chairs around the table.
+    dining_slack = 380 if "dining" in str(asset.catalog_id) else 0
+    pad = extra_mm + dining_slack
+    return (
+        asset.position.x_mm - half_w - pad,
+        asset.position.y_mm - half_d - pad,
+        asset.position.x_mm + half_w + pad,
+        asset.position.y_mm + half_d + pad,
+    )
+
+
+def _footprints_overlap(
+    first: tuple[float, float, float, float],
+    second: tuple[float, float, float, float],
+) -> bool:
+    return not (
+        first[2] <= second[0]
+        or second[2] <= first[0]
+        or first[3] <= second[1]
+        or second[3] <= first[1]
+    )
+
+
+def find_asset_conflict(
+    assets: list[RenderAsset],
+    candidate: RenderAsset,
+    *,
+    clearance_mm: int = 40,
+) -> RenderAsset | None:
+    """Return the first floor asset overlapping the candidate footprint."""
+    if not is_floor_asset(candidate):
+        return None
+    candidate_box = asset_footprint(candidate, extra_mm=clearance_mm)
+    for other in assets:
+        if other.id == candidate.id or not is_floor_asset(other):
+            continue
+        if _footprints_overlap(asset_footprint(other), candidate_box):
+            return other
+    return None
+
+
+def first_free_placement(
+    assets: list[RenderAsset],
+    *,
+    width_mm: int,
+    depth_mm: int,
+    room_bounds: tuple[int, int, int, int],
+    rotation_deg: int = 0,
+    margin_mm: int = 250,
+    slack_mm: int = 0,
+) -> Point2D | None:
+    """Spiral the room for a spot where a new asset does not collide, or None."""
+    min_x, min_y, max_x, max_y = room_bounds
+    cx0 = (min_x + max_x) // 2
+    cy0 = (min_y + max_y) // 2
+    angle = math.radians(rotation_deg % 360)
+    cos_a, sin_a = abs(math.cos(angle)), abs(math.sin(angle))
+    eff_w = width_mm + 2 * slack_mm
+    eff_d = depth_mm + 2 * slack_mm
+    half_w = (eff_w * cos_a + eff_d * sin_a) / 2
+    half_d = (eff_w * sin_a + eff_d * cos_a) / 2
+    steps = (0, 600, 1200, 1800, 2400)
+    offsets = [(dx, dy) for dx in steps for dy in steps]
+    offsets.sort(key=lambda item: item[0] * item[0] + item[1] * item[1])
+    for dx, dy in offsets:
+        for sx in ((1, -1) if dx else (1,)):
+            for sy in ((1, -1) if dy else (1,)):
+                x, y = cx0 + dx * sx, cy0 + dy * sy
+                if not (
+                    min_x + margin_mm + half_w <= x <= max_x - margin_mm - half_w
+                    and min_y + margin_mm + half_d <= y <= max_y - margin_mm - half_d
+                ):
+                    continue
+                probe = RenderAsset(
+                    id="__probe__",
+                    catalog_id="__probe__",
+                    label="__probe__",
+                    category="sofa",
+                    position=_point(x, y),
+                    width_mm=int(eff_w),
+                    depth_mm=int(eff_d),
+                    height_mm=750,
+                    rotation_deg=rotation_deg,
+                    material_id="probe",
+                )
+                if find_asset_conflict(assets, probe) is None:
+                    return _point(x, y)
+    return None
+
+
 NONPRINTING_CAD_BLOCKS = {
     # Confirmed source block: dense floor-finish hatch made from 15k+ line segments.
     ("P-FLOOR", "64365243fdsfdsfd"),
@@ -841,16 +949,50 @@ def _room_render_assets(rooms: list[PreviewRoom]) -> list[RenderAsset]:
         min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
         width, depth = max_x - min_x, max_y - min_y
         if room.type == "living_room":
-            assets.extend(
-                [
-                    _catalog_asset("sofa_3seat_modern", instance_id=f"asset_{room.id}_sofa", position=_point(min_x + round(width * 0.30), min_y + round(depth * 0.58)), room_name=room.name),
-                    _catalog_asset("coffee_table_stone", instance_id=f"asset_{room.id}_coffee", position=_point(min_x + round(width * 0.52), min_y + round(depth * 0.58)), room_name=room.name),
-                    _catalog_asset("dining_table_6", instance_id=f"asset_{room.id}_dining", position=_point(min_x + round(width * 0.72), min_y + round(depth * 0.25)), rotation_deg=90, room_name=room.name),
-                    _catalog_asset("tv_cabinet_1800", instance_id=f"asset_{room.id}_tvcabinet", position=_point(min_x + round(width * 0.50), max_y - 220), room_name=room.name),
-                    _catalog_asset("tv_wall_65", instance_id=f"asset_{room.id}_tv", position=_point(min_x + round(width * 0.50), max_y - 80), room_name=room.name),
-                    _catalog_asset("ac_wall_mounted", instance_id=f"asset_{room.id}_ac", position=_point(min_x + 320, min_y + 220), rotation_deg=180, room_name=room.name),
-                ]
-            )
+            # Media wall = the far (+y) side. Build the sofa group first, then
+            # place the dining set so it cannot overlap the seating; if the room
+            # is too small for a clearance-safe spot, the dining table is omitted
+            # rather than stacked on the sofa.
+            living_x = min_x + round(width * 0.34)
+            sofa_y = min_y + round(depth * 0.28)
+            coffee_y = sofa_y + 900
+            tv_y = max_y - 220
+            min_sofa_y = min_y + 500
+            guard = 0
+            while coffee_y > tv_y - 500 and sofa_y > min_sofa_y and guard < 40:
+                sofa_y -= 120
+                coffee_y = sofa_y + 900
+                guard += 1
+            sofa = _catalog_asset("sofa_3seat_modern", instance_id=f"asset_{room.id}_sofa", position=_point(living_x, sofa_y), rotation_deg=180, room_name=room.name)
+            coffee = _catalog_asset("coffee_table_stone", instance_id=f"asset_{room.id}_coffee", position=_point(living_x, coffee_y), room_name=room.name)
+            tv_cabinet = _catalog_asset("tv_cabinet_1800", instance_id=f"asset_{room.id}_tvcabinet", position=_point(living_x, max_y - 220), room_name=room.name)
+            tv = _catalog_asset("tv_wall_65", instance_id=f"asset_{room.id}_tv", position=_point(living_x, max_y - 80), room_name=room.name)
+            ac = _catalog_asset("ac_wall_mounted", instance_id=f"asset_{room.id}_ac", position=_point(min_x + 320, min_y + 220), rotation_deg=180, room_name=room.name)
+            seating = [sofa, coffee, tv_cabinet, tv, ac]
+            # Prefer the +x band for dining; fall back to any clear spot; omit
+            # if the room genuinely cannot hold it without overlap.
+            dining_assets = list(seating)
+            dining = None
+            for cand_x, cand_y, cand_rot in (
+                (min_x + round(width * 0.80), min_y + round(depth * 0.50), 90),
+                (min_x + round(width * 0.80), min_y + round(depth * 0.25), 0),
+                (min_x + round(width * 0.15), max_y - round(depth * 0.15), 90),
+            ):
+                candidate = _catalog_asset("dining_table_6", instance_id=f"asset_{room.id}_dining", position=_point(cand_x, cand_y), rotation_deg=cand_rot, room_name=room.name)
+                if find_asset_conflict(dining_assets, candidate, clearance_mm=80) is None:
+                    dining = candidate
+                    break
+            if dining is None:
+                spot = first_free_placement(
+                    dining_assets, width_mm=1800, depth_mm=900,
+                    room_bounds=(min_x, min_y, max_x, max_y),
+                    rotation_deg=90, margin_mm=300, slack_mm=380,
+                )
+                if spot is not None:
+                    dining = _catalog_asset("dining_table_6", instance_id=f"asset_{room.id}_dining", position=spot, rotation_deg=90, room_name=room.name)
+            if dining is not None:
+                seating.append(dining)
+            assets.extend(seating)
         elif room.type == "bedroom":
             assets.append(
                 _catalog_asset("bed_queen_soft", instance_id=f"asset_{room.id}_bed", position=_point(min_x + round(width * 0.48), min_y + round(depth * 0.48)), rotation_deg=90 if depth < width else 0, room_name=room.name)
@@ -860,8 +1002,12 @@ def _room_render_assets(rooms: list[PreviewRoom]) -> list[RenderAsset]:
                 _catalog_asset("kitchen_base_1800", instance_id=f"asset_{room.id}_counter", position=_point(min_x + 450, min_y + depth // 2), rotation_deg=90, room_name=room.name)
             )
         elif room.type == "bathroom":
+            # Vanity on the -x wall, water closet opposite, both off the door.
             assets.append(
                 _catalog_asset("bath_vanity_900", instance_id=f"asset_{room.id}_vanity", position=_point(min_x + 450, min_y + 400), room_name=room.name)
+            )
+            assets.append(
+                _catalog_asset("wc_one_piece", instance_id=f"asset_{room.id}_wc", position=_point(max_x - 450, max_y - 400), rotation_deg=180, room_name=room.name)
             )
     return assets
 

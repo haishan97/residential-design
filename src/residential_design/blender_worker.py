@@ -595,9 +595,120 @@ def add_ac(asset, mat, collection):
     return root
 
 
+def add_counter_sink(asset, root, collection, *, width_m, depth_m, height_m):
+    """Top-mounted sink basin + gooseneck faucet on a counter asset."""
+    x = asset["position"]["x_mm"] / 1000
+    z = asset["position"]["y_mm"] / 1000
+    steel = principled_material(f"{asset['id']}_steel", (0.55, 0.57, 0.58, 1), 0.28, 0.85, "metal")
+    basin = cube(
+        "Sink basin",
+        (x, height_m - 0.05, z - depth_m * 0.10),
+        (width_m * 0.42, 0.10, depth_m * 0.55),
+        steel, collection, 0.02,
+    )
+    faucet_base = cylinder(
+        "Faucet column",
+        (x + width_m * 0.26, height_m + 0.12, z + depth_m * 0.30),
+        0.018, 0.24, steel, collection,
+    )
+    spout = cylinder(
+        "Faucet spout",
+        (x + width_m * 0.26 - 0.09, height_m + 0.24, z + depth_m * 0.30),
+        0.014, 0.20, steel, collection,
+        rotation=(0, math.radians(90), 0),
+    )
+    parts = [p for p in (basin, faucet_base, spout) if p is not None]
+    parent_parts_at_origin(root, parts, x, z)
+
+
+def add_vanity_bowl(asset, root, collection, *, width_m, depth_m, height_m):
+    """Above-counter basin + faucet for a bathroom vanity."""
+    x = asset["position"]["x_mm"] / 1000
+    z = asset["position"]["y_mm"] / 1000
+    porcelain = principled_material(f"{asset['id']}_porcelain", (0.90, 0.89, 0.86, 1), 0.18)
+    chrome = principled_material(f"{asset['id']}_chrome", (0.6, 0.62, 0.64, 1), 0.2, 0.9, "metal")
+    bowl = cylinder(
+        "Wash basin",
+        (x, height_m + 0.05, z),
+        width_m * 0.26, 0.10, porcelain, collection,
+    )
+    faucet = cylinder(
+        "Vanity faucet",
+        (x, height_m + 0.18, z - depth_m * 0.32),
+        0.015, 0.16, chrome, collection,
+    )
+    parent_parts_at_origin(root, [bowl, faucet], x, z)
+
+
+def add_toilet(asset, mat, collection):
+    """One-piece water closet: pedestal, bowl, tank."""
+    x, z = asset["position"]["x_mm"] / 1000, asset["position"]["y_mm"] / 1000
+    width, depth, height = asset["width_mm"] / 1000, asset["depth_mm"] / 1000, asset["height_mm"] / 1000
+    root = bpy.data.objects.new(asset["label"], None); collection.objects.link(root)
+    white = principled_material(f"{asset['id']}_porcelain", (0.90, 0.89, 0.86, 1), 0.16)
+    parts = [
+        cube("WC pedestal", (x, .21, z - depth * .08), (width * .52, .42, depth * .60), white, collection, .06),
+        cube("WC bowl rim", (x, .45, z - depth * .12), (width * .62, .08, depth * .70), white, collection, .07),
+        cube("WC tank", (x, height * .72, z + depth * .40), (width * .92, height * .5, .19), white, collection, .035),
+        cube("WC lid", (x, height * .97, z + depth * .40), (width * .95, .03, .24), white, collection, .015),
+    ]
+    parent_parts_at_origin(root, parts, x, z)
+    root.rotation_euler[1] = math.radians(asset.get("rotation_deg", 0))
+    return root
+
+
+def add_socket_plates(preview, collection):
+    """Small wall plates / panels for outlets, data points and switchboards so
+    the initial reference design shows the electrical layout in 3D."""
+    plate = principled_material("Socket plate", (0.87, 0.87, 0.84, 1), .32)
+    panel_mat = principled_material("Distribution panel", (0.16, 0.18, 0.20, 1), .35, .3)
+    walls = [
+        wall for wall in preview["construction"]["walls"] if wall.get("renderable", True)
+    ]
+    created = []
+    for point in preview["mep"].get("points", []):
+        kind = point.get("point_kind") or ""
+        if kind not in {"socket", "data_socket", "data_outlet", "switch", "distribution_panel", "manifold"}:
+            continue
+        px, pz = point["position"]["x_mm"] / 1000, point["position"]["y_mm"] / 1000
+        elevation = point.get("elevation_mm", 300) / 1000
+        if not walls:
+            continue
+        nearest = min(
+            walls,
+            key=lambda wall: point_segment_distance(
+                (px, pz),
+                (wall["start"]["x_mm"] / 1000, wall["start"]["y_mm"] / 1000),
+                (wall["end"]["x_mm"] / 1000, wall["end"]["y_mm"] / 1000),
+            ),
+        )
+        dx = nearest["end"]["x_mm"] - nearest["start"]["x_mm"]
+        dz = nearest["end"]["y_mm"] - nearest["start"]["y_mm"]
+        angle = -math.atan2(dz, dx)
+        if kind == "distribution_panel":
+            obj = cube(
+                point.get("label", "Panel"), (px, elevation, pz),
+                (.30, .42, .09), panel_mat, collection, .012,
+            )
+        else:
+            obj = cube(
+                point.get("label", "Socket"), (px, elevation, pz),
+                (.086, .086, .014), plate, collection, .006,
+            )
+        obj.rotation_euler[1] = angle
+        # Bind the plate to its host wall so camera cutaway hides both.
+        created.append((
+            obj,
+            (nearest["start"]["x_mm"] / 1000, nearest["start"]["y_mm"] / 1000),
+            (nearest["end"]["x_mm"] / 1000, nearest["end"]["y_mm"] / 1000),
+        ))
+    return created
+
+
 def add_asset(asset, collection):
     mat = catalog_material(asset["material_id"])
     category = asset["category"]
+    if category == "toilet": return add_toilet(asset, mat, collection)
     if category == "sofa": return add_sofa(asset, mat, collection)
     if category == "bed": return add_bed(asset, mat, collection)
     if category == "table": return add_table(asset, mat, collection)
@@ -606,7 +717,21 @@ def add_asset(asset, collection):
     if category == "tv": return add_tv(asset, mat, collection)
     if category == "tv_cabinet": return add_tv_cabinet(asset, mat, collection)
     if category == "ac": return add_ac(asset, mat, collection)
-    return add_cabinet(asset, mat, collection)
+    root = add_cabinet(asset, mat, collection)
+    catalog_id = asset.get("catalog_id") or ""
+    if catalog_id.startswith("kitchen_base"):
+        add_counter_sink(
+            asset, root, collection,
+            width_m=asset["width_mm"] / 1000, depth_m=asset["depth_mm"] / 1000,
+            height_m=asset["height_mm"] / 1000,
+        )
+    elif catalog_id.startswith("bath_vanity"):
+        add_vanity_bowl(
+            asset, root, collection,
+            width_m=asset["width_mm"] / 1000, depth_m=asset["depth_mm"] / 1000,
+            height_m=asset["height_mm"] / 1000,
+        )
+    return root
 
 
 def mm_or(value, default):
@@ -1380,6 +1505,7 @@ def main(input_path, blend_path, image_path):
     add_curtains(preview, openings)
     for stair in preview["render"].get("staircases", []): add_staircase(stair, stairs)
     add_mep(preview, mep)
+    wall_records.extend(add_socket_plates(preview, architecture))
     ceiling_panels, fixture_meshes = add_ceiling_system(preview, ceiling, options)
     add_lighting(preview, width, depth, height, options)
     bpy.ops.object.light_add(type="AREA", location=(width / 2, 2.6, depth / 2))

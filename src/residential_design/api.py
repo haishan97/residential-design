@@ -105,7 +105,7 @@ from .providers import (
 )
 from .rules import validate_spec
 from .service import create_draft, update_spec
-from .preview import build_preview
+from .preview import build_preview, find_asset_conflict, first_free_placement
 from .knowledge import load_knowledge_entries, search_knowledge
 from .store import (
     ProjectNotFoundError,
@@ -638,14 +638,22 @@ def _default_custom_placement(preview: ProjectPreview, width_mm: int, depth_mm: 
     if living is not None:
         xs = [point.x_mm for point in living.boundary]
         ys = [point.y_mm for point in living.boundary]
-        return Point2D(
-            x_mm=(min(xs) + max(xs)) // 2 - width_mm // 2,
-            y_mm=(min(ys) + max(ys)) // 2 - depth_mm // 2,
-        )
-    return Point2D(
-        x_mm=preview.width_mm // 2 - width_mm // 2,
-        y_mm=preview.height_mm // 2 - depth_mm // 2,
+        bounds = (min(xs), min(ys), max(xs), max(ys))
+    else:
+        bounds = (0, 0, preview.width_mm, preview.height_mm)
+    spot = first_free_placement(
+        preview.render.assets,
+        width_mm=width_mm,
+        depth_mm=depth_mm,
+        room_bounds=bounds,
+        margin_mm=300,
     )
+    if spot is None:
+        raise HTTPException(
+            status_code=409,
+            detail="客厅没有可容纳该尺寸家具的连续空位，请缩小尺寸或先移开家具。",
+        )
+    return spot
 
 
 def _build_vision_extractor(settings: Settings) -> OpenAICompatibleProvider | None:
@@ -822,25 +830,68 @@ async def transform_project_furniture(
         if request.finish_material_id
         else None
     )
-    if is_custom and (request.position_x_mm is not None or request.position_y_mm is not None or rotation is not None):
-        await asyncio.to_thread(
-            store.move_custom_furniture,
-            project_id,
-            asset_id.removeprefix("custom_"),
-            position_x_mm=next_x,
-            position_y_mm=next_y,
-            rotation_deg=rotation if rotation is not None else current_rotation,
+    # Collision validation: moving/rotating a floor item into another one is
+    # rejected server-side, so neither the viewport nor scripted clients can
+    # create stacked furniture.
+    target = next(
+        (item for item in preview.render.assets if item.id == asset_id), None
+    )
+    if target is not None and (
+        request.position_x_mm is not None
+        or request.position_y_mm is not None
+        or rotation is not None
+    ):
+        candidate = target.model_copy(
+            update={
+                "position": Point2D(x_mm=next_x, y_mm=next_y),
+                "rotation_deg": rotation if rotation is not None else target.rotation_deg,
+            }
         )
-    if finish is not None or (not is_custom and rotation is not None):
-        await asyncio.to_thread(
-            store.upsert_furniture_overlay,
-            project_id,
-            asset_id,
-            position_x_mm=None if is_custom else next_x,
-            position_y_mm=None if is_custom else next_y,
-            rotation_deg=None if is_custom else rotation,
-            finish_material_id=finish,
-        )
+        conflict = find_asset_conflict(preview.render.assets, candidate)
+        if conflict is not None:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "FOOTPRINT_CONFLICT",
+                    "message": f"该位置与「{conflict.label}」重叠，请选择空位或使用微调逐步移动。",
+                    "conflicts_with": conflict.id,
+                },
+            )
+    changed_position = (
+        request.position_x_mm is not None or request.position_y_mm is not None
+    )
+    if is_custom:
+        if changed_position or rotation is not None:
+            await asyncio.to_thread(
+                store.move_custom_furniture,
+                project_id,
+                asset_id.removeprefix("custom_"),
+                position_x_mm=next_x,
+                position_y_mm=next_y,
+                rotation_deg=rotation if rotation is not None else current_rotation,
+            )
+        # Custom furniture stores its own finish via a finish-only overlay row.
+        if finish is not None:
+            await asyncio.to_thread(
+                store.upsert_furniture_overlay,
+                project_id,
+                asset_id,
+                finish_material_id=finish,
+            )
+    else:
+        # Catalog asset: persist every changed field. Custom pieces manage
+        # their own coordinates in project_custom_furniture, so position and
+        # rotation live there, not in the overlay.
+        if changed_position or rotation is not None or finish is not None:
+            await asyncio.to_thread(
+                store.upsert_furniture_overlay,
+                project_id,
+                asset_id,
+                position_x_mm=next_x if changed_position else None,
+                position_y_mm=next_y if changed_position else None,
+                rotation_deg=rotation,
+                finish_material_id=finish,
+            )
     return {
         "asset_id": asset_id,
         "position_x_mm": next_x,

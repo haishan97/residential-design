@@ -465,6 +465,19 @@
         "mat_cabinet_white",
         "mat_metal_black"
       ]
+    },
+    {
+      "id": "wc_one_piece",
+      "name": "一体式马桶",
+      "category": "toilet",
+      "material_id": "mat_cabinet_white",
+      "width_mm": 380,
+      "depth_mm": 720,
+      "height_mm": 750,
+      "movable": true,
+      "finish_options": [
+        "mat_cabinet_white"
+      ]
     }
   ]
 }

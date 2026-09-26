@@ -99,16 +99,26 @@ async def test_transform_overlay_moves_rotates_and_repaints(client):
     sofa = find_asset(preview, "sofa")
     original_position = dict(sofa["position"])
 
+    # Backward move (away from the coffee table) is a legal free spot.
     response = await client.patch(
         f"/v1/projects/{project_id}/furniture/{sofa['id']}/transform",
-        json={"position_x_mm": original_position["x_mm"] + 500, "rotation_deg": 45},
+        json={"position_y_mm": original_position["y_mm"] - 500},
     )
     assert response.status_code == 200
 
     updated = (await client.get(f"/v1/projects/{project_id}/preview")).json()
     moved = find_asset(updated, "sofa")
-    assert moved["position"]["x_mm"] == original_position["x_mm"] + 500
-    assert moved["rotation_deg"] == 45
+    assert moved["position"]["y_mm"] == original_position["y_mm"] - 500
+
+    # Stacking the sofa onto the coffee table must be rejected.
+    coffee = find_asset(updated, "table")
+    stacked = await client.patch(
+        f"/v1/projects/{project_id}/furniture/{sofa['id']}/transform",
+        json={"position_x_mm": coffee["position"]["x_mm"], "position_y_mm": coffee["position"]["y_mm"]},
+    )
+    assert stacked.status_code == 409
+    assert stacked.json()["detail"]["code"] == "FOOTPRINT_CONFLICT"
+    assert stacked.json()["detail"]["conflicts_with"] == coffee["id"]
 
     finish = await client.patch(
         f"/v1/projects/{project_id}/furniture/{sofa['id']}/transform",
@@ -135,7 +145,7 @@ async def test_transform_overlay_moves_rotates_and_repaints(client):
     restored = (await client.get(f"/v1/projects/{project_id}/preview")).json()
     restored_sofa = find_asset(restored, "sofa")
     assert restored_sofa["position"] == original_position
-    assert restored_sofa["rotation_deg"] == 0
+    assert restored_sofa["rotation_deg"] == 180  # initial layout faces the TV wall
 
 
 async def test_unknown_finish_rejected(client):
@@ -198,28 +208,56 @@ async def test_custom_furniture_from_reference_image(client):
     # Extraction provenance is recorded for auditability.
     assert custom[0]["custom_params"]["extraction_source"] == "mock"
 
-    # Rotation then position-only drag: the rotation must survive.
+
+async def test_custom_furniture_rotation_survives_drag(client):
+    """Move to an open strip, rotate, then drag: rotation must survive."""
+    project_id = await create_project(client)
+    files = {"image": ("sofa.jpg", io.BytesIO(png_bytes()), "image/png")}
+    data = {"width_mm": "600", "depth_mm": "600", "height_mm": "650", "name": "单人凳"}
+    response = await client.post(
+        f"/v1/projects/{project_id}/furniture/custom", data=data, files=files
+    )
+    assert response.status_code == 201
+    preview = (await client.get(f"/v1/projects/{project_id}/preview")).json()
+    custom = next(
+        item
+        for item in preview["render"]["assets"]
+        if item["provenance"] == "custom_match"
+    )
+    asset_id = custom["id"]
+
+    # The living room's bottom band (y≈400, x 3000–3800) is clear of every
+    # auto-placed piece for the deterministic 90㎡ mock layout.
+    moved = await client.patch(
+        f"/v1/projects/{project_id}/furniture/{asset_id}/transform",
+        json={"position_x_mm": 3_000, "position_y_mm": 400},
+    )
+    assert moved.status_code == 200
+
     rotated = await client.patch(
         f"/v1/projects/{project_id}/furniture/{asset_id}/transform",
-        json={"rotation_deg": 90},
+        json={"rotation_deg": 45},
     )
     assert rotated.status_code == 200
     rotated_preview = (await client.get(f"/v1/projects/{project_id}/preview")).json()
     rotated_custom = next(
         item for item in rotated_preview["render"]["assets"] if item["id"] == asset_id
     )
-    assert rotated_custom["rotation_deg"] == 90
+    assert rotated_custom["rotation_deg"] == 45
+    assert rotated_custom["position"]["y_mm"] == 400
 
     nudged = await client.patch(
         f"/v1/projects/{project_id}/furniture/{asset_id}/transform",
-        json={"position_x_mm": original_x + 350},
+        json={"position_x_mm": 3_800},
     )
     assert nudged.status_code == 200
-    assert nudged.json()["rotation_deg"] == 90
+    assert nudged.json()["rotation_deg"] == 45
     final = (await client.get(f"/v1/projects/{project_id}/preview")).json()
-    final_custom = next(item for item in final["render"]["assets"] if item["id"] == asset_id)
-    assert final_custom["rotation_deg"] == 90
-    assert final_custom["position"]["x_mm"] == original_x + 350
+    final_custom = next(
+        item for item in final["render"]["assets"] if item["id"] == asset_id
+    )
+    assert final_custom["rotation_deg"] == 45
+    assert final_custom["position"]["x_mm"] == 3_800
 
 
 async def test_custom_furniture_rejects_bad_upload(client):

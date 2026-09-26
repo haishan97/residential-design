@@ -42,8 +42,31 @@ const WALL_PALETTE = [
 ];
 
 const MOVABLE_CATEGORIES = new Set([
-  "sofa", "bed", "table", "chair", "table_lamp", "cabinet", "tv", "tv_cabinet", "ac",
+  "sofa", "bed", "table", "chair", "table_lamp", "cabinet", "tv", "tv_cabinet", "ac", "toilet",
 ]);
+
+function rotatedFootprint(x, z, w, d, rotRad) {
+  const c = Math.abs(Math.cos(rotRad));
+  const s = Math.abs(Math.sin(rotRad));
+  const halfW = (w * c + d * s) / 2;
+  const halfD = (w * s + d * c) / 2;
+  return [x - halfW, z - halfD, x + halfW, z + halfD];
+}
+
+function footprintsOverlap(first, second) {
+  return !(
+    first[2] <= second[0] || second[2] <= first[0]
+    || first[3] <= second[1] || second[3] <= first[1]
+  );
+}
+
+// Mirror of the server rule: wall-hung screens and split AC units occupy no
+// floor space, so they are excluded from footprint checks.
+function isFloorAsset(asset) {
+  if (asset.category === "tv") return false;
+  if (asset.category === "ac" && asset.height_mm <= 500) return false;
+  return true;
+}
 
 function disposeObject(object) {
   object.traverse((child) => {
@@ -138,6 +161,7 @@ export class BlenderWorkbench {
     this.onSceneChange = onSceneChange || (() => {});
     this.onAssetMove = onAssetMove || (() => {});
     this.assetRoots = new Map();
+    this.moveables = [];
     this.dragAsset = null;
     this.preview = null;
     this.selectables = [];
@@ -232,7 +256,18 @@ export class BlenderWorkbench {
     preview.construction.openings
       .filter((opening) => opening.eligible_for_blender !== false)
       .forEach((opening) => this.addOpening(opening));
-    preview.render.assets.forEach((asset) => this.addCatalogAsset(asset));
+    preview.render.assets.forEach((asset) => {
+      this.addCatalogAsset(asset);
+      if (isFloorAsset(asset)) {
+        this.moveables.push({
+          id: asset.id,
+          w: asset.width_mm / 1000,
+          d: asset.depth_mm / 1000,
+          slack: String(asset.catalog_id || "").includes("dining") ? 0.38 : 0,
+        });
+      }
+    });
+    this.addFixtures(preview);
     this.addDecorations(preview);
     preview.construction.openings
       .filter((opening) => opening.kind !== "door" && opening.eligible_for_blender !== false)
@@ -256,6 +291,7 @@ export class BlenderWorkbench {
     this.selectables = [];
     this.selected = null;
     this.assetRoots.clear();
+    this.moveables = [];
     this.dragAsset = null;
     while (this.root.children.length) {
       const child = this.root.children.pop();
@@ -582,6 +618,9 @@ export class BlenderWorkbench {
       root,
       offsetX: floorPoint.x - root.position.x,
       offsetZ: floorPoint.z - root.position.z,
+      startX: root.position.x,
+      startZ: root.position.z,
+      colliding: false,
     };
     this.controls.enabled = false;
   }
@@ -590,8 +629,41 @@ export class BlenderWorkbench {
     if (!this.dragAsset) return;
     const floorPoint = this.floorPointAt(event);
     if (!floorPoint) return;
-    this.dragAsset.root.position.x = floorPoint.x - this.dragAsset.offsetX;
-    this.dragAsset.root.position.z = floorPoint.z - this.dragAsset.offsetZ;
+    const root = this.dragAsset.root;
+    root.position.x = floorPoint.x - this.dragAsset.offsetX;
+    root.position.z = floorPoint.z - this.dragAsset.offsetZ;
+    const colliding = this.dragAssetHits(root);
+    this.dragAsset.colliding = colliding;
+    this.dragAsset.root.traverse((child) => {
+      const emissive = child.material?.emissive;
+      if (!emissive) return;
+      if (child.userData.baseEmissive === undefined) {
+        child.userData.baseEmissive = child.material.emissive.getHex();
+      }
+      emissive.setHex(colliding ? 0x7a1f16 : child.userData.baseEmissive);
+    });
+  }
+
+  dragAssetHits(root) {
+    const meta = this.moveables.find((item) => root.userData.id === item.id);
+    if (!meta) return false;
+    const box = rotatedFootprint(
+      root.position.x, root.position.z, meta.w, meta.d, root.rotation.y,
+    );
+    box[0] -= meta.slack + 0.04; box[1] -= meta.slack + 0.04;
+    box[2] += meta.slack + 0.04; box[3] += meta.slack + 0.04;
+    for (const other of this.moveables) {
+      if (other.id === meta.id) continue;
+      const otherRoot = this.assetRoots.get(other.id);
+      if (!otherRoot) continue;
+      const otherBox = rotatedFootprint(
+        otherRoot.position.x, otherRoot.position.z, other.w, other.d, otherRoot.rotation.y,
+      );
+      otherBox[0] -= other.slack; otherBox[1] -= other.slack;
+      otherBox[2] += other.slack; otherBox[3] += other.slack;
+      if (footprintsOverlap(box, otherBox)) return true;
+    }
+    return false;
   }
 
   endAssetDrag(event) {
@@ -599,9 +671,21 @@ export class BlenderWorkbench {
       this.pick(event);
       return;
     }
-    const { id, root } = this.dragAsset;
+    const { id, root, colliding, startX, startZ } = this.dragAsset;
     this.dragAsset = null;
     this.controls.enabled = true;
+    if (colliding) {
+      // Revert instead of committing an overlap; the server would 409 anyway.
+      root.position.x = startX;
+      root.position.z = startZ;
+      root.traverse((child) => {
+        if (child.userData.baseEmissive !== undefined) {
+          child.material?.emissive?.setHex(child.userData.baseEmissive);
+        }
+      });
+      this.onAssetBlocked?.(id);
+      return;
+    }
     const xMm = Math.round(
       Math.max(60, Math.min(this.preview.width_mm - 60, root.position.x * 1000)),
     );
@@ -652,6 +736,83 @@ export class BlenderWorkbench {
   rotatePlan(offsetX, offsetZ, angle) {
     const cos = Math.cos(angle), sin = Math.sin(angle);
     return [offsetX * cos + offsetZ * sin, -offsetX * sin + offsetZ * cos];
+  }
+
+  addFixtures(preview) {
+    // Initial reference design: outlet plates on walls, plus sink/faucet/toilet
+    // bodies, so the scene is never an empty room shell.
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0xdedad5, roughness: .32 });
+    const panelMat = new THREE.MeshStandardMaterial({ color: 0x2a2f33, roughness: .35, metalness: .3 });
+    const porcelain = new THREE.MeshStandardMaterial({ color: 0xe5e3dd, roughness: .18 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: .28, metalness: .85 });
+    const walls = (preview.construction.walls || []).filter((wall) => wall.renderable !== false);
+    const nearestWall = (px, pz) => {
+      let best = null;
+      let bestD = Infinity;
+      for (const wall of walls) {
+        const d = pointSegmentDistance(
+          { x: px, z: pz },
+          { x: wall.start.x_mm / 1000, z: wall.start.y_mm / 1000 },
+          { x: wall.end.x_mm / 1000, z: wall.end.y_mm / 1000 },
+        );
+        if (d < bestD) { bestD = d; best = wall; }
+      }
+      return best;
+    };
+    (preview.mep.points || []).forEach((point) => {
+      const kind = point.point_kind || "";
+      if (!["socket", "data_socket", "data_outlet", "switch", "distribution_panel", "manifold"].includes(kind)) return;
+      const host = nearestWall(point.position.x_mm / 1000, point.position.y_mm / 1000);
+      if (!host) return;
+      const isPanel = kind === "distribution_panel" || kind === "manifold";
+      const box = isPanel
+        ? new THREE.BoxGeometry(.30, .42, .09)
+        : new THREE.BoxGeometry(.086, .086, .014);
+      const plate = new THREE.Mesh(box, isPanel ? panelMat : plateMat);
+      plate.position.set(point.position.x_mm / 1000, (point.elevation_mm ?? 300) / 1000, point.position.y_mm / 1000);
+      plate.rotation.y = -Math.atan2(host.end.y_mm - host.start.y_mm, host.end.x_mm - host.start.x_mm);
+      plate.name = point.label;
+      plate.userData = { id: `plate_${point.id}`, label: point.label, category: "墙电点位", elevation_mm: point.elevation_mm, kind };
+      this.wallsGroup.add(plate);
+      this.selectables.push(plate);
+    });
+    (preview.render.assets || []).forEach((asset) => {
+      const w = asset.width_mm / 1000, d = asset.depth_mm / 1000, h = asset.height_mm / 1000;
+      const x = asset.position.x_mm / 1000, z = asset.position.y_mm / 1000;
+      const parts = [];
+      const push = (geo, mat, px, py, pz, label) => {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(px, py, pz);
+        mesh.castShadow = true;
+        mesh.userData = { id: `fixture_${asset.id}`, label, category: "水暖器件", host_asset: asset.label };
+        parts.push(mesh); this.selectables.push(mesh);
+      };
+      if (String(asset.catalog_id || "").startsWith("kitchen_base")) {
+        push(new THREE.BoxGeometry(w * .42, .1, d * .55), steel, x, h - .05, z - d * .1, "水槽");
+        push(new THREE.CylinderGeometry(.018, .018, .24, 10), steel, x + w * .26, h + .12, z + d * .3, "水龙头");
+      } else if (String(asset.catalog_id || "").startsWith("bath_vanity")) {
+        const bowl = new THREE.SphereGeometry(w * .26, 18, 12);
+        bowl.scale(1, .5, 1);
+        push(bowl, porcelain, x, h + .05, z, "台盆");
+        push(new THREE.CylinderGeometry(.015, .015, .16, 10), steel, x, h + .18, z - d * .32, "面盆龙头");
+      } else if (asset.category === "toilet") {
+        push(new THREE.BoxGeometry(w * .52, .42, d * .6), porcelain, x, .21, z - d * .08, "马桶座体");
+        push(new THREE.BoxGeometry(w * .92, h * .5, .19), porcelain, x, h * .72, z + d * .4, "水箱");
+        push(new THREE.CylinderGeometry(w * .31, w * .31, .07, 18), porcelain, x, .45, z - d * .12, "马桶圈");
+      }
+      if (!parts.length) return;
+      const root = new THREE.Group();
+      root.name = "水暖器件";
+      root.add(...parts);
+      const angle = THREE.MathUtils.degToRad(asset.rotation_deg || 0);
+      parts.forEach((mesh) => {
+        const dx = mesh.position.x - x, dz = mesh.position.z - z;
+        mesh.position.x = x + dx * Math.cos(angle) + dz * Math.sin(angle);
+        mesh.position.z = z - dx * Math.sin(angle) + dz * Math.cos(angle);
+        mesh.rotation.y = angle;
+      });
+      this.furnitureGroup.add(root);
+    });
   }
 
   addDecorations(preview) {

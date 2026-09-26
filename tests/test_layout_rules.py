@@ -1,0 +1,110 @@
+"""Deterministic layout invariants for the initial reference design."""
+import itertools
+
+from residential_design.models import ProjectContext, ProjectSpec
+from residential_design.preview import (
+    RenderAsset,
+    build_preview,
+    find_asset_conflict,
+    first_free_placement,
+    is_floor_asset,
+)
+
+
+def _spec() -> ProjectSpec:
+    return ProjectSpec(
+        source_text="90平方米新房",
+        project_context=ProjectContext(
+            area_min_m2=90,
+            area_max_m2=90,
+            floor_height_mm=2800,
+            structure_type="frame",
+            building_condition="new",
+            kitchen_type="closed",
+            bathroom_count=1,
+        ),
+    )
+
+
+def test_initial_layout_has_no_overlapping_assets():
+    preview = build_preview(_spec())
+    assets = preview.render.assets
+    assert len(assets) > 6, "initial design should be populated"
+    for first, second in itertools.combinations(assets, 2):
+        assert find_asset_conflict([first, second], first) is None or (
+            find_asset_conflict([first, second], first).id != second.id
+        ), f"{first.category} overlaps {second.category}"
+
+
+def test_sofa_faces_the_tv_wall():
+    """The seating row and the media wall must look at each other."""
+    preview = build_preview(_spec())
+    assets = preview.render.assets
+    sofa = next(a for a in assets if a.category == "sofa")
+    tv = next((a for a in assets if a.category == "tv"), None)
+    assert tv is not None, "living room should include a wall TV"
+    # The seat front is toward -local-y at rot 0 (back at +y in both
+    # renderers), so the view axis is (sin r, -cos r) in plan coordinates.
+    # Facing the TV means a positive dot with the sofa->tv vector.
+    import math
+
+    angle = math.radians(sofa.rotation_deg)
+    view_x, view_y = math.sin(angle), -math.cos(angle)
+    dot = (tv.position.x_mm - sofa.position.x_mm) * view_x + (
+        tv.position.y_mm - sofa.position.y_mm
+    ) * view_y
+    assert dot > 0, f"sofa faces away from the TV (dot={dot})"
+
+
+def test_initial_design_includes_plumbing_fixtures_and_cabinets():
+    """Kitchen counter, vanity, toilet and wall socket plates all exist."""
+    preview = build_preview(_spec())
+    categories = {asset.category for asset in preview.render.assets}
+    catalog_ids = {asset.catalog_id for asset in preview.render.assets}
+    assert "cabinet" in categories
+    assert "toilet" in categories
+    assert any(cid.startswith("kitchen_base") for cid in catalog_ids)
+    assert any(cid.startswith("bath_vanity") for cid in catalog_ids)
+    assert any(cid == "wc_one_piece" for cid in catalog_ids)
+    # Sockets/water terminals are emitted for the MEP reference design.
+    kinds = {point.point_kind for point in preview.mep.points}
+    assert "socket" in kinds
+    assert "water_terminal" in kinds
+
+
+def test_first_free_placement_respects_clearance():
+    preview = build_preview(_spec())
+    assets = preview.render.assets
+    living = next(room for room in preview.render.rooms if room.type == "living_room")
+    xs = [p.x_mm for p in living.boundary]
+    ys = [p.y_mm for p in living.boundary]
+    spot = first_free_placement(
+        assets,
+        width_mm=500,
+        depth_mm=500,
+        room_bounds=(min(xs), min(ys), max(xs), max(ys)),
+        margin_mm=300,
+    )
+    assert spot is not None
+    probe = RenderAsset(
+        id="__probe__",
+        catalog_id="__probe__",
+        label="__probe__",
+        category="chair",
+        position=spot,
+        width_mm=500,
+        depth_mm=500,
+        height_mm=450,
+        material_id="probe",
+    )
+    assert find_asset_conflict(assets, probe) is None
+
+
+def test_wall_mounted_assets_are_not_floor_assets():
+    preview = build_preview(_spec())
+    tv = next(a for a in preview.render.assets if a.category == "tv")
+    ac = next(a for a in preview.render.assets if a.category == "ac")
+    assert not is_floor_asset(tv)
+    assert not is_floor_asset(ac)
+    sofa = next(a for a in preview.render.assets if a.category == "sofa")
+    assert is_floor_asset(sofa)

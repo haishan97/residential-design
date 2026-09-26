@@ -23,7 +23,11 @@ const api = async (path, options = {}) => {
   const response = await fetch(path, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(typeof body.detail === "string" ? body.detail : body.detail?.code || `请求失败 (${response.status})`);
+    throw new Error(
+      typeof body.detail === "string"
+        ? body.detail
+        : body.detail?.message || body.detail?.code || `请求失败 (${response.status})`,
+    );
   }
   return response.json();
 };
@@ -31,6 +35,7 @@ const api = async (path, options = {}) => {
 const blender = new BlenderWorkbench($("#blender-canvas"), {
   onSelect: renderBlenderProperties,
   onAssetMove: commitAssetTransform,
+  onAssetBlocked: () => showToast("目标位置与其他家具重叠，已放回原位。", "error", 2600),
   onSceneChange: (objects, stats) => {
     renderSceneOutliner(objects);
     $("#scene-count").textContent = objects.length;
@@ -940,13 +945,13 @@ function renderBlenderProperties(data) {
 }
 
 function renderSceneOutliner(objects) {
-  const icons = { "房间": "square-dashed", "墙体": "panels-top-left", "家具": "armchair", "固定家具": "archive", "案例库家具": "armchair", "门窗": "door-open", "楼梯": "layers-3", "吊顶": "panels-top-left", "灯具": "lightbulb", "MEP 管线": "workflow" };
+  const icons = { "房间": "square-dashed", "墙体": "panels-top-left", "家具": "armchair", "固定家具": "archive", "案例库家具": "armchair", "门窗": "door-open", "楼梯": "layers-3", "吊顶": "panels-top-left", "灯具": "lightbulb", "MEP 管线": "workflow", "墙电点位": "zap", "水暖器件": "droplets", "软装": "flower-2" };
   const groups = new Map();
   objects.forEach((object) => {
     if (!groups.has(object.category)) groups.set(object.category, []);
     groups.get(object.category).push(object);
   });
-  const priority = ["案例库家具", "门窗", "吊顶", "灯具", "楼梯", "房间", "MEP 管线", "墙体"];
+  const priority = ["案例库家具", "水暖器件", "软装", "门窗", "吊顶", "灯具", "楼梯", "墙电点位", "房间", "MEP 管线", "墙体"];
   const rank = (category) => priority.includes(category) ? priority.indexOf(category) : 99;
   const ordered = [...groups.entries()].sort(([first], [second]) => rank(first) - rank(second));
   $("#scene-outliner").innerHTML = ordered.map(([category, items]) => {
