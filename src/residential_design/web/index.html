@@ -186,6 +186,11 @@
                 <header><span>案例素材库</span><small id="asset-count">0</small></header>
                 <div class="asset-library" id="asset-library"></div>
               </section>
+              <section class="dock-section">
+                <header><span>按参考图定制</span><small>淘宝图 + 尺寸</small></header>
+                <button type="button" class="primary custom-furniture-open" id="open-custom-furniture">上传参考图定制家具</button>
+                <p class="dock-hint">上传商品图并给定宽深高，视觉模型解析材质与造型，确定性引擎生成参数化模型。</p>
+              </section>
             </section>
             <section class="dock-tabpanel" data-dock-panel="gallery" hidden>
               <section class="dock-section">
@@ -258,6 +263,25 @@
       <div class="artifact-list" id="drawing-export-list"></div>
       <p class="dialog-feedback" id="export-feedback" aria-live="polite"></p>
       <div class="dialog-actions"><button type="button" class="secondary" data-close-dialog="export-drawing-dialog">关闭</button><button type="submit" class="primary" id="generate-export">生成并下载</button></div>
+    </form>
+  </dialog>
+  <dialog id="custom-furniture-dialog">
+    <form id="custom-furniture-form">
+      <div class="dialog-head"><div><p class="eyebrow">客户参考图定制</p><h2>按图片与尺寸生成家具</h2></div><button type="button" class="icon-button" data-close-dialog="custom-furniture-dialog" aria-label="关闭">×</button></div>
+      <label class="file-drop" for="custom-furniture-image">
+        <i data-lucide="image-up"></i>
+        <b>选择商品参考图（可选）</b>
+        <span>PNG / JPG / WEBP，不超过 8 MB；不传图则按尺寸推断</span>
+      </label>
+      <input class="sr-only" id="custom-furniture-image" type="file" accept=".png,.jpg,.jpeg,.webp">
+      <div class="custom-dims">
+        <label>宽 mm<input id="custom-furniture-width" type="number" min="300" max="5000" value="2000" required></label>
+        <label>深 mm<input id="custom-furniture-depth" type="number" min="200" max="3000" value="900" required></label>
+        <label>高 mm<input id="custom-furniture-height" type="number" min="200" max="2600" value="750" required></label>
+      </div>
+      <label>名称（可选）<input id="custom-furniture-name" type="text" maxlength="40" placeholder="例如：奶油风三人位沙发"></label>
+      <p>视觉模型只提取类别、色调与造型特征；几何由确定性参数化引擎生成，颜色以实际商品为准。</p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close-dialog="custom-furniture-dialog">取消</button><button type="submit" class="primary">生成并放入场景</button></div>
     </form>
   </dialog>
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>

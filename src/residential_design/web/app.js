@@ -30,6 +30,7 @@ const api = async (path, options = {}) => {
 
 const blender = new BlenderWorkbench($("#blender-canvas"), {
   onSelect: renderBlenderProperties,
+  onAssetMove: commitAssetTransform,
   onSceneChange: (objects, stats) => {
     renderSceneOutliner(objects);
     $("#scene-count").textContent = objects.length;
@@ -39,6 +40,64 @@ const blender = new BlenderWorkbench($("#blender-canvas"), {
     $("#blender-status").textContent = `场景就绪 · 门窗校核 ${eligible}/${openings.length} · ${state.preview?.render.wall_height_mm || 0} mm 层高`;
   },
 });
+
+const FALLBACK_FINISHES = ["#8f8f8b", "#6e4326", "#1f2124", "#d9cbb4", "#b0664a", "#60766b"];
+const WALL_PALETTE = [
+  ["#E8E2D6", "暖白"], ["#B4BFA8", "豆绿"], ["#CFB3A5", "陶土粉"],
+  ["#D6D6D2", "浅灰"], ["#B8C8D4", "雾蓝"], ["#EFE6D4", "奶油"],
+];
+const MOVABLE_FURNITURE = new Set([
+  "sofa", "bed", "table", "chair", "table_lamp", "cabinet", "tv", "tv_cabinet", "ac", "案例库家具",
+]);
+
+async function commitAssetTransform(assetId, xMm, yMm, rotationDeg) {
+  const body = {};
+  if (xMm !== null && xMm !== undefined) body.position_x_mm = xMm;
+  if (yMm !== null && yMm !== undefined) body.position_y_mm = yMm;
+  if (rotationDeg !== null && rotationDeg !== undefined) body.rotation_deg = rotationDeg;
+  if (!Object.keys(body).length) return;
+  try {
+    await api(`/v1/projects/${state.activeId}/furniture/${assetId}/transform`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+    showToast("家具位置已更新。", "success", 2000);
+    await refreshPreviewOnly();
+  } catch (error) {
+    showError(error);
+    await refreshPreviewOnly();
+  }
+}
+
+async function refreshPreviewOnly() {
+  if (!state.activeId) return;
+  try {
+    state.preview = await api(`/v1/projects/${state.activeId}/preview`);
+    compileWorkbenches();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+function finishOptionsFor(data) {
+  const catalogAsset = (state.catalog?.assets || []).find((item) => item.id === data.catalog_id);
+  if (catalogAsset?.finish_options?.length) return catalogAsset.finish_options;
+  if (String(data.catalog_id || "").startsWith("custom:")) return FALLBACK_FINISHES;
+  return null;
+}
+
+function finishLabel(identifier) {
+  const material = (state.catalog?.materials || []).find((item) => item.id === identifier);
+  if (material) return material.name;
+  return identifier.startsWith("#") ? `自定义色 ${identifier}` : identifier;
+}
+
+function colorChipStyle(identifier) {
+  const material = (state.catalog?.materials || []).find((item) => item.id === identifier);
+  if (material?.base_color) return material.base_color;
+  if (identifier.startsWith("#")) return identifier;
+  return "#777";
+}
 
 function refreshIcons() {
   window.lucide?.createIcons({ attrs: { "aria-hidden": "true" } });
@@ -100,6 +159,59 @@ async function loadProjects(selectNewest = false) {
   if (selectNewest && state.projects[0]) state.activeId = state.projects[0].project_id;
   renderProjects();
   if (!state.activeId && state.projects[0]) await selectProject(state.projects[0].project_id);
+}
+
+async function addCatalogAssetToScene(assetId, assetName) {
+  if (!state.project) {
+    showToast("请先创建或选择项目。", "error");
+    return;
+  }
+  try {
+    const result = await api(`/v1/projects/${state.activeId}/message-tasks`, {
+      method: "POST",
+      body: JSON.stringify({ text: `增加${assetName}`, base_spec_version: state.project.spec.spec_version }),
+    });
+    state.processTask = result.task;
+    state.processEvents = result.events;
+    renderProcessTrace();
+    scheduleProcessPoll(result.task.id);
+    showToast(`已提交「增加${assetName}」，确定性引擎编译中…`, "info");
+  } catch (error) {
+    showError(error);
+  }
+}
+
+async function submitCustomFurniture(event) {
+  event.preventDefault();
+  const width = Number($("#custom-furniture-width").value);
+  const depth = Number($("#custom-furniture-depth").value);
+  const height = Number($("#custom-furniture-height").value);
+  const name = $("#custom-furniture-name").value.trim();
+  if (!(width >= 300 && width <= 5000) || !(depth >= 200 && depth <= 3000) || !(height >= 200 && height <= 2600)) {
+    showToast("尺寸无效：宽 300–5000、深 200–3000、高 200–2600 mm。", "error");
+    return;
+  }
+  const submit = $("#custom-furniture-form .primary");
+  submit.disabled = true;
+  submit.textContent = "解析参考图…";
+  try {
+    const body = new FormData();
+    body.append("width_mm", String(width));
+    body.append("depth_mm", String(depth));
+    body.append("height_mm", String(height));
+    if (name) body.append("name", name);
+    const imageFile = $("#custom-furniture-image").files[0];
+    if (imageFile) body.append("image", imageFile);
+    const record = await api(`/v1/projects/${state.activeId}/furniture/custom`, { method: "POST", body });
+    $("#custom-furniture-dialog").close();
+    showToast(`已生成「${record.name}」（${record.extraction.category}），可在场景中拖拽调整。`, "success", 5000);
+    await selectProject(state.activeId);
+  } catch (error) {
+    showError(error);
+  } finally {
+    submit.disabled = false;
+    submit.textContent = "生成并放入场景";
+  }
 }
 
 async function loadCases() {
@@ -765,8 +877,66 @@ function renderCadProperties(data) {
 }
 
 function renderBlenderProperties(data) {
-  $("#blender-properties").innerHTML = propertyMarkup(data);
+  const rows = data ? propertyMarkup(data) : `<p>选择场景对象查看属性。</p>`;
+  let controls = "";
+  if (data && data.category === "墙体") {
+    controls = `<div class="property-controls"><b>墙漆配色</b><div class="swatch-row">${
+      WALL_PALETTE.map(([hex, label]) =>
+        `<button type="button" class="swatch" style="background:${hex}" title="${label}" data-wall-color="${hex}"></button>`).join("")
+    }</div></div>`;
+  } else if (data && MOVABLE_FURNITURE.has(data.category)) {
+    const finishes = finishOptionsFor(data);
+    controls = `<div class="property-controls">
+      <b>位置微调</b>
+      <div class="nudge-grid">
+        <button type="button" data-nudge="-100,0" title="左移 100mm">←</button>
+        <button type="button" data-nudge="0,-100" title="上移 100mm">↑</button>
+        <button type="button" data-nudge="0,100" title="下移 100mm">↓</button>
+        <button type="button" data-nudge="100,0" title="右移 100mm">→</button>
+        <button type="button" data-rotate="-15" title="逆时针 15°">↺</button>
+        <button type="button" data-rotate="15" title="顺时针 15°">↻</button>
+      </div>
+      ${finishes ? `<b>面料 / 材质</b><div class="swatch-row">${
+        finishes.map((identifier) =>
+          `<button type="button" class="swatch ${data.material_id === identifier ? "active" : ""}" style="background:${colorChipStyle(identifier)}" title="${finishLabel(identifier)}" data-finish="${identifier}"></button>`).join("")
+      }</div>` : ""}
+      <button type="button" class="secondary" data-reset-asset="${data.id}">恢复默认位置</button>
+    </div>`;
+  }
+  $("#blender-properties").innerHTML = rows + controls;
   $$('[data-scene-object]').forEach((button) => button.classList.toggle("active", button.dataset.sceneObject === data?.id));
+  $$('[data-wall-color]').forEach((button) => button.addEventListener("click", async () => {
+    try {
+      await api(`/v1/projects/${state.activeId}/walls/finish`, {
+        method: "POST", body: JSON.stringify({ color_hex: button.dataset.wallColor }),
+      });
+      showToast("墙漆已更新。", "success", 2000);
+      await refreshPreviewOnly();
+    } catch (error) { showError(error); }
+  }));
+  $$('[data-nudge]').forEach((button) => button.addEventListener("click", () => {
+    const [dx, dy] = button.dataset.nudge.split(",").map(Number);
+    blender.nudgeAsset(data.id, dx, dy);
+  }));
+  $$('[data-rotate]').forEach((button) => button.addEventListener("click", () => {
+    blender.rotateAsset(data.id, Number(button.dataset.rotate));
+  }));
+  $$('[data-finish]').forEach((button) => button.addEventListener("click", async () => {
+    try {
+      await api(`/v1/projects/${state.activeId}/furniture/${data.id}/transform`, {
+        method: "PATCH", body: JSON.stringify({ finish_material_id: button.dataset.finish }),
+      });
+      showToast(`已切换为${finishLabel(button.dataset.finish)}。`, "success", 2400);
+      await refreshPreviewOnly();
+    } catch (error) { showError(error); }
+  }));
+  $$('[data-reset-asset]').forEach((button) => button.addEventListener("click", async () => {
+    try {
+      await api(`/v1/projects/${state.activeId}/furniture/${button.dataset.resetAsset}/transform`, { method: "DELETE" });
+      await refreshPreviewOnly();
+      showToast("已恢复默认位置。", "info", 2000);
+    } catch (error) { showError(error); }
+  }));
 }
 
 function renderSceneOutliner(objects) {
@@ -797,7 +967,7 @@ function renderAssetLibrary() {
   $("#asset-library").innerHTML = assets.length
     ? assets.map((asset) => {
       const material = (state.catalog.materials || []).find((item) => item.id === asset.material_id);
-      return `<div class="asset-row" title="${escapeHtml(asset.id)}"><i style="background:${escapeHtml(material?.base_color || "#777")}"></i><span><b>${escapeHtml(asset.name)}</b><small>${asset.width_mm} × ${asset.depth_mm} × ${asset.height_mm} mm · ${escapeHtml(materials.get(asset.material_id) || asset.material_id)}</small></span></div>`;
+      return `<div class="asset-row" title="${escapeHtml(asset.id)}"><i style="background:${escapeHtml(material?.base_color || "#777")}"></i><span><b>${escapeHtml(asset.name)}</b><small>${asset.width_mm} × ${asset.depth_mm} × ${asset.height_mm} mm · ${escapeHtml(materials.get(asset.material_id) || asset.material_id)}</small></span><button type="button" class="asset-add" data-add-asset="${escapeHtml(asset.id)}" data-asset-name="${escapeHtml(asset.name)}">加入</button></div>`;
     }).join("")
     : `<div class="artifact-empty">素材库未加载</div>`;
 }
@@ -1183,6 +1353,10 @@ new ResizeObserver(() => {
   });
 }).observe($("#cad-stage"));
 $("#render-weather").addEventListener("change", () => blender.applyEnvironment({ weather: $("#render-weather").value }));
+$$('[data-add-asset]').forEach((button) => button.addEventListener("click", () => addCatalogAssetToScene(button.dataset.addAsset, button.dataset.assetName)));
+$("#custom-furniture-form").addEventListener("submit", submitCustomFurniture);
+$("#open-custom-furniture")?.addEventListener("click", () => $("#custom-furniture-dialog").showModal());
+$('[data-close-dialog="custom-furniture-dialog"]')?.addEventListener("click", () => $("#custom-furniture-dialog").close());
 loadCases();
 setCadTool("select");
 refreshIcons();

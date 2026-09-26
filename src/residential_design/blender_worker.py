@@ -80,10 +80,33 @@ def emissive_material(name, color, strength):
     return mat
 
 
+def srgb_hex_to_linear(identifier):
+    """Convert a '#rrggbb' sRGB client color to Blender's linear working space.
+
+    Passing sRGB values straight to the Principled BSDF washes dark leathers
+    out to pastel caramel two stops brighter than the physical product.
+    """
+    hex_value = identifier[1:]
+    channels = []
+    for index in (0, 2, 4):
+        channel = int(hex_value[index : index + 2], 16) / 255
+        channels.append(
+            channel / 12.92
+            if channel <= 0.04045
+            else ((channel + 0.055) / 1.055) ** 2.4
+        )
+    return (*channels, 1.0)
+
+
 def catalog_material(identifier):
     existing = bpy.data.materials.get(identifier)
     if existing:
         return existing
+    if identifier and identifier.startswith("#") and len(identifier) == 7:
+        # Custom furniture carries client-picked colors as "#rrggbb".
+        return principled_material(
+            f"Custom {identifier}", srgb_hex_to_linear(identifier), 0.6
+        )
     color, roughness, metallic, texture = MATERIAL_PRESETS.get(
         identifier, ((0.45, 0.45, 0.43, 1), 0.65, 0.0, None)
     )
@@ -253,28 +276,43 @@ def add_sofa(asset, mat, collection):
     x, z = asset["position"]["x_mm"] / 1000, asset["position"]["y_mm"] / 1000
     width, depth, height = asset["width_mm"] / 1000, asset["depth_mm"] / 1000, asset["height_mm"] / 1000
     angle = math.radians(asset.get("rotation_deg", 0))
+    params = asset.get("custom_params") or {}
+    cushion_count = max(1, min(4, int(params.get("cushion_count", 3) or 3)))
+    arm_style = str(params.get("arm_style", "square") or "square")
+    leg_style = str(params.get("leg_style", "wood") or "wood")
     root = bpy.data.objects.new(asset["label"], None); collection.objects.link(root)
     accent = principled_material(f"{asset['id']}_pillow", (0.74, 0.62, 0.48, 1), 0.86, 0.0, "fabric")
     accent2 = principled_material(f"{asset['id']}_pillow2", (0.42, 0.50, 0.46, 1), 0.86, 0.0, "fabric")
-    wood = catalog_material("mat_walnut")
+    leg_material = catalog_material("mat_metal_black") if leg_style == "metal" else catalog_material("mat_walnut")
     parts = [
         # Plinth base sits on four turned wooden legs.
         cube("Sofa base", (x, height * .24, z), (width * .96, height * .30, depth * .96), mat, collection, .05),
         cube("Sofa back", (x, height * .62, z + depth * .40), (width * .96, height * .68, depth * .17), mat, collection, .07),
-        cube("Sofa arm L", (x - width * .455, height * .46, z), (width * .09, height * .50, depth * .94), mat, collection, .06),
-        cube("Sofa arm R", (x + width * .455, height * .46, z), (width * .09, height * .50, depth * .94), mat, collection, .06),
-    ]
-    cushion_width = width * .29
-    for index in range(3):
+]
+    if arm_style != "none":
+        if arm_style == "round":
+            parts.extend((
+                cylinder("Sofa arm L", (x - width * .455, height * .40, z), width * .05, height * .72, mat, collection, rotation=(math.pi / 2, 0, 0)),
+                cylinder("Sofa arm R", (x + width * .455, height * .40, z), width * .05, height * .72, mat, collection, rotation=(math.pi / 2, 0, 0)),
+            ))
+        else:
+            parts.extend((
+                cube("Sofa arm L", (x - width * .455, height * .46, z), (width * .09, height * .50, depth * .94), mat, collection, .06),
+                cube("Sofa arm R", (x + width * .455, height * .46, z), (width * .09, height * .50, depth * .94), mat, collection, .06),
+            ))
+    cushion_width = width / max(1, cushion_count) * .92
+    cushion_span = width * .88
+    for index in range(cushion_count):
+        center_x = x - cushion_span / 2 + cushion_span * (index + .5) / cushion_count
         parts.append(cube(
             f"Sofa seat cushion {index+1}",
-            (x + (index - 1) * cushion_width, height * .44, z - depth * .10),
+            (center_x, height * .44, z - depth * .10),
             (cushion_width * .96, height * .17, depth * .68),
             mat, collection, .075,
         ))
         parts.append(cube(
             f"Sofa back cushion {index+1}",
-            (x + (index - 1) * cushion_width, height * .60, z + depth * .28),
+            (center_x, height * .60, z + depth * .28),
             (cushion_width * .92, height * .34, depth * .13),
             mat, collection, .075,
         ))
@@ -293,7 +331,7 @@ def add_sofa(asset, mat, collection):
             parts.append(cylinder(
                 f"Sofa leg {dx}{dz}",
                 (x + width * dx, .11, z + depth * dz),
-                .028, .22, wood, collection,
+                .028, .22, leg_material, collection,
             ))
     # Throw blanket draped over one arm.
     blanket = cube(
@@ -1313,7 +1351,12 @@ def main(input_path, blend_path, image_path):
     for slab_object in slab_objects:
         slab_object.hide_render = not show_floor_slab
     transparent_walls = options.get("transparent_walls", False)
-    wall_mat = principled_material("Warm white wall", (0.76, 0.74, 0.68, 1), .72, alpha=.18 if transparent_walls else 1.0)
+    wall_hex = preview["render"].get("wall_color_hex")
+    if wall_hex and isinstance(wall_hex, str) and len(wall_hex) == 7 and wall_hex.startswith("#"):
+        wall_rgb = srgb_hex_to_linear(wall_hex)
+    else:
+        wall_rgb = (0.76, 0.74, 0.68, 1)
+    wall_mat = principled_material("Client wall paint", wall_rgb, .72, alpha=.18 if transparent_walls else 1.0)
     presentation_wall = principled_material("Presentation warm wall", (0.72, 0.70, 0.65, 1), .68)
     presentation_shell = [
         cube("Presentation back wall", (0, 1.4, 0), (6.0, 2.8, .12), presentation_wall, presentation, .015),

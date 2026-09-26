@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import hmac
 import logging
@@ -54,6 +55,8 @@ from .models import (
     ProjectPreview,
     Point2D,
     RenderAsset,
+    FurnitureTransformRequest,
+    WallFinishRequest,
     ProjectWorkflow,
     ProjectSummary,
     ProjectSpec,
@@ -603,6 +606,227 @@ async def asset_catalog() -> dict[str, list[dict[str, object]]]:
 @app.get("/v1/cases")
 async def case_library() -> dict[str, object]:
     return await asyncio.to_thread(load_case_library)
+
+
+_IMAGE_MEDIA_TYPES = {
+    "image/png": b"\x89PNG\r\n\x1a\n",
+    "image/jpeg": b"\xff\xd8\xff",
+    "image/webp": b"RIFF",
+}
+MAX_FURNITURE_IMAGE_BYTES = 8 * 1024 * 1024
+
+
+def _classify_furniture_image(filename: str, payload: bytes) -> str:
+    for media_type, magic in _IMAGE_MEDIA_TYPES.items():
+        is_webp_ok = media_type != "image/webp" or payload[8:12] == b"WEBP"
+        if payload.startswith(magic) and is_webp_ok:
+            return media_type
+    raise HTTPException(
+        status_code=422,
+        detail=f"不支持的图片格式 {filename or '(未命名)'}；请上传 PNG / JPG / WEBP。",
+    )
+
+
+def _default_custom_placement(preview: ProjectPreview, width_mm: int, depth_mm: int) -> Point2D:
+    living = next(
+        (room for room in preview.render.rooms if room.type == "living_room"),
+        None,
+    )
+    if living is not None:
+        xs = [point.x_mm for point in living.boundary]
+        ys = [point.y_mm for point in living.boundary]
+        return Point2D(
+            x_mm=(min(xs) + max(xs)) // 2 - width_mm // 2,
+            y_mm=(min(ys) + max(ys)) // 2 - depth_mm // 2,
+        )
+    return Point2D(
+        x_mm=preview.width_mm // 2 - width_mm // 2,
+        y_mm=preview.height_mm // 2 - depth_mm // 2,
+    )
+
+
+@app.post(
+    "/v1/projects/{project_id}/furniture/custom",
+    response_model=dict[str, object],
+    status_code=201,
+)
+async def create_custom_furniture(
+    project_id: str,
+    width_mm: Annotated[int, Form(ge=300, le=5000)],
+    depth_mm: Annotated[int, Form(ge=200, le=3000)],
+    height_mm: Annotated[int, Form(ge=200, le=2600)],
+    image: Annotated[UploadFile | None, File()] = None,
+    name: Annotated[str | None, Form(max_length=40)] = None,
+    provider: IntentProvider = Depends(get_provider),
+    store: SpecStore = Depends(get_store),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, object]:
+    """Build a parametric furniture model from a client photo + dimensions."""
+    try:
+        preview = _build_project_preview(store, store.get(project_id).spec)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    image_data_url: str | None = None
+    if image is not None and image.filename:
+        payload = await image.read(MAX_FURNITURE_IMAGE_BYTES + 1)
+        await image.close()
+        if not payload:
+            raise HTTPException(status_code=422, detail="上传的图片是空文件。")
+        if len(payload) > MAX_FURNITURE_IMAGE_BYTES:
+            raise HTTPException(status_code=413, detail="参考图不能超过 8 MB。")
+        media_type = _classify_furniture_image(image.filename, payload)
+        image_data_url = (
+            f"data:{media_type};base64,{base64.b64encode(payload).decode('ascii')}"
+        )
+    if image_data_url is not None:
+        extraction = await provider.analyze_furniture_image(
+            image_data_url, width_mm=width_mm, depth_mm=depth_mm, height_mm=height_mm
+        )
+    else:
+        from .providers import heuristic_furniture_extraction
+
+        extraction = heuristic_furniture_extraction(width_mm, depth_mm, height_mm)
+    placement = _default_custom_placement(preview, width_mm, depth_mm)
+    record = await asyncio.to_thread(
+        store.add_custom_furniture,
+        project_id=project_id,
+        identifier=f"cst_{uuid4().hex[:10]}",
+        name=(name or extraction.style_label).strip() or "客户定制家具",
+        category=extraction.category,
+        width_mm=width_mm,
+        depth_mm=depth_mm,
+        height_mm=height_mm,
+        position_x_mm=placement.x_mm,
+        position_y_mm=placement.y_mm,
+        params=extraction.model_dump(),
+    )
+    logger.info(
+        "自定义家具已生成 project=%s id=%s category=%s source=%s",
+        project_id, record["id"], extraction.category,
+        "vision" if image_data_url else "heuristic",
+    )
+    return {**record, "extraction": extraction.model_dump()}
+
+
+def _resolve_furniture_target(
+    store: SpecStore, project_id: str, asset_id: str, preview: ProjectPreview
+) -> tuple[bool, int, int]:
+    """Return (is_custom, current_x_mm, current_y_mm) for a furniture asset."""
+    if asset_id.startswith("custom_"):
+        identifier = asset_id.removeprefix("custom_")
+        record = next(
+            (item for item in store.list_custom_furniture(project_id) if item["id"] == identifier),
+            None,
+        )
+        if record is None:
+            raise HTTPException(status_code=404, detail=f"定制家具 {asset_id} 不存在。")
+        return True, int(record["position_x_mm"]), int(record["position_y_mm"])
+    asset = next(
+        (item for item in preview.render.assets if item.id == asset_id),
+        None,
+    )
+    if asset is None:
+        raise HTTPException(status_code=404, detail=f"家具 {asset_id} 不在当前场景中。")
+    return False, asset.position.x_mm, asset.position.y_mm
+
+
+def _validate_finish(finish_material_id: str) -> str:
+    if finish_material_id.startswith("#"):
+        return finish_material_id
+    catalog = load_asset_catalog()
+    if any(item["id"] == finish_material_id for item in catalog["materials"]):
+        return finish_material_id
+    raise HTTPException(
+        status_code=422, detail=f"未知材质 {finish_material_id}；请从素材库材质中选择。"
+    )
+
+
+@app.patch("/v1/projects/{project_id}/furniture/{asset_id}/transform")
+async def transform_project_furniture(
+    project_id: str,
+    asset_id: str,
+    request: FurnitureTransformRequest,
+    store: SpecStore = Depends(get_store),
+) -> dict[str, object]:
+    """Apply a drag/nudge/finish change as a persisted overlay."""
+    try:
+        preview = _build_project_preview(store, store.get(project_id).spec)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    is_custom, current_x, current_y = _resolve_furniture_target(
+        store, project_id, asset_id, preview
+    )
+    next_x = request.position_x_mm if request.position_x_mm is not None else current_x
+    next_y = request.position_y_mm if request.position_y_mm is not None else current_y
+    next_x = max(60, min(preview.width_mm - 60, int(next_x)))
+    next_y = max(60, min(preview.height_mm - 60, int(next_y)))
+    rotation = request.rotation_deg
+    if rotation is not None:
+        rotation = int(rotation) % 360
+    finish = (
+        _validate_finish(request.finish_material_id)
+        if request.finish_material_id
+        else None
+    )
+    if is_custom and (request.position_x_mm is not None or request.position_y_mm is not None or rotation is not None):
+        await asyncio.to_thread(
+            store.move_custom_furniture,
+            project_id,
+            asset_id.removeprefix("custom_"),
+            position_x_mm=next_x,
+            position_y_mm=next_y,
+            rotation_deg=rotation or 0,
+        )
+    if finish is not None or (not is_custom and rotation is not None):
+        await asyncio.to_thread(
+            store.upsert_furniture_overlay,
+            project_id,
+            asset_id,
+            position_x_mm=None if is_custom else next_x,
+            position_y_mm=None if is_custom else next_y,
+            rotation_deg=None if is_custom else rotation,
+            finish_material_id=finish,
+        )
+    return {
+        "asset_id": asset_id,
+        "position_x_mm": next_x,
+        "position_y_mm": next_y,
+        "rotation_deg": rotation,
+        "finish_material_id": finish,
+    }
+
+
+@app.delete("/v1/projects/{project_id}/furniture/{asset_id}/transform")
+async def reset_project_furniture(
+    project_id: str,
+    asset_id: str,
+    store: SpecStore = Depends(get_store),
+) -> dict[str, bool]:
+    try:
+        cleared = await asyncio.to_thread(
+            store.clear_furniture_overlay, project_id, asset_id
+        )
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"reset": cleared}
+
+
+@app.post("/v1/projects/{project_id}/walls/finish")
+async def set_wall_finish(
+    project_id: str,
+    request: WallFinishRequest,
+    store: SpecStore = Depends(get_store),
+) -> dict[str, str]:
+    try:
+        await asyncio.to_thread(
+            store.upsert_furniture_overlay,
+            project_id,
+            "__wall__",
+            wall_color_hex=request.color_hex.upper(),
+        )
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"wall_color_hex": request.color_hex.upper()}
 
 
 @app.get("/v1/knowledge/search")

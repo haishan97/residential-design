@@ -27,6 +27,24 @@ const MATERIAL_COLORS = {
   mat_gray_oak: 0x8b8173, mat_herringbone: 0xa69a89,
 };
 
+function resolveMaterialColor(identifier, fallback = 0x8b918d) {
+  if (identifier in MATERIAL_COLORS) return MATERIAL_COLORS[identifier];
+  if (typeof identifier === "string" && /^#[0-9a-fA-F]{6}$/.test(identifier)) {
+    // Client hex colors are sRGB; convert so the viewport matches the render.
+    return new THREE.Color(identifier).convertSRGBToLinear();
+  }
+  return fallback;
+}
+
+const WALL_PALETTE = [
+  ["#E8E2D6", "暖白"], ["#B4BFA8", "豆绿"], ["#CFB3A5", "陶土粉"],
+  ["#D6D6D2", "浅灰"], ["#B8C8D4", "雾蓝"], ["#EFE6D4", "奶油"],
+];
+
+const MOVABLE_CATEGORIES = new Set([
+  "sofa", "bed", "table", "chair", "table_lamp", "cabinet", "tv", "tv_cabinet", "ac",
+]);
+
 function disposeObject(object) {
   object.traverse((child) => {
     child.geometry?.dispose?.();
@@ -114,10 +132,13 @@ const WEATHER_ENVIRONMENTS = {
 };
 
 export class BlenderWorkbench {
-  constructor(canvas, { onSelect, onSceneChange } = {}) {
+  constructor(canvas, { onSelect, onSceneChange, onAssetMove } = {}) {
     this.canvas = canvas;
     this.onSelect = onSelect || (() => {});
     this.onSceneChange = onSceneChange || (() => {});
+    this.onAssetMove = onAssetMove || (() => {});
+    this.assetRoots = new Map();
+    this.dragAsset = null;
     this.preview = null;
     this.selectables = [];
     this.selected = null;
@@ -150,7 +171,9 @@ export class BlenderWorkbench {
     this.addEnvironment();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas.parentElement);
-    canvas.addEventListener("pointerup", (event) => this.pick(event));
+    canvas.addEventListener("pointerdown", (event) => this.startAssetDrag(event));
+    canvas.addEventListener("pointermove", (event) => this.dragAssetMove(event));
+    canvas.addEventListener("pointerup", (event) => this.endAssetDrag(event));
     this.animate = this.animate.bind(this);
     this.frame = requestAnimationFrame(this.animate);
   }
@@ -226,6 +249,8 @@ export class BlenderWorkbench {
   clearRoot() {
     this.selectables = [];
     this.selected = null;
+    this.assetRoots.clear();
+    this.dragAsset = null;
     while (this.root.children.length) {
       const child = this.root.children.pop();
       disposeObject(child);
@@ -305,7 +330,11 @@ export class BlenderWorkbench {
     const thickness = wall.width_mm / 1000;
     const angle = -Math.atan2(endZ - startZ, endX - startX);
     const ux = (endX - startX) / length, uz = (endZ - startZ) / length;
-    const material = new THREE.MeshStandardMaterial({ color: 0xd8ddd9, roughness: 0.78, transparent: true });
+    const wallHex = this.preview.render.wall_color_hex || "";
+    const wallColor = /^#[0-9a-fA-F]{6}$/.test(wallHex)
+      ? new THREE.Color(wallHex).convertSRGBToLinear()
+      : 0xd8ddd9;
+    const material = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.78, transparent: true });
     const data = { id: wall.id, category: "墙体", type: wall.kind, label: wall.id, length_m: length.toFixed(3), thickness_mm: wall.width_mm, start_x: startX, start_z: startZ, end_x: endX, end_z: endZ };
     const addPart = (name, from, to, bottom, top) => {
       if (to - from < .03 || top - bottom < .03) return;
@@ -372,7 +401,7 @@ export class BlenderWorkbench {
     const width = asset.width_mm / 1000;
     const depth = asset.depth_mm / 1000;
     const height = asset.height_mm / 1000;
-    const color = MATERIAL_COLORS[asset.material_id] || 0x8b918d;
+    const color = resolveMaterialColor(asset.material_id);
     const root = new THREE.Group();
     const data = {
       id: asset.id, label: asset.label, category: "案例库家具",
@@ -425,10 +454,13 @@ export class BlenderWorkbench {
       box("沙发靠背", [width * .96, height * .68, depth * .17], [0, height * .62, depth * .40]);
       box("左扶手", [width * .09, height * .50, depth * .94], [-width * .455, height * .46, 0]);
       box("右扶手", [width * .09, height * .50, depth * .94], [width * .455, height * .46, 0]);
-      const cushionWidth = width * .29;
-      for (let index = -1; index <= 1; index += 1) {
-        puff(`坐垫 ${index + 2}`, [cushionWidth * .96, height * .17, depth * .68], [index * cushionWidth, height * .44, -depth * .10]);
-        puff(`靠包 ${index + 2}`, [cushionWidth * .92, height * .34, depth * .13], [index * cushionWidth, height * .60, depth * .28]);
+      const cushionCount = Math.max(1, Math.min(4, Number(asset.custom_params?.cushion_count) || 3));
+      const cushionSpan = width * .88;
+      const cushionWidth = (cushionSpan / cushionCount) * .98;
+      for (let index = 0; index < cushionCount; index += 1) {
+        const cushionX = -cushionSpan / 2 + (cushionSpan * (index + .5)) / cushionCount;
+        puff(`坐垫 ${index + 1}`, [cushionWidth * .96, height * .17, depth * .68], [cushionX, height * .44, -depth * .10]);
+        puff(`靠包 ${index + 1}`, [cushionWidth * .92, height * .34, depth * .13], [cushionX, height * .60, depth * .28]);
       }
       puff("抱枕左", [width * .16, width * .16, depth * .12], [-width * .32, height * .56, depth * .18], pillowTone).rotation.x = -0.24;
       puff("抱枕右", [width * .16, width * .16, depth * .12], [width * .32, height * .56, depth * .18], pillowTone2).rotation.x = -0.24;
@@ -487,6 +519,30 @@ export class BlenderWorkbench {
       leg("台灯杆", [0, height * .36, 0], .017, height * .68, metal);
       const shade = new THREE.Mesh(new THREE.CylinderGeometry(width * .28, width * .45, height * .32, 24), new THREE.MeshStandardMaterial({ color: 0xe7dcc7, roughness: .72, emissive: 0xffb968, emissiveIntensity: .55 }));
       shade.name = "灯罩"; shade.position.set(0, height * .78, 0); shade.userData = data; root.add(shade); this.selectables.push(shade);
+    } else if (asset.category === "tv") {
+      const screen = new THREE.MeshStandardMaterial({ color: 0x050507, roughness: .12, metalness: .4 });
+      const centerY = 1.15;
+      box("电视屏幕", [width, height, .035], [0, centerY, 0], screen);
+      box("电视边框", [width + .02, height + .02, .018], [0, centerY, .012], metal);
+      box("壁挂支架", [width * .3, height * .3, .05], [0, centerY, .03], metal);
+    } else if (asset.category === "tv_cabinet") {
+      box("电视柜体", [width, height - .02, depth], [0, height / 2 + .35, 0]);
+      for (let index = 0; index < 3; index += 1) {
+        box(`柜翻门 ${index + 1}`, [width / 3 - .014, height * .82, .02], [-width / 2 + (width * (index + .5)) / 3, height / 2 + .35, -depth * .5], white);
+      }
+      box("柜托架左", [.06, .36, depth * .7], [-width * .32, .18, 0], metal);
+      box("柜托架右", [.06, .36, depth * .7], [width * .32, .18, 0], metal);
+    } else if (asset.category === "ac") {
+      const louver = new THREE.MeshStandardMaterial({ color: 0xb8babc, roughness: .3, metalness: .5 });
+      if (height > 1.0) {
+        box("柜机机身", [width, height, depth], [0, height / 2, 0]);
+        box("柜机出风口", [width * .8, height * .55, .02], [0, height * .55, -depth * .52], louver);
+        box("柜机显示屏", [width * .18, .05, .015], [width * .3, height * .88, -depth * .52], metal);
+      } else {
+        box("挂机机身", [width, height, depth], [0, 2.05, 0]);
+        box("挂机导风板", [width * .9, .035, depth * .6], [0, 2.05 - height * .28, -depth * .52], louver);
+        box("挂机显示屏", [.05, .12, .012], [-width * .32, 2.09, -depth * .52], metal);
+      }
     } else {
       const doorCount = width > 1.6 ? 4 : 2;
       const doorWidth = (width - .06) / doorCount;
@@ -501,7 +557,90 @@ export class BlenderWorkbench {
       }
     }
     root.userData = data;
+    this.assetRoots.set(asset.id, root);
     this.furnitureGroup.add(root);
+  }
+
+  startAssetDrag(event) {
+    if (!this.preview || event.button !== 0) return;
+    const hit = this.raycastAt(event);
+    if (!hit) return;
+    const userData = hit.object.userData || {};
+    if (!MOVABLE_CATEGORIES.has(userData.category)) return;
+    const root = this.assetRoots.get(userData.id);
+    if (!root) return;
+    const floorPoint = this.floorPointAt(event);
+    if (!floorPoint) return;
+    this.dragAsset = {
+      id: userData.id,
+      root,
+      offsetX: floorPoint.x - root.position.x,
+      offsetZ: floorPoint.z - root.position.z,
+    };
+    this.controls.enabled = false;
+  }
+
+  dragAssetMove(event) {
+    if (!this.dragAsset) return;
+    const floorPoint = this.floorPointAt(event);
+    if (!floorPoint) return;
+    this.dragAsset.root.position.x = floorPoint.x - this.dragAsset.offsetX;
+    this.dragAsset.root.position.z = floorPoint.z - this.dragAsset.offsetZ;
+  }
+
+  endAssetDrag(event) {
+    if (!this.dragAsset) {
+      this.pick(event);
+      return;
+    }
+    const { id, root } = this.dragAsset;
+    this.dragAsset = null;
+    this.controls.enabled = true;
+    const xMm = Math.round(
+      Math.max(60, Math.min(this.preview.width_mm - 60, root.position.x * 1000)),
+    );
+    const yMm = Math.round(
+      Math.max(60, Math.min(this.preview.height_mm - 60, root.position.z * 1000)),
+    );
+    root.position.x = xMm / 1000;
+    root.position.z = yMm / 1000;
+    this.onAssetMove(id, xMm, yMm, null);
+  }
+
+  floorPointAt(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const point = new THREE.Vector3();
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    return this.raycaster.ray.intersectPlane(plane, point) ? point : null;
+  }
+
+  raycastAt(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    return this.raycaster.intersectObjects(this.selectables, false)[0] || null;
+  }
+
+  nudgeAsset(id, dxMm, dyMm) {
+    const root = this.assetRoots.get(id);
+    if (!root || !this.preview) return;
+    const xMm = Math.round(Math.max(60, Math.min(this.preview.width_mm - 60, root.position.x * 1000 + dxMm)));
+    const yMm = Math.round(Math.max(60, Math.min(this.preview.height_mm - 60, root.position.z * 1000 + dyMm)));
+    root.position.x = xMm / 1000;
+    root.position.z = yMm / 1000;
+    this.onAssetMove(id, xMm, yMm, null);
+  }
+
+  rotateAsset(id, deltaDeg) {
+    const root = this.assetRoots.get(id);
+    if (!root) return;
+    root.rotation.y += THREE.MathUtils.degToRad(deltaDeg);
+    const degrees = ((Math.round(THREE.MathUtils.radToDeg(root.rotation.y)) % 360) + 360) % 360;
+    this.onAssetMove(id, null, null, degrees);
   }
 
   rotatePlan(offsetX, offsetZ, angle) {
