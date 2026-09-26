@@ -1,0 +1,1895 @@
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import os
+import tempfile
+from datetime import datetime, timezone
+from functools import lru_cache
+from pathlib import Path
+from typing import Annotated, Literal
+from uuid import uuid4
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from .config import (
+    ProviderConfigurationError,
+    Settings,
+    load_settings,
+    resolve_role_model,
+    resolve_named_connection,
+    resolve_provider_connection,
+)
+from .models import (
+    BlenderRenderResult,
+    BlenderRenderRequest,
+    BlenderSystemInfo,
+    CadImportBinding,
+    CadIngestion,
+    CadIngestionConfirmRequest,
+    CadExportResult,
+    ClarificationAnswerRequest,
+    DraftRequest,
+    DraftResponse,
+    DrawingExportArtifact,
+    DrawingExportRequest,
+    IntentResult,
+    MessageTask,
+    MessageTaskResponse,
+    MessageRole,
+    ProcessEvent,
+    ProcessStage,
+    ProjectMessage,
+    ProjectMessageRequest,
+    ProjectMessageResponse,
+    ProjectMemory,
+    ProjectDrawingFile,
+    ProjectPreview,
+    ProjectWorkflow,
+    ProjectSummary,
+    ProjectSpec,
+    ProjectVersionSummary,
+    ProviderInfo,
+    ProviderProbeResult,
+    RoleProbeResult,
+    RoleProviderInfo,
+    ValidationResult,
+    WorkflowStage,
+)
+from .blender import blender_info, render_preview, find_blender_executable
+from .autocad import (
+    build_a3_dxf,
+    build_a3_pdf,
+    convert_dxf_to_dwg,
+    export_dxf,
+    find_accoreconsole_executable,
+    find_oda_converter_executable,
+    open_in_autocad,
+    find_autocad_executable,
+)
+from .mcp_bridge import blender_mcp_info
+from .blender_mcp_client import render_via_mcp
+from .catalog import load_asset_catalog
+from .clarification import ClarificationValueError, apply_clarification_answers
+from .clarification import select_questions
+from .cad_ingest import (
+    apply_semantic_result,
+    candidate_image_data_urls,
+    heuristic_semantic_result,
+    parse_dwg,
+    read_scene_ir,
+    scene_candidate,
+    write_scene_ir,
+)
+from .providers import (
+    IntentProvider,
+    ModelProviderError,
+    build_intent_provider,
+    OpenAICompatibleProvider,
+    FailoverIntentProvider,
+)
+from .rules import validate_spec
+from .service import create_draft, update_spec
+from .preview import build_preview
+from .knowledge import load_knowledge_entries, search_knowledge
+from .store import (
+    ProjectNotFoundError,
+    SpecStore,
+    StoreError,
+    VersionConflictError,
+)
+
+
+_background_tasks: set[asyncio.Task[None]] = set()
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return load_settings()
+
+
+@lru_cache
+def get_connection():
+    return resolve_provider_connection(get_settings())
+
+
+@lru_cache
+def get_provider() -> IntentProvider:
+    settings = get_settings()
+    if settings.provider_mode == "mock":
+        return build_intent_provider(settings, None)
+    if settings.provider_mode == "environment":
+        return build_intent_provider(settings, get_connection())
+    primary_connection = resolve_named_connection(settings.intent_provider)
+    fallback_connection = resolve_named_connection(settings.intent_fallback_provider)
+    primary = OpenAICompatibleProvider(
+        settings,
+        primary_connection,
+        default_model=settings.intent_model,
+        timeout_seconds=settings.intent_primary_timeout_seconds,
+        max_retries=settings.intent_primary_max_retries,
+        max_output_tokens=4096,
+    )
+    fallback = OpenAICompatibleProvider(
+        settings,
+        fallback_connection,
+        default_model=settings.intent_fallback_model,
+        timeout_seconds=settings.intent_fallback_timeout_seconds,
+        max_retries=settings.intent_fallback_max_retries,
+        max_output_tokens=4096,
+    )
+    return FailoverIntentProvider(
+        primary,
+        fallback,
+        primary_source=primary_connection.source,
+        fallback_source=fallback_connection.source,
+        primary_model=settings.intent_model,
+        fallback_model=settings.intent_fallback_model,
+    )
+
+
+@lru_cache
+def get_store() -> SpecStore:
+    store = SpecStore(get_settings().database_path)
+    store.initialize()
+    return store
+
+
+def _configured_intent_identity(settings: Settings, connection) -> tuple[str, str]:
+    if settings.provider_mode == "mock":
+        return "mock", "mock-intent-v1"
+    return (
+        connection.source if connection else "environment",
+        resolve_role_model(settings.intent_model, connection),
+    )
+
+
+def _asset_root(settings: Settings) -> Path:
+    if settings.asset_root is not None:
+        return settings.asset_root.expanduser().resolve()
+    local = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir()))
+    return local / "ResidentialDesign" / "project-assets"
+
+
+def _build_project_preview(store: SpecStore, spec: ProjectSpec) -> ProjectPreview:
+    if not spec.cad_imports:
+        return build_preview(spec)
+    binding = spec.cad_imports[-1]
+    confirmed = store.get_confirmed_cad_ingestion(
+        spec.project_id, binding.ingestion_id
+    )
+    if confirmed is None:
+        return build_preview(spec)
+    ingestion, _dxf_path, ir_path = confirmed
+    if not ir_path.is_file():
+        return build_preview(spec)
+    return build_preview(spec, ingestion, read_scene_ir(ir_path))
+
+
+def _build_project_workflow(
+    store: SpecStore, spec: ProjectSpec, settings: Settings
+) -> ProjectWorkflow:
+    """Derive an auditable workflow state from persisted project evidence."""
+    questions = select_questions(spec, limit=20)
+    preview = _build_project_preview(store, spec)
+    drawing_files = store.list_drawing_files(spec.project_id)
+    confirmed = (
+        store.get_confirmed_cad_ingestion(spec.project_id, spec.cad_imports[-1].ingestion_id)
+        if spec.cad_imports
+        else None
+    )
+
+    def stage(
+        stage_id: str,
+        label: str,
+        status: str,
+        summary: str,
+        next_action: str,
+        evidence_count: int,
+        blocking: bool = False,
+    ) -> WorkflowStage:
+        return WorkflowStage(
+            id=stage_id,
+            label=label,
+            status=status,
+            summary=summary,
+            next_action=next_action,
+            evidence_count=evidence_count,
+            blocking=blocking,
+        )
+
+    stages: list[WorkflowStage] = []
+    if questions:
+        stages.append(stage(
+            "brief", "需求", "blocked",
+            f"还有 {len(questions)} 项必要输入未确认。",
+            f"先确认：{questions[0].prompt}", len(questions), True,
+        ))
+    else:
+        stages.append(stage(
+            "brief", "需求", "complete",
+            "面积、层高、结构及使用条件已具备。",
+            "可继续检查源图与工程约束。", 1,
+        ))
+
+    if confirmed is not None:
+        stages.append(stage(
+            "source", "源图", "complete",
+            f"已确认 CAD 候选，保留 {len(drawing_files)} 个项目图纸文件。",
+            "以已确认 CAD 作为后续几何唯一来源。", len(drawing_files) + 1,
+        ))
+    elif drawing_files:
+        stages.append(stage(
+            "source", "源图", "blocked",
+            f"发现 {len(drawing_files)} 个图纸文件，但尚未确认 CAD 候选。",
+            "打开 CAD 候选并确认正确的平面图。", len(drawing_files), True,
+        ))
+    else:
+        stages.append(stage(
+            "source", "源图", "ready",
+            "尚未导入 CAD，当前可使用需求生成草模。",
+            "导入原始平面图后再锁定门窗与墙体位置。", 0,
+        ))
+
+    walls = len(preview.construction.walls)
+    openings = len(preview.construction.openings)
+    eligible_openings = sum(
+        opening.eligible_for_blender for opening in preview.construction.openings
+    )
+    blocked_openings = openings - eligible_openings
+    if not walls:
+        stages.append(stage(
+            "geometry", "建筑几何", "blocked", "尚未生成墙体几何。",
+            "先完成源图确认或重新编译建筑预览。", 0, True,
+        ))
+    elif blocked_openings:
+        stages.append(stage(
+            "geometry", "建筑几何", "blocked",
+            f"墙体已生成，{eligible_openings}/{openings} 组门窗通过 Blender 准入。",
+            "复核 CAD 中未通过校核的门窗位置和尺寸。", walls + eligible_openings, True,
+        ))
+    else:
+        stages.append(stage(
+            "geometry", "建筑几何", "complete",
+            f"已生成 {walls} 段墙体和 {openings} 组经校核门窗。",
+            "继续检查水电路线与场景布置。", walls + openings,
+        ))
+
+    systems = {point.system for point in preview.mep.points}
+    route_systems = {route.system for route in preview.mep.routes}
+    if not preview.mep.points or not preview.mep.routes:
+        stages.append(stage(
+            "mep", "水电", "blocked",
+            f"当前有 {len(preview.mep.points)} 个点位、{len(preview.mep.routes)} 条管线。",
+            "补齐给排水和强弱电的分系统管线后再进入施工校核。",
+            len(preview.mep.points) + len(preview.mep.routes), True,
+        ))
+    elif len(route_systems) < len(systems):
+        stages.append(stage(
+            "mep", "水电", "in_progress",
+            f"点位已分为 {len(systems)} 个系统，管线覆盖 {len(route_systems)} 个系统。",
+            "为缺少路线的水电系统补充连接并检查坡度。",
+            len(preview.mep.points) + len(preview.mep.routes),
+        ))
+    else:
+        stages.append(stage(
+            "mep", "水电", "complete",
+            f"已生成 {len(preview.mep.points)} 个分系统点位和 {len(preview.mep.routes)} 条管线。",
+            "可在水电综合视图中逐系统复核。",
+            len(preview.mep.points) + len(preview.mep.routes),
+        ))
+
+    scene_evidence = (
+        len(preview.render.assets)
+        + len(preview.render.floor_slabs)
+        + len(preview.render.floor_zones)
+        + len(preview.render.ceiling_zones)
+        + len(preview.render.light_fixtures)
+        + len(preview.render.staircases)
+    )
+    missing_scene = []
+    if not preview.render.assets:
+        missing_scene.append("家具")
+    if not preview.render.floor_slabs:
+        missing_scene.append("楼板")
+    if not preview.render.floor_zones:
+        missing_scene.append("地面")
+    if not preview.render.ceiling_zones:
+        missing_scene.append("吊顶")
+    if not preview.render.light_fixtures:
+        missing_scene.append("灯光")
+    if missing_scene:
+        stages.append(stage(
+            "scene", "三维场景", "in_progress",
+            f"已加载 {len(preview.render.assets)} 个家具素材，仍缺少{'、'.join(missing_scene)}。",
+            "补齐场景构件后再执行多天气、多灯光组合渲染。", scene_evidence,
+        ))
+    else:
+        stages.append(stage(
+            "scene", "三维场景", "complete",
+            f"家具、楼板、地面、吊顶和 {len(preview.render.light_fixtures)} 个灯具已就绪。",
+            "选择天气、墙体透视和灯光组合生成效果图。", scene_evidence,
+        ))
+
+    render_root = settings.database_path.resolve().parent / "blender" / spec.project_id / f"v{spec.spec_version}"
+    png_count = len(list(render_root.glob("render*.png"))) if render_root.is_dir() else 0
+    blend_count = len(list(render_root.glob("*.blend"))) if render_root.is_dir() else 0
+    if png_count and blend_count:
+        stages.append(stage(
+            "render", "渲染出图", "complete",
+            f"当前版本已有 {png_count} 张 PNG 和 {blend_count} 个 Blender 场景文件。",
+            "可继续增加机位或切换天气、灯光组合。", png_count + blend_count,
+        ))
+    elif png_count or blend_count:
+        stages.append(stage(
+            "render", "渲染出图", "in_progress",
+            f"已有 {png_count} 张 PNG、{blend_count} 个 Blender 场景文件。",
+            "完成缺少的场景或渲染产物后再归档本版本。", png_count + blend_count,
+        ))
+    else:
+        stages.append(stage(
+            "render", "渲染出图", "ready",
+            "当前版本还没有实际 PNG/Blend 产物。",
+            "在 Blender 工作台选择参数并执行渲染出图。", 0,
+        ))
+
+    blocked = next((item for item in stages if item.blocking), None)
+    pending = next((item for item in stages if item.status != "complete"), None)
+    overall_status = "blocked" if blocked else "complete" if not pending else "in_progress"
+    return ProjectWorkflow(
+        project_id=spec.project_id,
+        spec_version=spec.spec_version,
+        overall_status=overall_status,
+        next_action=(blocked or pending or stages[-1]).next_action,
+        stages=stages,
+    )
+
+
+def _classify_drawing_upload(filename: str, payload: bytes) -> tuple[str, str, str]:
+    extension = Path(filename).suffix.casefold()
+    signatures = {
+        ".png": ("image", "image/png", payload.startswith(b"\x89PNG\r\n\x1a\n")),
+        ".jpg": ("image", "image/jpeg", payload.startswith(b"\xff\xd8\xff")),
+        ".jpeg": ("image", "image/jpeg", payload.startswith(b"\xff\xd8\xff")),
+        ".webp": (
+            "image",
+            "image/webp",
+            len(payload) >= 12 and payload[:4] == b"RIFF" and payload[8:12] == b"WEBP",
+        ),
+        ".dwg": (
+            "dwg",
+            "application/acad",
+            len(payload) >= 6 and payload[:4] == b"AC10" and payload[4:6].isdigit(),
+        ),
+    }
+    if extension not in signatures:
+        raise ValueError("仅支持 PNG、JPG、WEBP 图片或 DWG 图纸。")
+    kind, media_type, valid = signatures[extension]
+    if not valid:
+        raise ValueError("文件内容与扩展名不匹配，已拒绝保存。")
+    return kind, media_type, extension
+
+
+app = FastAPI(
+    title="Residential Design API",
+    version="0.1.0",
+    description="LLM intent extraction with deterministic clarification and validation.",
+)
+
+WEB_ROOT = Path(__file__).parent / "web"
+if WEB_ROOT.is_dir():
+    app.mount("/assets", StaticFiles(directory=WEB_ROOT), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+async def web_app() -> FileResponse:
+    return FileResponse(WEB_ROOT / "index.html")
+
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok", "service": "residential-design"}
+
+
+@app.get("/v1/system/blender", response_model=BlenderSystemInfo)
+async def blender_system_info(settings: Settings = Depends(get_settings)) -> BlenderSystemInfo:
+    """Report the locally available native Blender worker without exposing secrets."""
+    return blender_info(settings)
+
+
+@app.get("/v1/system/blender-mcp")
+async def blender_mcp_system_info() -> dict[str, object]:
+    return blender_mcp_info()
+
+
+@app.get("/v1/system/autocad")
+async def autocad_system_info() -> dict[str, object]:
+    executable = find_autocad_executable()
+    oda = find_oda_converter_executable()
+    core = find_accoreconsole_executable()
+    core_usable = core is not None and "2013" not in str(core)
+    return {
+        "available": executable is not None,
+        "executable": str(executable) if executable else None,
+        "dxf_writer": "ezdxf",
+        "dwg_converter": "oda" if oda else "autocad_core" if core_usable else None,
+        "dwg_export_available": oda is not None or core_usable,
+        "oda_executable": str(oda) if oda else None,
+        "core_console": str(core) if core else None,
+        "compatibility_warning": (
+            "AutoCAD 2013 Core Console is disabled because it crashes on valid DXF input."
+            if core is not None and not core_usable and oda is None
+            else None
+        ),
+    }
+
+
+@app.get("/v1/catalog/assets")
+async def asset_catalog() -> dict[str, list[dict[str, object]]]:
+    return load_asset_catalog()
+
+
+@app.get("/v1/knowledge/search")
+async def design_knowledge_search(
+    q: str = Query(default="", max_length=240),
+    limit: int = Query(default=8, ge=1, le=30),
+) -> dict[str, object]:
+    entries = search_knowledge(q, limit=limit) if q.strip() else load_knowledge_entries()[:limit]
+    return {"query": q, "count": len(entries), "entries": entries}
+
+
+@app.get("/v1/projects", response_model=list[ProjectSummary])
+async def list_projects(store: SpecStore = Depends(get_store)) -> list[ProjectSummary]:
+    return store.list_projects()
+
+
+@app.get("/v1/system/provider", response_model=ProviderInfo)
+async def provider_info(settings: Settings = Depends(get_settings)) -> ProviderInfo:
+    try:
+        connection = get_connection()
+    except ProviderConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return ProviderInfo(
+        mode=settings.provider_mode,
+        source=connection.source if connection else "mock",
+        base_url=connection.redacted_base_url if connection else None,
+        wire_api=connection.wire_api if connection else None,
+        configured_model=connection.configured_model if connection else None,
+        intent_model=resolve_role_model(settings.intent_model, connection),
+        vision_primary_model=settings.vision_primary_model,
+        vision_secondary_model=settings.vision_secondary_model,
+        credentials_available=connection is not None or settings.provider_mode == "mock",
+    )
+
+
+def _role_connections(settings: Settings):
+    roles = [
+        ("intent_primary", settings.intent_provider, settings.intent_model),
+        ("intent_fallback", settings.intent_fallback_provider, settings.intent_fallback_model),
+        ("vision_primary", settings.vision_primary_provider, settings.vision_primary_model),
+        ("vision_secondary", settings.vision_secondary_provider, settings.vision_secondary_model),
+        (
+            "vision_secondary_text_fallback",
+            settings.vision_secondary_provider,
+            settings.vision_secondary_text_fallback_model,
+        ),
+    ]
+    for role, reference, model in roles:
+        connection = resolve_named_connection(reference)
+        yield RoleProviderInfo(
+            role=role,
+            reference=reference,
+            source=connection.source,
+            base_url=connection.redacted_base_url,
+            wire_api=connection.wire_api,
+            model=model,
+            model_declared=(not connection.available_models or model in connection.available_models),
+            credentials_available=True,
+        )
+
+
+@app.get("/v1/system/roles", response_model=list[RoleProviderInfo])
+async def role_info(settings: Settings = Depends(get_settings)) -> list[RoleProviderInfo]:
+    if settings.provider_mode == "mock":
+        return []
+    try:
+        return list(_role_connections(settings))
+    except ProviderConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/v1/system/roles/{role}/probe", response_model=RoleProbeResult)
+async def role_probe(
+    role: str,
+    settings: Settings = Depends(get_settings),
+) -> RoleProbeResult:
+    if settings.provider_mode == "mock":
+        return RoleProbeResult(
+            role=role,
+            source="mock",
+            model="mock",
+            wire_api="mock",
+            ok=True,
+            response_excerpt="ok",
+        )
+    role_map = {item.role: item for item in _role_connections(settings)}
+    if role not in role_map:
+        raise HTTPException(status_code=404, detail=f"Unknown role: {role}")
+    info = role_map[role]
+    connection = resolve_named_connection(info.reference)
+    provider = OpenAICompatibleProvider(
+        settings, connection, default_model=info.model, max_output_tokens=256
+    )
+    try:
+        response = await provider.probe(info.model)
+        return RoleProbeResult(
+            role=role,
+            source=info.source,
+            model=info.model,
+            wire_api=info.wire_api,
+            ok=response.lower() == "ok",
+            response_excerpt=response[:80],
+        )
+    except ModelProviderError as exc:
+        return RoleProbeResult(
+            role=role,
+            source=info.source,
+            model=info.model,
+            wire_api=info.wire_api,
+            ok=False,
+            error=str(exc),
+        )
+
+
+@app.post("/v1/system/provider/probe", response_model=ProviderProbeResult)
+async def provider_probe(
+    model: str | None = Query(default=None, min_length=1, max_length=120),
+    settings: Settings = Depends(get_settings),
+    provider: IntentProvider = Depends(get_provider),
+) -> ProviderProbeResult:
+    connection = get_connection()
+    wire_api = connection.wire_api if connection else "mock"
+    selected_model = model or resolve_role_model(settings.intent_model, connection)
+    try:
+        response = await provider.probe(selected_model)
+        return ProviderProbeResult(
+            ok=response.lower() == "ok",
+            model=selected_model,
+            wire_api=wire_api,
+            response_excerpt=response[:80],
+        )
+    except ModelProviderError as exc:
+        return ProviderProbeResult(
+            ok=False,
+            model=selected_model,
+            wire_api=wire_api,
+            error=str(exc),
+        )
+
+
+@app.post("/v1/projects/draft", response_model=DraftResponse)
+async def draft_project(
+    request: DraftRequest,
+    settings: Settings = Depends(get_settings),
+    provider: IntentProvider = Depends(get_provider),
+) -> DraftResponse:
+    connection = get_connection()
+    provider_source, intent_model = _configured_intent_identity(settings, connection)
+    try:
+        return await create_draft(
+            request.text,
+            provider,
+            provider_source=provider_source,
+            model=intent_model,
+        )
+    except ModelProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/v1/projects", response_model=DraftResponse, status_code=201)
+async def create_project(
+    request: DraftRequest,
+    settings: Settings = Depends(get_settings),
+    provider: IntentProvider = Depends(get_provider),
+    store: SpecStore = Depends(get_store),
+) -> DraftResponse:
+    connection = get_connection()
+    provider_source, intent_model = _configured_intent_identity(settings, connection)
+    try:
+        response = await create_draft(
+            request.text,
+            provider,
+            provider_source=provider_source,
+            model=intent_model,
+        )
+        saved = store.save_initial(response)
+        store.add_message(ProjectMessage(
+            project_id=saved.spec.project_id,
+            sequence=1,
+            role=MessageRole.USER,
+            content=request.text,
+            spec_version=1,
+        ))
+        store.add_message(ProjectMessage(
+            project_id=saved.spec.project_id,
+            sequence=1,
+            role=MessageRole.ASSISTANT,
+            content=_assistant_summary(saved),
+            spec_version=1,
+        ))
+        return saved
+    except ModelProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except StoreError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/v1/projects/validate", response_model=ValidationResult)
+async def validate_project(spec: ProjectSpec) -> ValidationResult:
+    return validate_spec(spec)
+
+
+@app.get("/v1/projects/{project_id}", response_model=DraftResponse)
+async def get_project(
+    project_id: str,
+    version: int | None = Query(default=None, ge=1),
+    store: SpecStore = Depends(get_store),
+) -> DraftResponse:
+    try:
+        response = store.get(project_id, version)
+        return response.model_copy(update={"validation": validate_spec(response.spec)})
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/v1/projects/{project_id}/messages", response_model=list[ProjectMessage])
+async def list_project_messages(project_id: str, store: SpecStore = Depends(get_store)) -> list[ProjectMessage]:
+    try:
+        return store.list_messages(project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/v1/projects/{project_id}/memory", response_model=list[ProjectMemory])
+async def list_project_memory(project_id: str, store: SpecStore = Depends(get_store)) -> list[ProjectMemory]:
+    try:
+        return store.list_memories(project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/v1/projects/{project_id}/preview", response_model=ProjectPreview)
+async def get_project_preview(project_id: str, store: SpecStore = Depends(get_store)) -> ProjectPreview:
+    try:
+        return _build_project_preview(store, store.get(project_id).spec)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/v1/projects/{project_id}/workflow", response_model=ProjectWorkflow)
+async def get_project_workflow(
+    project_id: str,
+    store: SpecStore = Depends(get_store),
+    settings: Settings = Depends(get_settings),
+) -> ProjectWorkflow:
+    try:
+        return _build_project_workflow(store, store.get(project_id).spec, settings)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/v1/projects/{project_id}/blender/render", response_model=BlenderRenderResult)
+async def render_project_blender(
+    project_id: str,
+    render_options: BlenderRenderRequest = BlenderRenderRequest(),
+    settings: Settings = Depends(get_settings),
+    store: SpecStore = Depends(get_store),
+) -> BlenderRenderResult:
+    try:
+        preview = _build_project_preview(store, store.get(project_id).spec)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    output_root = settings.database_path.resolve().parent / "blender"
+    result = await render_preview(preview, settings, output_root, render_options)
+    if not result.ok:
+        return result
+    images = [
+        image.model_copy(
+            update={
+                "download_url": (
+                    f"/v1/projects/{project_id}/blender/renders/"
+                    f"v{preview.spec_version}/{Path(image.path).name}"
+                )
+            }
+        )
+        for image in result.images
+    ]
+    return result.model_copy(update={"images": images})
+
+
+@app.get("/v1/projects/{project_id}/blender/renders")
+async def list_project_blender_renders(
+    project_id: str,
+    store: SpecStore = Depends(get_store),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, object]:
+    try:
+        current = store.get(project_id)
+        version = current.spec.spec_version
+        preview = _build_project_preview(store, current.spec)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    root = settings.database_path.resolve().parent / "blender" / project_id / f"v{version}"
+    images: list[dict[str, str]] = []
+    seen: set[Path] = set()
+    if root.is_dir():
+        for index, view in enumerate(preview.render.camera_views):
+            path = root / ("render.png" if index == 0 else f"render-{view.id}.png")
+            if not path.is_file():
+                continue
+            seen.add(path)
+            images.append(
+                {
+                    "id": view.id,
+                    "label": view.label,
+                    "download_url": f"/v1/projects/{project_id}/blender/renders/v{version}/{path.name}",
+                }
+            )
+        for path in sorted(root.glob("render*.png")):
+            if not path.is_file() or path in seen:
+                continue
+            profile = path.stem.removeprefix("render-")
+            view = preview.render.camera_views[0] if preview.render.camera_views else None
+            for candidate in sorted(preview.render.camera_views, key=lambda item: len(item.id), reverse=True):
+                suffix = f"-{candidate.id}"
+                if profile.endswith(suffix):
+                    profile = profile[: -len(suffix)]
+                    view = candidate
+                    break
+            view_id = f"{profile}:{view.id if view else 'camera'}"
+            images.append(
+                {
+                    "id": view_id,
+                    "label": f"{_render_profile_label(profile)} · {view.label if view else '效果图'}",
+                    "download_url": f"/v1/projects/{project_id}/blender/renders/v{version}/{path.name}",
+                }
+            )
+    return {"project_id": project_id, "spec_version": version, "images": images}
+
+
+def _render_profile_label(profile: str) -> str:
+    parts = profile.split("-")
+    if len(parts) != 5:
+        return profile
+    weather, quality, walls, slab, lights = parts
+    light_labels = [
+        label
+        for flag, label in zip(lights, ("自然光", "基础照明", "重点照明"))
+        if flag != "0"
+    ]
+    return " · ".join(
+        (
+            {"sunny": "晴天", "cloudy": "阴天", "rainy": "雨天", "night": "夜间"}.get(weather, weather),
+            {"standard": "标准", "final": "最终"}.get(quality, quality),
+            "墙体透视" if walls == "xray" else "墙体不透视",
+            "完整楼板" if slab == "slab" else "移走楼板",
+            "/".join(light_labels) or "灯光全关",
+        )
+    )
+
+
+@app.get("/v1/projects/{project_id}/blender/renders/v{spec_version}/{filename}")
+async def download_project_blender_render(
+    project_id: str,
+    spec_version: int,
+    filename: str,
+    store: SpecStore = Depends(get_store),
+    settings: Settings = Depends(get_settings),
+):
+    try:
+        store.get(project_id, spec_version)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if Path(filename).name != filename or not filename.casefold().endswith(".png"):
+        raise HTTPException(status_code=400, detail="Invalid render filename")
+    root = (settings.database_path.resolve().parent / "blender" / project_id / f"v{spec_version}").resolve()
+    path = (root / filename).resolve()
+    if path.parent != root or not path.is_file():
+        raise HTTPException(status_code=404, detail="Render image not found")
+    return FileResponse(path, media_type="image/png", filename=filename)
+
+
+@app.post("/v1/projects/{project_id}/blender/mcp/render", response_model=BlenderRenderResult)
+async def render_project_blender_mcp(
+    project_id: str,
+    settings: Settings = Depends(get_settings),
+    store: SpecStore = Depends(get_store),
+) -> BlenderRenderResult:
+    try:
+        preview = _build_project_preview(store, store.get(project_id).spec)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    # Keep MCP subprocess paths ASCII-safe on Windows; the regular native
+    # worker still uses the project runtime directory.
+    output_root = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "ResidentialDesign" / "blender-mcp"
+    try:
+        executable = find_blender_executable(settings)
+        return await asyncio.to_thread(render_via_mcp, preview, output_root, executable)
+    except Exception as exc:
+        return BlenderRenderResult(
+            ok=False, project_id=preview.project_id, spec_version=preview.spec_version,
+            error=f"Blend-MCP call failed: {exc}",
+        )
+
+
+@app.post("/v1/projects/{project_id}/autocad/export", response_model=CadExportResult)
+async def export_project_autocad(
+    project_id: str,
+    open_document: bool = Query(default=False),
+    settings: Settings = Depends(get_settings),
+    store: SpecStore = Depends(get_store),
+) -> CadExportResult:
+    try:
+        preview = _build_project_preview(store, store.get(project_id).spec)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    path = await export_dxf(preview, settings.database_path.resolve().parent / "autocad")
+    opened = False
+    autocad_path = None
+    if open_document:
+        opened_result = await open_in_autocad(path)
+        opened = bool(opened_result.get("ok"))
+        autocad_path = opened_result.get("executable")
+        if not opened:
+            return CadExportResult(project_id=project_id, spec_version=preview.spec_version, ok=False, dxf_path=str(path), error=str(opened_result.get("error")))
+    return CadExportResult(project_id=project_id, spec_version=preview.spec_version, ok=True, dxf_path=str(path), autocad_executable=autocad_path, opened=opened)
+
+
+@app.post(
+    "/v1/projects/{project_id}/files",
+    response_model=ProjectDrawingFile,
+    status_code=201,
+)
+async def upload_project_drawing_file(
+    project_id: str,
+    file: Annotated[UploadFile, File(...)],
+    discipline: Annotated[
+        Literal["floor_plan", "construction_plan"], Form(...)
+    ],
+    settings: Settings = Depends(get_settings),
+    store: SpecStore = Depends(get_store),
+) -> ProjectDrawingFile:
+    try:
+        store.get(project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    original_name = Path(file.filename or "").name.strip()
+    if not original_name or original_name in {".", ".."}:
+        raise HTTPException(status_code=422, detail="文件名无效。")
+    payload = await file.read(52_428_801)
+    await file.close()
+    if not payload:
+        raise HTTPException(status_code=422, detail="不能上传空文件。")
+    if len(payload) > 52_428_800:
+        raise HTTPException(status_code=413, detail="单个图纸文件不能超过 50 MB。")
+    try:
+        kind, media_type, extension = _classify_drawing_upload(original_name, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    digest = hashlib.sha256(payload).hexdigest()
+    record = ProjectDrawingFile(
+        project_id=project_id,
+        original_name=original_name,
+        kind=kind,
+        discipline=discipline,
+        media_type=media_type,
+        size_bytes=len(payload),
+        sha256=digest,
+        download_url=f"/v1/projects/{project_id}/files/pending/download",
+    )
+    record = record.model_copy(
+        update={
+            "download_url": f"/v1/projects/{project_id}/files/{record.id}/download"
+        }
+    )
+    storage_path = _asset_root(settings) / "uploads" / project_id / f"{record.id}{extension}"
+    storage_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = storage_path.with_suffix(storage_path.suffix + ".part")
+    temporary_path.write_bytes(payload)
+    temporary_path.replace(storage_path)
+    try:
+        return store.add_drawing_file(record, storage_path)
+    except StoreError as exc:
+        storage_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get(
+    "/v1/projects/{project_id}/files",
+    response_model=list[ProjectDrawingFile],
+)
+async def list_project_drawing_files(
+    project_id: str,
+    store: SpecStore = Depends(get_store),
+) -> list[ProjectDrawingFile]:
+    try:
+        return store.list_drawing_files(project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/v1/projects/{project_id}/files/{file_id}/download")
+async def download_project_drawing_file(
+    project_id: str,
+    file_id: str,
+    store: SpecStore = Depends(get_store),
+):
+    try:
+        record, storage_path = store.get_drawing_file(project_id, file_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not storage_path.is_file():
+        raise HTTPException(status_code=410, detail="图纸文件已不在存储位置。")
+    return FileResponse(
+        storage_path,
+        media_type=record.media_type,
+        filename=record.original_name,
+    )
+
+
+@app.get(
+    "/v1/projects/{project_id}/cad-ingestions",
+    response_model=list[CadIngestion],
+)
+async def list_project_cad_ingestions(
+    project_id: str,
+    store: SpecStore = Depends(get_store),
+) -> list[CadIngestion]:
+    try:
+        return store.list_cad_ingestions(project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post(
+    "/v1/projects/{project_id}/files/{file_id}/cad-ingestions",
+    response_model=CadIngestion,
+    status_code=201,
+)
+async def create_project_cad_ingestion(
+    project_id: str,
+    file_id: str,
+    settings: Settings = Depends(get_settings),
+    provider: IntentProvider = Depends(get_provider),
+    store: SpecStore = Depends(get_store),
+) -> CadIngestion:
+    try:
+        record, source_path = store.get_drawing_file(project_id, file_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if record.kind != "dwg":
+        raise HTTPException(status_code=422, detail="当前解析链仅接受 DWG 图纸。")
+    previous = store.get_cad_ingestion_for_file(project_id, file_id)
+    if previous is not None and previous[0].status == "confirmed":
+        raise HTTPException(status_code=409, detail="该 DWG 已确认采用，不能覆盖其解析记录。")
+    ingestion_id = f"cad_{uuid4().hex}"
+    output_dir = (
+        _asset_root(settings)
+        / "cad-ingestions"
+        / project_id
+        / file_id
+        / ingestion_id
+    )
+    try:
+        parsed = await asyncio.to_thread(
+            parse_dwg,
+            record,
+            source_path,
+            output_dir,
+            ingestion_id=ingestion_id,
+        )
+        semantic = await provider.analyze_cad(
+            parsed.semantic_manifest, candidate_image_data_urls(parsed)
+        )
+        actual_source = getattr(provider, "last_source", None)
+        actual_model = getattr(provider, "last_model", None)
+        if settings.provider_mode == "mock":
+            actual_source, actual_model = "mock", "mock-cad-semantic-v1"
+        scene_ir = apply_semantic_result(parsed.scene_ir, semantic)
+        ir_path = await asyncio.to_thread(
+            write_scene_ir, scene_ir, output_dir / "scene-ir.json"
+        )
+        ingestion = parsed.ingestion.model_copy(
+            update={
+                "status": "ready",
+                "semantic": semantic,
+                "provider_source": actual_source or "configured-provider",
+                "model": actual_model or settings.intent_model,
+                "updated_at": datetime.now(timezone.utc),
+            }
+        )
+        return store.upsert_cad_ingestion(
+            ingestion, parsed.dxf_path, ir_path
+        )
+    except ModelProviderError as exc:
+        raise HTTPException(status_code=502, detail=f"CAD 语义模型解析失败：{exc}") from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get(
+    "/v1/projects/{project_id}/cad-ingestions/{ingestion_id}/candidates/{candidate_id}/preview"
+)
+async def get_cad_candidate_preview(
+    project_id: str,
+    ingestion_id: str,
+    candidate_id: str,
+    store: SpecStore = Depends(get_store),
+):
+    try:
+        ingestion, _dxf_path, ir_path = store.get_cad_ingestion(
+            project_id, ingestion_id
+        )
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if candidate_id not in {candidate.id for candidate in ingestion.candidates}:
+        raise HTTPException(status_code=404, detail="CAD candidate not found")
+    preview_path = ir_path.parent / f"{candidate_id}.png"
+    if not preview_path.is_file():
+        raise HTTPException(status_code=410, detail="候选预览文件已不存在。")
+    return FileResponse(preview_path, media_type="image/png")
+
+
+@app.post(
+    "/v1/projects/{project_id}/cad-ingestions/{ingestion_id}/confirm",
+    response_model=DraftResponse,
+)
+async def confirm_project_cad_ingestion(
+    project_id: str,
+    ingestion_id: str,
+    request: CadIngestionConfirmRequest,
+    store: SpecStore = Depends(get_store),
+) -> DraftResponse:
+    try:
+        current = store.get(project_id)
+        if current.spec.spec_version != request.base_spec_version:
+            raise VersionConflictError(
+                expected=request.base_spec_version,
+                actual=current.spec.spec_version,
+            )
+        ingestion, _dxf_path, ir_path = store.get_cad_ingestion(
+            project_id, ingestion_id
+        )
+        if ingestion.status not in {"ready", "confirmed"}:
+            raise StoreError("CAD ingestion is not ready for confirmation")
+        scene_ir = read_scene_ir(ir_path)
+        scene_candidate(scene_ir, request.candidate_id)
+        binding = CadImportBinding(
+            ingestion_id=ingestion.id,
+            file_id=ingestion.file_id,
+            source_sha256=ingestion.source_sha256,
+            candidate_id=request.candidate_id,
+            semantic_model=ingestion.model or "unknown",
+        )
+        imports = [
+            item for item in current.spec.cad_imports if item.file_id != ingestion.file_id
+        ]
+        imports.append(binding)
+        spec = current.spec.model_copy(
+            update={
+                "spec_version": current.spec.spec_version + 1,
+                "parent_version": current.spec.spec_version,
+                "change_reason": f"confirm_cad_import:{ingestion.id}:{request.candidate_id}",
+                "cad_imports": imports,
+                "created_at": datetime.now(timezone.utc),
+            }
+        )
+        validation = validate_spec(spec)
+        response = DraftResponse(
+            spec=spec,
+            questions=select_questions(spec),
+            validation=validation,
+            provider_source=ingestion.provider_source or "cad-import",
+            model=ingestion.model or "cad-semantic",
+        )
+        confirmed = ingestion.model_copy(
+            update={
+                "status": "confirmed",
+                "confirmed_candidate_id": request.candidate_id,
+                "updated_at": datetime.now(timezone.utc),
+            }
+        )
+        store.update_cad_ingestion(confirmed)
+        return store.append(response, expected_latest_version=request.base_spec_version)
+    except KeyError as exc:
+        raise HTTPException(status_code=422, detail="候选视口不存在。") from exc
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except VersionConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "SPEC_VERSION_CONFLICT",
+                "expected": exc.expected,
+                "actual": exc.actual,
+            },
+        ) from exc
+    except StoreError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post(
+    "/v1/projects/{project_id}/exports",
+    response_model=DrawingExportArtifact,
+    status_code=201,
+)
+async def create_project_drawing_export(
+    project_id: str,
+    request: DrawingExportRequest,
+    settings: Settings = Depends(get_settings),
+    store: SpecStore = Depends(get_store),
+) -> DrawingExportArtifact:
+    try:
+        response = store.get(project_id)
+        summary = next(
+            project for project in store.list_projects() if project.project_id == project_id
+        )
+    except (ProjectNotFoundError, StopIteration) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    drawing_files = store.list_drawing_files(project_id)
+    if any(item.kind == "dwg" for item in drawing_files) and not response.spec.cad_imports:
+        raise HTTPException(
+            status_code=409,
+            detail="项目包含 DWG，但尚未确认 CAD 解析候选；为防止导出回退示例，正式导出已阻止。",
+        )
+    preview = _build_project_preview(store, response.spec)
+    artifact = DrawingExportArtifact(
+        project_id=project_id,
+        spec_version=preview.spec_version,
+        format=request.format,
+        filename=f"{summary.name}_v{preview.spec_version}_A3平面图.{request.format}",
+        size_bytes=1,
+        scale="pending",
+        download_url=f"/v1/projects/{project_id}/exports/pending/download",
+    )
+    artifact = artifact.model_copy(
+        update={
+            "download_url": f"/v1/projects/{project_id}/exports/{artifact.id}/download"
+        }
+    )
+    output_dir = (
+        _asset_root(settings)
+        / "exports"
+        / project_id
+        / f"v{preview.spec_version}"
+        / artifact.id
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        if request.format == "pdf":
+            output_path, scale = await asyncio.to_thread(
+                build_a3_pdf,
+                preview,
+                output_dir / "A3-floor-plan.pdf",
+                summary.name,
+            )
+        else:
+            dxf_path, scale = await asyncio.to_thread(
+                build_a3_dxf,
+                preview,
+                output_dir / "A3-floor-plan.dxf",
+                summary.name,
+            )
+            if request.format == "dwg":
+                output_path = await asyncio.to_thread(
+                    convert_dxf_to_dwg,
+                    dxf_path,
+                    output_dir / "A3-floor-plan.dwg",
+                )
+            else:
+                output_path = dxf_path
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    artifact = artifact.model_copy(
+        update={
+            "size_bytes": output_path.stat().st_size,
+            "scale": f"1:{scale}",
+        }
+    )
+    return store.add_drawing_export(artifact, output_path)
+
+
+@app.get(
+    "/v1/projects/{project_id}/exports",
+    response_model=list[DrawingExportArtifact],
+)
+async def list_project_drawing_exports(
+    project_id: str,
+    store: SpecStore = Depends(get_store),
+) -> list[DrawingExportArtifact]:
+    try:
+        return store.list_drawing_exports(project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/v1/projects/{project_id}/exports/{export_id}/download")
+async def download_project_drawing_export(
+    project_id: str,
+    export_id: str,
+    store: SpecStore = Depends(get_store),
+):
+    try:
+        artifact, storage_path = store.get_drawing_export(project_id, export_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not storage_path.is_file():
+        raise HTTPException(status_code=410, detail="导出文件已不在存储位置。")
+    media_type = {
+        "pdf": "application/pdf",
+        "dwg": "application/acad",
+        "dxf": "application/dxf",
+    }[artifact.format]
+    return FileResponse(
+        storage_path,
+        media_type=media_type,
+        filename=artifact.filename,
+    )
+
+
+@app.post("/v1/projects/{project_id}/messages", response_model=ProjectMessageResponse)
+async def post_project_message(
+    project_id: str,
+    request: ProjectMessageRequest,
+    settings: Settings = Depends(get_settings),
+    provider: IntentProvider = Depends(get_provider),
+    store: SpecStore = Depends(get_store),
+) -> ProjectMessageResponse:
+    try:
+        current = store.get(project_id)
+        if current.spec.spec_version != request.base_spec_version:
+            raise VersionConflictError(expected=request.base_spec_version, actual=current.spec.spec_version)
+        connection = get_connection()
+        provider_source, intent_model = _configured_intent_identity(settings, connection)
+        intent = await provider.extract(request.text)
+        updated = update_spec(
+            current,
+            request.text,
+            intent,
+            provider_source=getattr(provider, "last_source", provider_source),
+            model=getattr(provider, "last_model", intent_model),
+        )
+        saved = store.append(updated, expected_latest_version=request.base_spec_version)
+        user_message = store.add_message(ProjectMessage(project_id=project_id, sequence=1, role=MessageRole.USER, content=request.text, spec_version=saved.spec.spec_version))
+        scene_preview = _build_project_preview(store, saved.spec)
+        try:
+            assistant_text = await provider.compose_reply(
+                request.text,
+                _assistant_reply_context(saved, scene_preview, intent, request.text),
+            )
+        except ModelProviderError:
+            assistant_text = _assistant_summary(saved, scene_preview)
+        assistant_message = store.add_message(ProjectMessage(project_id=project_id, sequence=1, role=MessageRole.ASSISTANT, content=assistant_text, spec_version=saved.spec.spec_version))
+        return ProjectMessageResponse(project=saved, user_message=user_message, assistant_message=assistant_message)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except VersionConflictError as exc:
+        raise HTTPException(status_code=409, detail={"code": "SPEC_VERSION_CONFLICT", "expected": exc.expected, "actual": exc.actual}) from exc
+    except ModelProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+def _assistant_summary(
+    response: DraftResponse,
+    preview: ProjectPreview | None = None,
+) -> str:
+    object_changes = [item.category for item in response.spec.object_intents[-3:]]
+    change_text = "、".join(object_changes) if object_changes else "现有项目条件"
+    lines = [f"我已经把这轮关于{change_text}的要求合并到规格 v{response.spec.spec_version}。"]
+    if preview is not None:
+        eligible_openings = [
+            opening
+            for opening in preview.construction.openings
+            if opening.eligible_for_blender
+        ]
+        lines.append(
+            f"当前重新编译后有 {len(preview.mep.points)} 个水电点位、"
+            f"{len(preview.mep.routes)} 条分系统管线、{len(preview.render.assets)} 个素材占位件，"
+            f"并准备了 {len(preview.render.camera_views)} 个渲染机位；"
+            f"{len(eligible_openings)}/{len(preview.construction.openings)} 组源门窗通过几何校核并允许进入 Blender。"
+        )
+        if preview.construction.source == "cad_import" and any(
+            intent.category == "entry_door" for intent in response.spec.object_intents
+        ):
+            if not any(opening.is_entry for opening in preview.construction.openings):
+                lines.append(
+                    "入户门尺寸要求已记录，但尚未指定源图门编号、墙段或坐标，因此没有擅自新增门位。"
+                )
+    if response.questions:
+        lines.append(f"还有 {len(response.questions)} 项会影响设计的内容需要确认，我会按影响顺序继续问。")
+    else:
+        lines.append("没有新的阻塞项；规则建议仍会保留来源和复核状态。")
+    return "\n".join(lines)
+
+
+def _assistant_reply_context(
+    response: DraftResponse,
+    preview: ProjectPreview,
+    intent: IntentResult,
+    user_text: str,
+) -> dict[str, object]:
+    changes, _ = _intent_change_summary(intent)
+    knowledge = [
+        {
+            "id": entry["id"],
+            "title": entry["title"],
+            "kind": entry["kind"],
+            "verification_status": entry["verification_status"],
+            "guidance": entry["guidance"],
+        }
+        for entry in search_knowledge(user_text, limit=5)
+    ]
+    return {
+        "spec_version": response.spec.spec_version,
+        "changes": changes,
+        "validation": {
+            "outcome": response.validation.outcome.value,
+            "checked_rules": response.validation.checked_rule_count,
+            "findings": len(response.validation.findings),
+            "questions": len(response.questions),
+        },
+        "scene": {
+            "walls": len(preview.construction.walls),
+            "openings": len(preview.construction.openings),
+            "blender_eligible_openings": len(
+                [
+                    opening
+                    for opening in preview.construction.openings
+                    if opening.eligible_for_blender
+                ]
+            ),
+            "unresolved_openings": len(
+                [
+                    opening
+                    for opening in preview.construction.openings
+                    if not opening.eligible_for_blender
+                ]
+            ),
+            "assets": len(preview.render.assets),
+            "staircases": len(preview.render.staircases),
+            "camera_views": len(preview.render.camera_views),
+            "mep_points": len(preview.mep.points),
+            "mep_routes": len(preview.mep.routes),
+            "floor_slabs": len(preview.render.floor_slabs),
+            "entry_doors": len([opening for opening in preview.construction.openings if opening.is_entry]),
+            "movable_assets": [
+                {
+                    "id": asset.id,
+                    "label": asset.label,
+                    "room": asset.room_name,
+                    "x_mm": asset.position.x_mm,
+                    "y_mm": asset.position.y_mm,
+                    "rotation_deg": asset.rotation_deg,
+                }
+                for asset in preview.render.assets
+                if asset.movable
+            ],
+        },
+        "knowledge": knowledge,
+        "constraints": [
+            "LLM only explains and extracts intent",
+            "deterministic engine owns geometry and validation",
+            "catalog placeholders are not confirmed product selections",
+            "CAD door and window coordinates are immutable source facts",
+            "an unlocated door request must not create a synthetic Blender opening",
+        ],
+    }
+
+
+def _intent_change_summary(intent: IntentResult) -> tuple[str, dict[str, object]]:
+    context_labels = {
+        "area_min_m2": "最小面积",
+        "area_max_m2": "最大面积",
+        "floor_height_mm": "层高",
+        "structure_type": "结构形式",
+        "building_condition": "房屋状态",
+        "kitchen_type": "厨房形式",
+        "bathroom_count": "卫生间数量",
+        "bathroom_locations": "卫生间位置",
+    }
+    context = intent.project_context.model_dump()
+    fields = [
+        context_labels[key]
+        for key, value in context.items()
+        if value is not None and value != []
+    ]
+    objects = [item.category for item in intent.object_intents]
+    parts = []
+    if fields:
+        parts.append("参数：" + "、".join(fields))
+    if objects:
+        parts.append("物件：" + "、".join(objects))
+    if intent.explicit_preferences:
+        parts.append(f"偏好 {len(intent.explicit_preferences)} 项")
+    detail = "；".join(parts) if parts else "未提取到新的明确参数，将保留原规格并进入澄清检查。"
+    return detail, {
+        "context_fields": fields,
+        "object_categories": objects,
+        "preference_count": len(intent.explicit_preferences),
+        "schema_valid": True,
+    }
+
+
+def _start_process_event(
+    store: SpecStore,
+    task: MessageTask,
+    stage: ProcessStage,
+    title: str,
+    detail: str,
+    metadata: dict[str, object] | None = None,
+) -> ProcessEvent:
+    return store.add_process_event(
+        ProcessEvent(
+            project_id=task.project_id,
+            task_id=task.id,
+            stage=stage,
+            status="running",
+            title=title,
+            detail=detail,
+            metadata=metadata or {},
+        )
+    )
+
+
+async def _run_message_task(
+    task: MessageTask,
+    request: ProjectMessageRequest,
+    settings: Settings,
+    provider: IntentProvider,
+    store: SpecStore,
+) -> None:
+    active_event: ProcessEvent | None = None
+    try:
+        current = store.get(task.project_id)
+        if current.spec.spec_version != request.base_spec_version:
+            raise VersionConflictError(
+                expected=request.base_spec_version,
+                actual=current.spec.spec_version,
+            )
+
+        connection = get_connection()
+        configured_source, configured_model = _configured_intent_identity(
+            settings, connection
+        )
+        task = store.update_message_task(
+            task.model_copy(
+                update={
+                    "status": "running",
+                    "provider_source": configured_source,
+                    "model": configured_model,
+                }
+            )
+        )
+        connection_event = _start_process_event(
+            store,
+            task,
+            ProcessStage.CONNECTING_MODEL,
+            "连接意图模型",
+            f"正在连接 {configured_model}，发送结构化意图提取请求。",
+            {"model": configured_model, "provider_source": configured_source},
+        )
+        active_event = _start_process_event(
+            store,
+            task,
+            ProcessStage.EXTRACTING_INTENT,
+            "解析需求与参数",
+            f"{configured_model} 正在把自然语言转换为受 Schema 约束的意图与参数。",
+            {"model": configured_model, "schema": "IntentResult"},
+        )
+        intent = await provider.extract(request.text)
+        actual_model = getattr(provider, "last_model", configured_model)
+        actual_source = getattr(provider, "last_source", configured_source)
+        task = store.update_message_task(
+            task.model_copy(update={"model": actual_model, "provider_source": actual_source})
+        )
+        store.update_process_event(
+            connection_event,
+            status="complete",
+            detail=f"{actual_model} 已返回有效响应。",
+            metadata={"model": actual_model, "provider_source": actual_source},
+        )
+        change_detail, change_metadata = _intent_change_summary(intent)
+        store.update_process_event(
+            active_event,
+            status="complete",
+            detail=f"Schema 校验通过。{change_detail}",
+            metadata={"model": actual_model, **change_metadata},
+        )
+
+        active_event = _start_process_event(
+            store,
+            task,
+            ProcessStage.MERGING_SPEC,
+            "合并项目规格",
+            f"正在以 v{request.base_spec_version} 为基线合并显式参数、偏好与物件关联。",
+            {"base_spec_version": request.base_spec_version},
+        )
+        updated = update_spec(
+            current,
+            request.text,
+            intent,
+            provider_source=actual_source,
+            model=actual_model,
+        )
+        store.update_process_event(
+            active_event,
+            status="complete",
+            detail=f"规格合并完成，候选版本为 v{updated.spec.spec_version}。",
+            metadata={"spec_version": updated.spec.spec_version},
+        )
+
+        active_event = _start_process_event(
+            store,
+            task,
+            ProcessStage.VALIDATING_RULES,
+            "执行确定性规则校验",
+            "正在运行几何、必问输入与住宅候选规范规则。",
+        )
+        validation = validate_spec(updated.spec)
+        updated = updated.model_copy(update={"validation": validation})
+        saved = store.append(updated, expected_latest_version=request.base_spec_version)
+        finding_counts = {
+            outcome: sum(1 for finding in validation.findings if finding.outcome.value == outcome)
+            for outcome in ("pass", "ask", "fail")
+        }
+        store.update_process_event(
+            active_event,
+            status="complete",
+            detail=(
+                f"已检查 {validation.checked_rule_count} 条规则；结果 {validation.outcome.value}，"
+                f"待澄清 {len(saved.questions)} 项。"
+            ),
+            metadata={
+                "checked_rule_count": validation.checked_rule_count,
+                "outcome": validation.outcome.value,
+                "finding_counts": finding_counts,
+                "question_count": len(saved.questions),
+            },
+        )
+
+        active_event = _start_process_event(
+            store,
+            task,
+            ProcessStage.GENERATING_CAD,
+            "重编译 CAD 建筑图",
+            "正在从规格 JSON 构建墙体、房间与门窗施工图 Scene IR。",
+        )
+        cad_preview = _build_project_preview(store, saved.spec)
+        cad_counts = {
+            "rooms": len(cad_preview.construction.rooms),
+            "walls": len(cad_preview.construction.walls),
+            "openings": len(cad_preview.construction.openings),
+            "blender_eligible_openings": len(
+                [
+                    opening
+                    for opening in cad_preview.construction.openings
+                    if opening.eligible_for_blender
+                ]
+            ),
+            "blocked_openings": len(
+                [
+                    opening
+                    for opening in cad_preview.construction.openings
+                    if not opening.eligible_for_blender
+                ]
+            ),
+        }
+        store.update_process_event(
+            active_event,
+            status="complete",
+            detail=(
+                f"CAD Scene IR 完成：{cad_counts['rooms']} 个房间、"
+                f"{cad_counts['walls']} 段墙、{cad_counts['openings']} 组源门窗系统；"
+                f"几何与候选规范校核通过 {cad_counts['blender_eligible_openings']} 组，"
+                f"暂缓进入 Blender {cad_counts['blocked_openings']} 组。"
+            ),
+            metadata=cad_counts,
+        )
+
+        active_event = _start_process_event(
+            store,
+            task,
+            ProcessStage.GENERATING_MEP,
+            "重编译水电管网",
+            "正在生成给排水、强弱电与燃气点位及路由。",
+        )
+        mep_preview = _build_project_preview(store, saved.spec)
+        system_counts: dict[str, int] = {}
+        for point in mep_preview.mep.points:
+            system_counts[point.system] = system_counts.get(point.system, 0) + 1
+        mep_counts: dict[str, object] = {
+            "points": len(mep_preview.mep.points),
+            "routes": len(mep_preview.mep.routes),
+            "systems": system_counts,
+        }
+        store.update_process_event(
+            active_event,
+            status="complete",
+            detail=(
+                f"水电 Scene IR 完成：{mep_counts['points']} 个点位、"
+                f"{mep_counts['routes']} 条路由。"
+            ),
+            metadata=mep_counts,
+        )
+
+        active_event = _start_process_event(
+            store,
+            task,
+            ProcessStage.GENERATING_SCENE,
+            "重编译 Blender 场景",
+            "正在构建 Three.js/Blender 共用的确定性房间、墙体与管线场景数据。",
+        )
+        scene_preview = _build_project_preview(store, saved.spec)
+        scene_objects = (
+            len(scene_preview.render.rooms)
+            + len(scene_preview.construction.walls)
+            + len(scene_preview.mep.points)
+            + len(scene_preview.mep.routes)
+        )
+        store.update_process_event(
+            active_event,
+            status="complete",
+            detail=f"Blender 场景 IR 完成，共编译 {scene_objects} 个可视化实体。",
+            metadata={"scene_objects": scene_objects, "native_render_started": False},
+        )
+
+        user_message = store.add_message(
+            ProjectMessage(
+                project_id=task.project_id,
+                sequence=1,
+                role=MessageRole.USER,
+                content=request.text,
+                spec_version=saved.spec.spec_version,
+            )
+        )
+        try:
+            assistant_text = await provider.compose_reply(
+                request.text,
+                _assistant_reply_context(saved, scene_preview, intent, request.text),
+            )
+        except ModelProviderError:
+            assistant_text = _assistant_summary(saved, scene_preview)
+        assistant_message = store.add_message(
+            ProjectMessage(
+                project_id=task.project_id,
+                sequence=1,
+                role=MessageRole.ASSISTANT,
+                content=assistant_text,
+                spec_version=saved.spec.spec_version,
+            )
+        )
+        task = store.update_message_task(
+            task.model_copy(
+                update={"status": "complete", "result_spec_version": saved.spec.spec_version}
+            )
+        )
+        store.add_process_event(
+            ProcessEvent(
+                project_id=task.project_id,
+                task_id=task.id,
+                stage=ProcessStage.COMPLETE,
+                status="complete",
+                title="本轮设计更新完成",
+                detail=(
+                    f"规格 v{saved.spec.spec_version}、对话记录和三类预览已提交到项目空间。"
+                ),
+                metadata={
+                    "spec_version": saved.spec.spec_version,
+                    "model": actual_model,
+                    "provider_source": actual_source,
+                    "user_message_id": user_message.id,
+                    "assistant_message_id": assistant_message.id,
+                    "checked_rule_count": validation.checked_rule_count,
+                    "cad": cad_counts,
+                    "mep": mep_counts,
+                    "scene_objects": scene_objects,
+                },
+            )
+        )
+    except VersionConflictError as exc:
+        detail = f"规格版本冲突：任务基于 v{exc.expected}，项目当前已是 v{exc.actual}。"
+        if active_event is not None and active_event.status == "running":
+            store.update_process_event(active_event, status="failed", detail=detail)
+        task = store.update_message_task(
+            task.model_copy(update={"status": "failed", "error": detail})
+        )
+        store.add_process_event(
+            ProcessEvent(
+                project_id=task.project_id,
+                task_id=task.id,
+                stage=ProcessStage.FAILED,
+                status="failed",
+                title="本轮更新未提交",
+                detail=detail,
+                metadata={"expected": exc.expected, "actual": exc.actual},
+            )
+        )
+    except Exception as exc:
+        if isinstance(exc, ModelProviderError):
+            detail = "模型连接或结构化解析失败，请检查当前供应商连接。"
+            error_type = "model_provider_error"
+        else:
+            detail = "处理过程未完成，规格未被本轮任务覆盖。"
+            error_type = type(exc).__name__
+        if active_event is not None:
+            store.update_process_event(active_event, status="failed", detail=detail)
+        task = store.update_message_task(
+            task.model_copy(update={"status": "failed", "error": detail})
+        )
+        store.add_process_event(
+            ProcessEvent(
+                project_id=task.project_id,
+                task_id=task.id,
+                stage=ProcessStage.FAILED,
+                status="failed",
+                title="本轮处理失败",
+                detail=detail,
+                metadata={"error_type": error_type},
+            )
+        )
+
+
+@app.post(
+    "/v1/projects/{project_id}/message-tasks",
+    response_model=MessageTaskResponse,
+    status_code=202,
+)
+async def create_project_message_task(
+    project_id: str,
+    request: ProjectMessageRequest,
+    settings: Settings = Depends(get_settings),
+    provider: IntentProvider = Depends(get_provider),
+    store: SpecStore = Depends(get_store),
+) -> MessageTaskResponse:
+    try:
+        store.get(project_id)
+        task = store.create_message_task(
+            MessageTask(project_id=project_id, base_spec_version=request.base_spec_version)
+        )
+        queued = store.add_process_event(
+            ProcessEvent(
+                project_id=project_id,
+                task_id=task.id,
+                stage=ProcessStage.QUEUED,
+                status="complete",
+                title="已创建本轮设计任务",
+                detail=f"已锁定提交基线 v{request.base_spec_version}，等待处理。",
+                metadata={"base_spec_version": request.base_spec_version},
+            )
+        )
+        background = asyncio.create_task(
+            _run_message_task(task, request, settings, provider, store)
+        )
+        _background_tasks.add(background)
+        background.add_done_callback(_background_tasks.discard)
+        return MessageTaskResponse(task=task, events=[queued])
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get(
+    "/v1/projects/{project_id}/message-tasks/latest",
+    response_model=MessageTask | None,
+)
+async def get_latest_project_message_task(
+    project_id: str,
+    store: SpecStore = Depends(get_store),
+) -> MessageTask | None:
+    try:
+        return store.get_latest_message_task(project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get(
+    "/v1/projects/{project_id}/message-tasks/{task_id}",
+    response_model=MessageTask,
+)
+async def get_project_message_task(
+    project_id: str,
+    task_id: str,
+    store: SpecStore = Depends(get_store),
+) -> MessageTask:
+    try:
+        return store.get_message_task(project_id, task_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get(
+    "/v1/projects/{project_id}/message-tasks/{task_id}/events",
+    response_model=list[ProcessEvent],
+)
+async def list_project_process_events(
+    project_id: str,
+    task_id: str,
+    store: SpecStore = Depends(get_store),
+) -> list[ProcessEvent]:
+    try:
+        return store.list_process_events(project_id, task_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get(
+    "/v1/projects/{project_id}/versions",
+    response_model=list[ProjectVersionSummary],
+)
+async def list_project_versions(
+    project_id: str,
+    store: SpecStore = Depends(get_store),
+) -> list[ProjectVersionSummary]:
+    try:
+        return store.list_versions(project_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post(
+    "/v1/projects/{project_id}/clarifications",
+    response_model=DraftResponse,
+)
+async def answer_project_clarifications(
+    project_id: str,
+    request: ClarificationAnswerRequest,
+    store: SpecStore = Depends(get_store),
+) -> DraftResponse:
+    try:
+        current = store.get(project_id)
+        if current.spec.spec_version != request.base_spec_version:
+            raise VersionConflictError(
+                expected=request.base_spec_version,
+                actual=current.spec.spec_version,
+            )
+        updated = apply_clarification_answers(current, request.answers)
+        return store.append(
+            updated,
+            expected_latest_version=request.base_spec_version,
+        )
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except VersionConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "SPEC_VERSION_CONFLICT",
+                "expected": exc.expected,
+                "actual": exc.actual,
+            },
+        ) from exc
+    except ClarificationValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except StoreError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc

@@ -1,0 +1,778 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from enum import StrEnum
+from typing import Annotated, Any, Literal
+from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+Millimetres = Annotated[int, Field(ge=0, le=100_000)]
+ProviderModeLiteral = Literal["ccswitch", "environment", "mock"]
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Origin(StrEnum):
+    USER_EXPLICIT = "user_explicit"
+    USER_SELECTED = "user_selected"
+    SYSTEM_DEFAULT = "system_default"
+    RULE_DERIVED = "rule_derived"
+    SOURCE_DOCUMENT = "source_document"
+
+
+class Provenance(StrictModel):
+    field_path: str
+    origin: Origin
+    evidence: str | None = None
+    confidence: float = Field(default=1.0, ge=0, le=1)
+    locked: bool = False
+
+
+class Point2D(StrictModel):
+    x_mm: int
+    y_mm: int
+
+
+class Point3D(StrictModel):
+    x_mm: int
+    y_mm: int
+    z_mm: int
+
+
+class RoomDraft(StrictModel):
+    id: str = Field(default_factory=lambda: f"room_{uuid4().hex[:12]}")
+    name: str = Field(min_length=1, max_length=80)
+    type: Literal[
+        "living_room",
+        "bedroom",
+        "kitchen",
+        "bathroom",
+        "dining_room",
+        "balcony",
+        "corridor",
+        "other",
+    ] = "other"
+    boundary: list[Point2D] = Field(default_factory=list)
+    ceiling_drop_mm: Millimetres = 0
+    floor_finish_mm: Millimetres = 0
+
+
+class DoorDraft(StrictModel):
+    id: str = Field(default_factory=lambda: f"door_{uuid4().hex[:12]}")
+    host_wall_length_mm: Millimetres
+    width_mm: Millimetres
+    height_mm: Millimetres = 2100
+    swing_clearance_mm: Millimetres = 0
+
+
+class ProjectContext(StrictModel):
+    area_min_m2: float | None = Field(default=None, gt=0, le=10_000)
+    area_max_m2: float | None = Field(default=None, gt=0, le=10_000)
+    floor_height_mm: Millimetres | None = None
+    structure_type: Literal[
+        "frame", "shear_wall", "masonry", "mixed", "unknown"
+    ] | None = None
+    building_condition: Literal["new", "existing", "renovation"] | None = None
+    kitchen_type: Literal["open", "closed", "semi_open"] | None = None
+    bathroom_count: int | None = Field(default=None, ge=0, le=20)
+    bathroom_locations: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def area_order_is_valid(self) -> "ProjectContext":
+        if (
+            self.area_min_m2 is not None
+            and self.area_max_m2 is not None
+            and self.area_min_m2 > self.area_max_m2
+        ):
+            raise ValueError("area_min_m2 must be <= area_max_m2")
+        return self
+
+
+class DesignDefaults(StrictModel):
+    door_height_mm: Millimetres = 2100
+    window_sill_height_mm: Millimetres = 900
+    socket_height_mm: Millimetres = 300
+    switch_height_mm: Millimetres = 1350
+
+
+class ObjectIntent(StrictModel):
+    category: str = Field(min_length=1, max_length=80)
+    room_name: str | None = Field(default=None, max_length=80)
+    quantity: int = Field(default=1, ge=1, le=100)
+    parameters: dict[str, int | float | str | bool] = Field(default_factory=dict)
+    source_text: str | None = None
+
+
+class CadImportBinding(StrictModel):
+    ingestion_id: str
+    file_id: str
+    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    candidate_id: str
+    semantic_model: str
+    confirmed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class IntentResult(StrictModel):
+    project_context: ProjectContext = Field(default_factory=ProjectContext)
+    object_intents: list[ObjectIntent] = Field(default_factory=list)
+    explicit_preferences: list[str] = Field(default_factory=list)
+    unresolved_phrases: list[str] = Field(default_factory=list)
+    provenance: list[Provenance] = Field(default_factory=list)
+
+
+class Assumption(StrictModel):
+    id: str = Field(default_factory=lambda: f"asm_{uuid4().hex[:12]}")
+    field_path: str
+    value: Any
+    reason: str
+    status: Literal["active", "superseded"] = "active"
+
+
+class ClarificationOption(StrictModel):
+    id: str
+    label: str
+    value: Any
+
+
+class ClarificationQuestion(StrictModel):
+    id: str
+    field_path: str
+    category: Literal["required", "conflict_triggered", "recommended"]
+    prompt: str
+    why: str
+    blocking: bool
+    options: list[ClarificationOption] = Field(default_factory=list)
+
+
+class ProjectSpec(StrictModel):
+    schema_version: str = "1.0.0"
+    project_id: str = Field(default_factory=lambda: f"prj_{uuid4().hex}")
+    spec_version: int = Field(default=1, ge=1)
+    parent_version: int | None = Field(default=None, ge=1)
+    change_reason: str = "initial_draft"
+    source_text: str
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+    project_context: ProjectContext
+    defaults: DesignDefaults = Field(default_factory=DesignDefaults)
+    rooms: list[RoomDraft] = Field(default_factory=list)
+    doors: list[DoorDraft] = Field(default_factory=list)
+    object_intents: list[ObjectIntent] = Field(default_factory=list)
+    explicit_preferences: list[str] = Field(default_factory=list)
+    provenance: list[Provenance] = Field(default_factory=list)
+    assumptions: list[Assumption] = Field(default_factory=list)
+    cad_imports: list[CadImportBinding] = Field(default_factory=list)
+
+
+class Severity(StrEnum):
+    MUST = "must"
+    WARNING = "warning"
+    SUGGESTION = "suggestion"
+
+
+class Outcome(StrEnum):
+    PASS = "pass"
+    ASK = "ask"
+    FAIL = "fail"
+
+
+class Finding(StrictModel):
+    rule_id: str
+    outcome: Outcome
+    severity: Severity
+    message: str
+    object_ids: list[str] = Field(default_factory=list)
+    actual: dict[str, Any] | None = None
+    expected: dict[str, Any] | None = None
+
+
+class ValidationResult(StrictModel):
+    outcome: Outcome
+    findings: list[Finding]
+    checked_rule_count: int
+
+
+class DraftRequest(StrictModel):
+    text: str = Field(min_length=1, max_length=20_000)
+
+
+class DraftResponse(StrictModel):
+    spec: ProjectSpec
+    questions: list[ClarificationQuestion]
+    validation: ValidationResult
+    provider_source: str
+    model: str
+
+
+class ClarificationAnswer(StrictModel):
+    question_id: str = Field(min_length=1, max_length=120)
+    value: Any
+
+
+class ClarificationAnswerRequest(StrictModel):
+    base_spec_version: int = Field(ge=1)
+    answers: list[ClarificationAnswer] = Field(min_length=1, max_length=3)
+
+    @model_validator(mode="after")
+    def question_ids_are_unique(self) -> "ClarificationAnswerRequest":
+        ids = [answer.question_id for answer in self.answers]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Each question_id may be answered only once per request")
+        return self
+
+
+class ProjectVersionSummary(StrictModel):
+    project_id: str
+    spec_version: int
+    parent_version: int | None
+    created_at: datetime
+    change_reason: str
+    outcome: Outcome
+    open_question_count: int
+
+
+class ProjectSummary(StrictModel):
+    project_id: str
+    name: str
+    created_at: datetime
+    updated_at: datetime
+    latest_spec_version: int = Field(ge=1)
+    outcome: Outcome
+    open_question_count: int = Field(ge=0)
+    status: Literal["clarifying", "ready", "attention"]
+
+
+class MessageRole(StrEnum):
+    USER = "user"
+    ASSISTANT = "assistant"
+    SYSTEM = "system"
+
+
+class ProjectMessage(StrictModel):
+    id: str = Field(default_factory=lambda: f"msg_{uuid4().hex}")
+    project_id: str
+    sequence: int = Field(ge=1)
+    role: MessageRole
+    content: str = Field(min_length=1, max_length=20_000)
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+    spec_version: int | None = Field(default=None, ge=1)
+
+
+class ProjectMessageRequest(StrictModel):
+    text: str = Field(min_length=1, max_length=20_000)
+    base_spec_version: int = Field(ge=1)
+
+
+class ProjectMessageResponse(StrictModel):
+    project: DraftResponse
+    user_message: ProjectMessage
+    assistant_message: ProjectMessage
+
+
+class ProcessStage(StrEnum):
+    QUEUED = "queued"
+    CONNECTING_MODEL = "connecting_model"
+    EXTRACTING_INTENT = "extracting_intent"
+    MERGING_SPEC = "merging_spec"
+    VALIDATING_RULES = "validating_rules"
+    GENERATING_CAD = "generating_cad"
+    GENERATING_MEP = "generating_mep"
+    GENERATING_SCENE = "generating_scene"
+    COMPLETE = "complete"
+    FAILED = "failed"
+
+
+class MessageTask(StrictModel):
+    id: str = Field(default_factory=lambda: f"task_{uuid4().hex}")
+    project_id: str
+    base_spec_version: int = Field(ge=1)
+    status: Literal["queued", "running", "complete", "failed"] = "queued"
+    provider_source: str | None = None
+    model: str | None = None
+    result_spec_version: int | None = Field(default=None, ge=1)
+    error: str | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class ProcessEvent(StrictModel):
+    id: str = Field(default_factory=lambda: f"evt_{uuid4().hex}")
+    project_id: str
+    task_id: str
+    sequence: int = Field(default=1, ge=1)
+    stage: ProcessStage
+    status: Literal["pending", "running", "complete", "failed"]
+    title: str = Field(min_length=1, max_length=120)
+    detail: str = Field(min_length=1, max_length=2_000)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class MessageTaskResponse(StrictModel):
+    task: MessageTask
+    events: list[ProcessEvent]
+
+
+class MemoryCategory(StrEnum):
+    FACT = "fact"
+    ASSUMPTION = "assumption"
+    DECISION = "decision"
+    PENDING = "pending"
+
+
+class ProjectMemory(StrictModel):
+    id: str
+    project_id: str
+    category: MemoryCategory
+    semantic_key: str
+    label: str
+    value: Any
+    status: Literal["active", "superseded"]
+    source_spec_version: int = Field(ge=1)
+    created_at: datetime
+    updated_at: datetime
+
+
+class PreviewLine(StrictModel):
+    id: str
+    start: Point2D
+    end: Point2D
+    kind: str
+    width_mm: int = Field(default=120, ge=1)
+    renderable: bool = True
+
+
+class PreviewRoom(StrictModel):
+    id: str
+    name: str
+    type: str
+    boundary: list[Point2D] = Field(min_length=4)
+
+
+class PreviewOpening(StrictModel):
+    id: str
+    kind: Literal["door", "window"]
+    position: Point2D
+    source_position: Point2D | None = None
+    width_mm: int = Field(ge=1)
+    height_mm: int = Field(default=2100, ge=300)
+    rotation_deg: int = 0
+    source_rotation_deg: int | None = None
+    host_wall_id: str | None = None
+    is_entry: bool = False
+    sill_height_mm: int | None = Field(default=None, ge=0)
+    eligible_for_blender: bool = True
+    validation_status: Literal["pass", "warning", "fail", "unresolved"] = "pass"
+    validation_issues: list[str] = Field(default_factory=list)
+    knowledge_refs: list[str] = Field(default_factory=list)
+    source_entity_ids: list[str] = Field(default_factory=list)
+
+
+CadEntityCategory = Literal[
+    "wall",
+    "door",
+    "window",
+    "room_label",
+    "dimension",
+    "furniture",
+    "fixture",
+    "structure",
+    "annotation",
+    "other",
+    "ignore",
+]
+
+
+class CadPreviewEntity(StrictModel):
+    id: str
+    source_layer: str
+    source_block: str | None = None
+    category: CadEntityCategory
+    points: list[Point2D] = Field(min_length=2)
+    closed: bool = False
+
+
+class ConstructionPreview(StrictModel):
+    rooms: list[PreviewRoom]
+    walls: list[PreviewLine]
+    openings: list[PreviewOpening]
+    source: Literal["generated", "cad_import"] = "generated"
+    source_file_id: str | None = None
+    cad_entities: list[CadPreviewEntity] = Field(default_factory=list)
+
+
+class MepPoint(StrictModel):
+    id: str
+    system: Literal["cold_water", "hot_water", "drainage", "power", "weak_current", "gas"]
+    label: str
+    position: Point2D
+    elevation_mm: int = Field(ge=0)
+    provenance: Literal["source_drawing", "rule_generated"] = "rule_generated"
+    confidence: float = Field(default=0.6, ge=0, le=1)
+    point_kind: str = "terminal"
+    circuit_id: str | None = None
+    knowledge_refs: list[str] = Field(default_factory=list)
+
+
+class MepRoute(StrictModel):
+    id: str
+    system: Literal["cold_water", "hot_water", "drainage", "power", "weak_current", "gas"]
+    label: str
+    points: list[Point2D] = Field(min_length=2)
+    diameter_mm: int | None = Field(default=None, ge=1)
+    slope: float | None = Field(default=None, ge=0)
+    provenance: Literal["source_drawing", "rule_generated"] = "rule_generated"
+    confidence: float = Field(default=0.6, ge=0, le=1)
+    route_kind: Literal["trunk", "branch", "circuit", "connection"] = "branch"
+    circuit_id: str | None = None
+    knowledge_refs: list[str] = Field(default_factory=list)
+
+
+class MepPreview(StrictModel):
+    points: list[MepPoint]
+    routes: list[MepRoute]
+
+
+class RenderAsset(StrictModel):
+    id: str
+    catalog_id: str
+    label: str
+    category: str
+    position: Point2D
+    width_mm: int = Field(ge=100)
+    depth_mm: int = Field(ge=100)
+    height_mm: int = Field(ge=100)
+    rotation_deg: int = 0
+    material_id: str
+    room_name: str | None = None
+    movable: bool = True
+    provenance: Literal["catalog_placeholder", "user_selected", "source_drawing"] = (
+        "catalog_placeholder"
+    )
+    confidence: float = Field(default=0.5, ge=0, le=1)
+
+
+class RenderFloorSlab(StrictModel):
+    id: str = "floor_slab_main"
+    label: str = "结构楼板"
+    elevation_mm: int = 0
+    thickness_mm: int = Field(default=140, ge=80, le=500)
+    width_mm: int = Field(ge=1000)
+    depth_mm: int = Field(ge=1000)
+    finish_thickness_mm: int = Field(default=18, ge=3, le=150)
+    finish_material_id: str = "mat_oak"
+
+
+class RenderFloorZone(StrictModel):
+    id: str
+    label: str
+    center: Point2D
+    width_mm: int = Field(ge=600)
+    depth_mm: int = Field(ge=600)
+    material_id: str
+    rotation_deg: int = 0
+    elevation_mm: int = Field(default=22, ge=0, le=150)
+    provenance: Literal["case_reference", "user_selected", "rule_generated"] = "case_reference"
+    confidence: float = Field(default=0.65, ge=0, le=1)
+
+
+class RenderStaircase(StrictModel):
+    id: str
+    center: Point2D
+    width_mm: int = Field(ge=800)
+    length_mm: int = Field(ge=1600)
+    floor_height_mm: int = Field(ge=2100)
+    flights: Literal[1, 2] = 2
+    steps_per_flight: int = Field(default=9, ge=3, le=30)
+    orientation_deg: int = 0
+    provenance: Literal["source_drawing", "rule_generated"] = "rule_generated"
+    confidence: float = Field(default=0.6, ge=0, le=1)
+
+
+class RenderCameraView(StrictModel):
+    id: str
+    label: str
+    position: Point3D
+    target: Point3D
+    lens_mm: int = Field(default=28, ge=16, le=85)
+
+
+class RenderCeilingZone(StrictModel):
+    id: str
+    label: str
+    center: Point2D
+    width_mm: int = Field(ge=600)
+    depth_mm: int = Field(ge=600)
+    elevation_mm: int = Field(ge=2100)
+    drop_mm: int = Field(default=120, ge=40, le=600)
+    rotation_deg: int = 0
+
+
+class RenderLightFixture(StrictModel):
+    id: str
+    label: str
+    position: Point2D
+    elevation_mm: int = Field(ge=1800)
+    kind: Literal["downlight", "pendant", "track"] = "downlight"
+    group: Literal["ceiling", "accent"] = "ceiling"
+    power_w: int = Field(default=9, ge=1, le=200)
+
+
+class RenderPreview(StrictModel):
+    wall_height_mm: int = Field(ge=2100)
+    rooms: list[PreviewRoom]
+    style: str = "warm_modern"
+    north_angle_deg: int = 0
+    assets: list[RenderAsset] = Field(default_factory=list)
+    staircases: list[RenderStaircase] = Field(default_factory=list)
+    camera_views: list[RenderCameraView] = Field(default_factory=list)
+    ceiling_zones: list[RenderCeilingZone] = Field(default_factory=list)
+    light_fixtures: list[RenderLightFixture] = Field(default_factory=list)
+    floor_slabs: list[RenderFloorSlab] = Field(default_factory=list)
+    floor_zones: list[RenderFloorZone] = Field(default_factory=list)
+    material_ids: list[str] = Field(default_factory=list)
+
+
+class ProjectPreview(StrictModel):
+    project_id: str
+    spec_version: int = Field(ge=1)
+    width_mm: int = Field(ge=1000)
+    height_mm: int = Field(ge=1000)
+    construction: ConstructionPreview
+    mep: MepPreview
+    render: RenderPreview
+
+
+class WorkflowStage(StrictModel):
+    id: Literal["brief", "source", "geometry", "mep", "scene", "render"]
+    label: str
+    status: Literal["complete", "in_progress", "blocked", "ready"]
+    summary: str
+    next_action: str
+    evidence_count: int = Field(default=0, ge=0)
+    blocking: bool = False
+
+
+class ProjectWorkflow(StrictModel):
+    project_id: str
+    spec_version: int = Field(ge=1)
+    overall_status: Literal["complete", "in_progress", "blocked"]
+    next_action: str
+    stages: list[WorkflowStage]
+
+
+class BlenderSystemInfo(StrictModel):
+    available: bool
+    executable: str | None = None
+    version: str | None = None
+    native_worker: str = "blender_background"
+
+
+class BlenderRenderRequest(StrictModel):
+    weather: Literal["sunny", "cloudy", "rainy", "night"] = "sunny"
+    daylight: bool = True
+    ceiling_lights: bool = True
+    accent_lights: bool = True
+    quality: Literal["standard", "final"] = "standard"
+    transparent_walls: bool = False
+    show_floor_slab: bool = True
+
+
+class BlenderRenderImage(StrictModel):
+    id: str
+    label: str
+    path: str
+    download_url: str | None = None
+
+
+class BlenderRenderResult(StrictModel):
+    ok: bool
+    project_id: str
+    spec_version: int
+    executable: str | None = None
+    blend_path: str | None = None
+    image_path: str | None = None
+    images: list[BlenderRenderImage] = Field(default_factory=list)
+    error: str | None = None
+
+
+class CadExportResult(StrictModel):
+    ok: bool
+    project_id: str
+    spec_version: int
+    dxf_path: str | None = None
+    autocad_executable: str | None = None
+    opened: bool = False
+    error: str | None = None
+
+
+class ProjectDrawingFile(StrictModel):
+    id: str = Field(default_factory=lambda: f"file_{uuid4().hex}")
+    project_id: str
+    original_name: str = Field(min_length=1, max_length=255)
+    kind: Literal["image", "dwg"]
+    discipline: Literal["floor_plan", "construction_plan"]
+    media_type: str
+    size_bytes: int = Field(ge=1, le=52_428_800)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    download_url: str
+
+
+class CadLayerSummary(StrictModel):
+    name: str
+    entity_count: int = Field(ge=0)
+    entity_types: dict[str, int] = Field(default_factory=dict)
+
+
+class CadBlockSummary(StrictModel):
+    name: str
+    insert_count: int = Field(ge=1)
+    definition_entity_count: int = Field(ge=0)
+    source_layers: list[str] = Field(default_factory=list)
+
+
+class CadLayerMapping(StrictModel):
+    layer_name: str
+    category: CadEntityCategory
+    confidence: float = Field(ge=0, le=1)
+    reason: str = Field(min_length=1, max_length=240)
+
+
+class CadViewportCandidate(StrictModel):
+    id: str
+    label: str
+    layout_name: str
+    min_x: float
+    min_y: float
+    max_x: float
+    max_y: float
+    width_mm: int = Field(ge=1)
+    height_mm: int = Field(ge=1)
+    entity_count: int = Field(ge=0)
+    geometry_truncated: bool = False
+    preview_url: str
+
+
+class CadSemanticResult(StrictModel):
+    recommended_candidate_id: str
+    confidence: float = Field(ge=0, le=1)
+    drawing_summary: str = Field(min_length=1, max_length=1_000)
+    layer_mappings: list[CadLayerMapping] = Field(default_factory=list)
+    detected_room_names: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class CadIngestion(StrictModel):
+    id: str = Field(default_factory=lambda: f"cad_{uuid4().hex}")
+    project_id: str
+    file_id: str
+    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    dxf_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    status: Literal["processing", "ready", "failed", "confirmed"]
+    dxf_version: str
+    audit_errors: int = Field(ge=0)
+    audit_fixes: int = Field(ge=0)
+    model_entity_count: int = Field(ge=0)
+    parsed_entity_count: int = Field(default=0, ge=0)
+    geometry_truncated: bool = False
+    insert_count: int = Field(default=0, ge=0)
+    layer_count: int = Field(ge=0)
+    layers: list[CadLayerSummary] = Field(default_factory=list)
+    blocks: list[CadBlockSummary] = Field(default_factory=list)
+    text_samples: list[str] = Field(default_factory=list)
+    candidates: list[CadViewportCandidate] = Field(default_factory=list)
+    semantic: CadSemanticResult | None = None
+    provider_source: str | None = None
+    model: str | None = None
+    confirmed_candidate_id: str | None = None
+    error: str | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class CadCandidateSceneIR(StrictModel):
+    candidate_id: str
+    entities: list[CadPreviewEntity]
+
+
+class CadSceneIR(StrictModel):
+    ingestion_id: str
+    candidates: list[CadCandidateSceneIR]
+
+
+class CadIngestionConfirmRequest(StrictModel):
+    candidate_id: str
+    base_spec_version: int = Field(ge=1)
+
+
+class DrawingExportRequest(StrictModel):
+    format: Literal["dwg", "pdf", "dxf"]
+
+
+class DrawingExportArtifact(StrictModel):
+    id: str = Field(default_factory=lambda: f"exp_{uuid4().hex}")
+    project_id: str
+    spec_version: int = Field(ge=1)
+    format: Literal["dwg", "pdf", "dxf"]
+    filename: str
+    size_bytes: int = Field(ge=1)
+    sheet: str = "A3 landscape"
+    scale: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    download_url: str
+
+
+class ProviderInfo(StrictModel):
+    mode: ProviderModeLiteral
+    source: str
+    base_url: str | None
+    wire_api: str | None
+    configured_model: str | None
+    intent_model: str
+    vision_primary_model: str
+    vision_secondary_model: str
+    credentials_available: bool
+
+
+class ProviderProbeResult(StrictModel):
+    ok: bool
+    model: str
+    wire_api: str
+    response_excerpt: str | None = None
+    error: str | None = None
+
+
+class RoleProviderInfo(StrictModel):
+    role: Literal[
+        "intent_primary",
+        "intent_fallback",
+        "vision_primary",
+        "vision_secondary",
+        "vision_secondary_text_fallback",
+    ]
+    reference: str
+    source: str
+    base_url: str
+    wire_api: str
+    model: str
+    model_declared: bool
+    credentials_available: bool
+
+
+class RoleProbeResult(StrictModel):
+    role: str
+    source: str
+    model: str
+    wire_api: str
+    ok: bool
+    response_excerpt: str | None = None
+    error: str | None = None

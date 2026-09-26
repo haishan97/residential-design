@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.env
+artifacts/
+data/runtime/
+
+.mimosa/
+.playwright-cli/
+.v2c/
+.video_agent/
+output/
+tmp/

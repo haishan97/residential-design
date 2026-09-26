@@ -1,0 +1,169 @@
+{
+  "entries": [
+    {
+      "id": "CN.RES.CLEAR_HEIGHT.LIVING",
+      "title": "卧室与起居室候选净高",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 50096-2011《住宅设计规范》5.5.2（候选条文，施工前核对现行版本及地方标准）",
+      "verification_status": "needs_official_verification",
+      "tags": ["净高", "卧室", "起居室"],
+      "values": {"minimum_mm": 2400, "local_minimum_mm": 2100},
+      "guidance": "施工图阶段按候选阈值检查，项目所在地更严规定优先。"
+    },
+    {
+      "id": "CN.RES.CLEAR_HEIGHT.WET",
+      "title": "厨房卫生间候选净高",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 50096-2011《住宅设计规范》5.5.4（候选条文，施工前核对现行版本及地方标准）",
+      "verification_status": "needs_official_verification",
+      "tags": ["净高", "厨房", "卫生间"],
+      "values": {"minimum_mm": 2200},
+      "guidance": "吊顶和地面完成面均应计入净高扣减。"
+    },
+    {
+      "id": "CN.WATER.DRAIN.DN50.SLOPE",
+      "title": "DN50排水横管候选坡度",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 50015-2019《建筑给水排水设计标准》（候选值，须结合管材、系统和地方标准复核）",
+      "verification_status": "needs_official_verification",
+      "tags": ["排水", "DN50", "坡度"],
+      "values": {"diameter_mm": 50, "minimum_slope": 0.035},
+      "guidance": "厨房废水和地漏支管优先采用短路径并校核标高。"
+    },
+    {
+      "id": "CN.WATER.DRAIN.DN110.SLOPE",
+      "title": "DN110排水横管候选坡度",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 50015-2019《建筑给水排水设计标准》（候选值，须结合管材、系统和地方标准复核）",
+      "verification_status": "needs_official_verification",
+      "tags": ["排水", "DN110", "坡度", "坐便器"],
+      "values": {"diameter_mm": 110, "minimum_slope": 0.02},
+      "guidance": "坐便器排水应尽量靠近立管并减少转弯。"
+    },
+    {
+      "id": "CN.WATER.TRAP.SEAL",
+      "title": "地漏与存水弯候选水封",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 50015-2019《建筑给水排水设计标准》（候选条文，施工前核对现行版本）",
+      "verification_status": "needs_official_verification",
+      "tags": ["地漏", "存水弯", "水封"],
+      "values": {"minimum_seal_mm": 50},
+      "guidance": "排水点位应在图纸属性中标记存水弯和水封要求。"
+    },
+    {
+      "id": "CN.ELECTRIC.CIRCUIT.KITCHEN",
+      "title": "厨房独立插座回路候选要求",
+      "kind": "candidate_standard",
+      "source_type": "industry_standard",
+      "source_ref": "JGJ 242-2011《住宅建筑电气设计规范》（候选要求，回路容量须按设备功率复核）",
+      "verification_status": "needs_official_verification",
+      "tags": ["强电", "厨房", "独立回路", "漏保"],
+      "values": {"breaker_ampere": 16, "rcd_required": true},
+      "guidance": "厨房插座单独成回路，设备功率确定后重新进行容量计算。"
+    },
+    {
+      "id": "PRACTICE.WATER.MANIFOLD",
+      "title": "分水器辐射供水",
+      "kind": "practice_advice",
+      "source_type": "industry_practice",
+      "source_ref": "给排水设计论坛与装修社区常见做法的内部汇总，尚未绑定可复核原帖",
+      "verification_status": "unverified_advisory",
+      "tags": ["给水", "分水器", "检修"],
+      "values": {},
+      "guidance": "分水器宜设在可检修位置，各湿区独立支管，减少暗接头。"
+    },
+    {
+      "id": "PRACTICE.MEP.ROUTE_COORDINATION",
+      "title": "水电综合路由协调",
+      "kind": "practice_advice",
+      "source_type": "industry_practice",
+      "source_ref": "机电设计论坛与装修社区常见做法的内部汇总，尚未绑定可复核原帖",
+      "verification_status": "unverified_advisory",
+      "tags": ["综合管线", "检修", "冲突"],
+      "values": {},
+      "guidance": "先确定立管、配电箱和设备点，再布置主干和支线；共线路段应保持系统偏移并保留检修路径。"
+    },
+    {
+      "id": "CN.RES.DOOR.OPENING.MIN",
+      "title": "住宅门洞候选最小尺寸",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 50096-2011《住宅设计规范》5.8.7 表5.8.7（候选值，须核对现行强制性工程建设规范及地方标准）",
+      "verification_status": "needs_official_verification",
+      "tags": ["门洞", "入户门", "卧室门", "厨房门", "卫生间门", "净宽"],
+      "values": {"entry_width_mm": 900, "bedroom_width_mm": 900, "kitchen_width_mm": 800, "bathroom_width_mm": 700, "minimum_height_mm": 2000},
+      "guidance": "模型按门洞尺寸而非门扇标称尺寸检查；装修完成面、门套和五金不得侵占所需通行净宽。"
+    },
+    {
+      "id": "CN.RES.ENTRY.DOOR.DETAIL",
+      "title": "入户门安全与开启细节候选要求",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 50096-2011《住宅设计规范》及 GB 55031-2022《民用建筑通用规范》相关门窗条文（组合检查项，施工前逐条核对官方文本）",
+      "verification_status": "needs_official_verification",
+      "tags": ["大门", "入户门", "防盗门", "开启", "门槛"],
+      "values": {"candidate_opening_width_mm": 1100, "candidate_opening_height_mm": 2200, "threshold_max_mm": 15},
+      "guidance": "入户门应单独标识宿主外墙、开启方向、完成面门槛高差和门扇碰撞范围；不得仅放置一个无洞口的门模型。"
+    },
+    {
+      "id": "CN.RES.WINDOW.SILL.GUARD",
+      "title": "外窗窗台与防护候选要求",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 55031-2022《民用建筑通用规范》及 GB 50096-2011 相关外窗防护条文（候选阈值，须按楼层和可踏面复核）",
+      "verification_status": "needs_official_verification",
+      "tags": ["外窗", "窗台", "护栏", "开启扇", "儿童安全"],
+      "values": {"candidate_sill_height_mm": 900},
+      "guidance": "低于候选窗台高度时应配置可靠防护；窗台高度从可踏完成面起算，开启扇与家具布置应校核坠落和碰撞风险。"
+    },
+    {
+      "id": "CN.RES.CIRCULATION.CLEAR",
+      "title": "住宅主要通行净宽候选检查",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 50096-2011 与 GB 55031-2022 相关套内通行条文（候选检查值，须按空间用途和无障碍要求复核）",
+      "verification_status": "needs_official_verification",
+      "tags": ["过道", "通行", "家具", "净宽", "无障碍"],
+      "values": {"main_route_candidate_mm": 900, "secondary_route_candidate_mm": 800},
+      "guidance": "家具移动后重新计算门口、床侧、沙发与茶几之间的连续通行净宽，不只检查家具是否落在房间边界内。"
+    },
+    {
+      "id": "CN.RES.WET.FLOOR.DETAIL",
+      "title": "卫生间地面与相邻空间高差候选要求",
+      "kind": "candidate_standard",
+      "source_type": "national_standard",
+      "source_ref": "GB 50096-2011 相关卫生间防水与地面条文（候选值，须结合无障碍、排水和地方标准复核）",
+      "verification_status": "needs_official_verification",
+      "tags": ["地板", "楼板", "卫生间", "门槛", "高差", "防水"],
+      "values": {"candidate_drop_mm": 15, "floor_drain_fall_required": true},
+      "guidance": "结构楼板、找坡层、防水层和饰面层分层建模；门口高差与无障碍要求冲突时采用经复核的挡水和排水详图。"
+    },
+    {
+      "id": "PRACTICE.FURNITURE.MOVE.CHECK",
+      "title": "软装移动后的碰撞复核",
+      "kind": "practice_advice",
+      "source_type": "industry_practice",
+      "source_ref": "室内设计论坛与家具布置案例的内部汇总，尚未绑定可复核原帖",
+      "verification_status": "unverified_advisory",
+      "tags": ["沙发", "柜子", "台灯", "移动", "碰撞", "插座"],
+      "values": {"sofa_table_gap_candidate_mm": 400, "cabinet_door_clearance_candidate_mm": 600},
+      "guidance": "每次移动软装后同时复核门窗开启、柜门抽屉、插座可达性、灯具电源线和主要通道。"
+    },
+    {
+      "id": "PRACTICE.PROCESS.STAGE_GATES",
+      "title": "住宅设计全流程检查门",
+      "kind": "practice_advice",
+      "source_type": "industry_practice",
+      "source_ref": "建筑与室内设计项目管理常见校审流程的内部汇总",
+      "verification_status": "unverified_advisory",
+      "tags": ["全流程", "规范化", "校审", "方案", "施工图", "竣工"],
+      "values": {"stages": ["需求冻结", "现状测绘", "方案校核", "扩初协调", "施工图审查", "材料封样", "现场交底", "变更复核", "竣工核验"]},
+      "guidance": "每个阶段保存输入版本、确定性检查结果、未决问题、适用规范版本和责任人；任何对话修改都触发受影响专业的增量复核。"
+    }
+  ]
+}

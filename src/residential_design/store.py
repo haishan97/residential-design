@@ -1,0 +1,845 @@
+from __future__ import annotations
+
+import sqlite3
+import json
+import hashlib
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .models import (
+    Assumption,
+    CadIngestion,
+    DraftResponse,
+    DrawingExportArtifact,
+    MessageTask,
+    MemoryCategory,
+    MessageRole,
+    ProcessEvent,
+    ProjectMemory,
+    ProjectMessage,
+    ProjectDrawingFile,
+    ProjectSpec,
+    ProjectSummary,
+    ProjectVersionSummary,
+)
+
+
+class StoreError(RuntimeError):
+    pass
+
+
+class ProjectNotFoundError(StoreError):
+    pass
+
+
+class VersionConflictError(StoreError):
+    def __init__(self, *, expected: int, actual: int):
+        self.expected = expected
+        self.actual = actual
+        super().__init__(
+            f"Spec version conflict: expected latest {expected}, actual latest {actual}"
+        )
+
+
+class SpecStore:
+    def __init__(self, database_path: Path):
+        self.database_path = database_path.resolve()
+
+    def initialize(self) -> None:
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as connection:
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_versions (
+                    project_id TEXT NOT NULL,
+                    spec_version INTEGER NOT NULL,
+                    parent_version INTEGER,
+                    created_at TEXT NOT NULL,
+                    change_reason TEXT NOT NULL,
+                    outcome TEXT NOT NULL,
+                    open_question_count INTEGER NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    PRIMARY KEY (project_id, spec_version)
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_project_versions_latest
+                ON project_versions (project_id, spec_version DESC)
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS projects (
+                    project_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    latest_spec_version INTEGER NOT NULL,
+                    outcome TEXT NOT NULL,
+                    open_question_count INTEGER NOT NULL,
+                    status TEXT NOT NULL
+                )
+                """
+            )
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO projects
+                    (project_id, name, created_at, updated_at, latest_spec_version,
+                     outcome, open_question_count, status)
+                SELECT project_id, '住宅设计项目', created_at, created_at, spec_version,
+                       outcome, open_question_count,
+                       CASE WHEN outcome = 'pass' AND open_question_count = 0
+                            THEN 'ready' ELSE 'clarifying' END
+                FROM project_versions pv
+                WHERE spec_version = (SELECT MAX(pv2.spec_version) FROM project_versions pv2
+                                      WHERE pv2.project_id = pv.project_id)
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_messages (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    sequence INTEGER NOT NULL,
+                    role TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    spec_version INTEGER,
+                    UNIQUE(project_id, sequence)
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_memories (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    category TEXT NOT NULL,
+                    semantic_key TEXT NOT NULL,
+                    label TEXT NOT NULL,
+                    value_json TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    source_spec_version INTEGER NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    UNIQUE(project_id, semantic_key, source_spec_version)
+                )
+                """
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_project_messages_project ON project_messages(project_id, sequence)"
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_project_memories_project ON project_memories(project_id, status, updated_at DESC)"
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_message_tasks (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    base_spec_version INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    provider_source TEXT,
+                    model TEXT,
+                    result_spec_version INTEGER,
+                    error TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_process_events (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    task_id TEXT NOT NULL REFERENCES project_message_tasks(id) ON DELETE CASCADE,
+                    sequence INTEGER NOT NULL,
+                    stage TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    detail TEXT NOT NULL,
+                    metadata_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    UNIQUE(project_id, task_id, sequence)
+                )
+                """
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_message_tasks_project ON project_message_tasks(project_id, created_at DESC)"
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_process_events_task ON project_process_events(project_id, task_id, sequence)"
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_drawing_files (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    original_name TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    discipline TEXT NOT NULL,
+                    media_type TEXT NOT NULL,
+                    size_bytes INTEGER NOT NULL,
+                    sha256 TEXT NOT NULL,
+                    storage_path TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    UNIQUE(project_id, sha256)
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_drawing_exports (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    spec_version INTEGER NOT NULL,
+                    format TEXT NOT NULL,
+                    filename TEXT NOT NULL,
+                    size_bytes INTEGER NOT NULL,
+                    sheet TEXT NOT NULL,
+                    scale TEXT NOT NULL,
+                    storage_path TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_cad_ingestions (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL,
+                    file_id TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    dxf_path TEXT NOT NULL,
+                    ir_path TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    UNIQUE(project_id, file_id),
+                    FOREIGN KEY(project_id) REFERENCES projects(project_id),
+                    FOREIGN KEY(file_id) REFERENCES project_drawing_files(id)
+                )
+                """
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_drawing_files_project ON project_drawing_files(project_id, created_at DESC)"
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_drawing_exports_project ON project_drawing_exports(project_id, created_at DESC)"
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_cad_ingestions_project ON project_cad_ingestions(project_id, updated_at DESC)"
+            )
+
+    def save_initial(self, response: DraftResponse) -> DraftResponse:
+        spec = response.spec
+        if spec.spec_version != 1 or spec.parent_version is not None:
+            raise StoreError("Initial project version must be version 1 with no parent")
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            exists = connection.execute(
+                "SELECT 1 FROM project_versions WHERE project_id = ? LIMIT 1",
+                (spec.project_id,),
+            ).fetchone()
+            if exists:
+                raise StoreError(f"Project already exists: {spec.project_id}")
+            self._insert(connection, response)
+            self._upsert_project(connection, response)
+            self._sync_memories(connection, response)
+        return response
+
+    def append(
+        self, response: DraftResponse, *, expected_latest_version: int
+    ) -> DraftResponse:
+        spec = response.spec
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            latest = connection.execute(
+                "SELECT MAX(spec_version) FROM project_versions WHERE project_id = ?",
+                (spec.project_id,),
+            ).fetchone()[0]
+            if latest is None:
+                raise ProjectNotFoundError(spec.project_id)
+            if latest != expected_latest_version:
+                raise VersionConflictError(expected=expected_latest_version, actual=latest)
+            if spec.spec_version != latest + 1 or spec.parent_version != latest:
+                raise StoreError(
+                    "Appended version must increment latest version and reference it as parent"
+                )
+            self._insert(connection, response)
+            self._upsert_project(connection, response)
+            self._sync_memories(connection, response)
+        return response
+
+    def list_projects(self) -> list[ProjectSummary]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """SELECT project_id, name, created_at, updated_at, latest_spec_version,
+                          outcome, open_question_count, status
+                   FROM projects ORDER BY updated_at DESC"""
+            ).fetchall()
+        return [ProjectSummary(
+            project_id=row[0], name=row[1], created_at=row[2], updated_at=row[3],
+            latest_spec_version=row[4], outcome=row[5], open_question_count=row[6], status=row[7]
+        ) for row in rows]
+
+    def list_messages(self, project_id: str) -> list[ProjectMessage]:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            rows = connection.execute(
+                """SELECT id, project_id, sequence, role, content, created_at, spec_version
+                   FROM project_messages WHERE project_id = ? ORDER BY sequence ASC""",
+                (project_id,),
+            ).fetchall()
+        return [ProjectMessage(id=r[0], project_id=r[1], sequence=r[2], role=r[3], content=r[4], created_at=r[5], spec_version=r[6]) for r in rows]
+
+    def add_message(self, message: ProjectMessage) -> ProjectMessage:
+        self._ensure_project(message.project_id)
+        with self._connect() as connection:
+            sequence = connection.execute(
+                "SELECT COALESCE(MAX(sequence), 0) + 1 FROM project_messages WHERE project_id = ?",
+                (message.project_id,),
+            ).fetchone()[0]
+            message = message.model_copy(update={"sequence": sequence})
+            connection.execute(
+                "INSERT INTO project_messages (id, project_id, sequence, role, content, created_at, spec_version) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (message.id, message.project_id, message.sequence, message.role.value, message.content, message.created_at.isoformat(), message.spec_version),
+            )
+        return message
+
+    def create_message_task(self, task: MessageTask) -> MessageTask:
+        self._ensure_project(task.project_id)
+        with self._connect() as connection:
+            connection.execute(
+                """INSERT INTO project_message_tasks
+                   (id, project_id, base_spec_version, status, provider_source, model,
+                    result_spec_version, error, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    task.id,
+                    task.project_id,
+                    task.base_spec_version,
+                    task.status,
+                    task.provider_source,
+                    task.model,
+                    task.result_spec_version,
+                    task.error,
+                    task.created_at.isoformat(),
+                    task.updated_at.isoformat(),
+                ),
+            )
+        return task
+
+    def get_message_task(self, project_id: str, task_id: str) -> MessageTask:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT id, project_id, base_spec_version, status, provider_source,
+                          model, result_spec_version, error, created_at, updated_at
+                   FROM project_message_tasks WHERE project_id = ? AND id = ?""",
+                (project_id, task_id),
+            ).fetchone()
+        if row is None:
+            raise ProjectNotFoundError(f"Message task {task_id} in project {project_id}")
+        return self._message_task_from_row(row)
+
+    def get_latest_message_task(self, project_id: str) -> MessageTask | None:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT id, project_id, base_spec_version, status, provider_source,
+                          model, result_spec_version, error, created_at, updated_at
+                   FROM project_message_tasks WHERE project_id = ?
+                   ORDER BY created_at DESC LIMIT 1""",
+                (project_id,),
+            ).fetchone()
+        return self._message_task_from_row(row) if row else None
+
+    def update_message_task(self, task: MessageTask) -> MessageTask:
+        self.get_message_task(task.project_id, task.id)
+        task = task.model_copy(update={"updated_at": datetime.now(timezone.utc)})
+        with self._connect() as connection:
+            connection.execute(
+                """UPDATE project_message_tasks SET status = ?, provider_source = ?,
+                          model = ?, result_spec_version = ?, error = ?, updated_at = ?
+                   WHERE project_id = ? AND id = ?""",
+                (
+                    task.status,
+                    task.provider_source,
+                    task.model,
+                    task.result_spec_version,
+                    task.error,
+                    task.updated_at.isoformat(),
+                    task.project_id,
+                    task.id,
+                ),
+            )
+        return task
+
+    def add_process_event(self, event: ProcessEvent) -> ProcessEvent:
+        self.get_message_task(event.project_id, event.task_id)
+        now = datetime.now(timezone.utc)
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            sequence = connection.execute(
+                """SELECT COALESCE(MAX(sequence), 0) + 1
+                   FROM project_process_events WHERE project_id = ? AND task_id = ?""",
+                (event.project_id, event.task_id),
+            ).fetchone()[0]
+            event = event.model_copy(
+                update={"sequence": sequence, "created_at": now, "updated_at": now}
+            )
+            connection.execute(
+                """INSERT INTO project_process_events
+                   (id, project_id, task_id, sequence, stage, status, title, detail,
+                    metadata_json, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    event.id,
+                    event.project_id,
+                    event.task_id,
+                    event.sequence,
+                    event.stage.value,
+                    event.status,
+                    event.title,
+                    event.detail,
+                    json.dumps(event.metadata, ensure_ascii=False),
+                    event.created_at.isoformat(),
+                    event.updated_at.isoformat(),
+                ),
+            )
+        return event
+
+    def update_process_event(
+        self,
+        event: ProcessEvent,
+        *,
+        status: str,
+        detail: str | None = None,
+        metadata: dict[str, object] | None = None,
+    ) -> ProcessEvent:
+        self.get_message_task(event.project_id, event.task_id)
+        updated = event.model_copy(
+            update={
+                "status": status,
+                "detail": detail or event.detail,
+                "metadata": metadata if metadata is not None else event.metadata,
+                "updated_at": datetime.now(timezone.utc),
+            }
+        )
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """UPDATE project_process_events SET status = ?, detail = ?,
+                          metadata_json = ?, updated_at = ?
+                   WHERE id = ? AND project_id = ? AND task_id = ?""",
+                (
+                    updated.status,
+                    updated.detail,
+                    json.dumps(updated.metadata, ensure_ascii=False),
+                    updated.updated_at.isoformat(),
+                    updated.id,
+                    updated.project_id,
+                    updated.task_id,
+                ),
+            )
+        if cursor.rowcount != 1:
+            raise ProjectNotFoundError(f"Process event {event.id}")
+        return updated
+
+    def list_process_events(self, project_id: str, task_id: str) -> list[ProcessEvent]:
+        self.get_message_task(project_id, task_id)
+        with self._connect() as connection:
+            rows = connection.execute(
+                """SELECT id, project_id, task_id, sequence, stage, status, title,
+                          detail, metadata_json, created_at, updated_at
+                   FROM project_process_events
+                   WHERE project_id = ? AND task_id = ? ORDER BY sequence ASC""",
+                (project_id, task_id),
+            ).fetchall()
+        return [
+            ProcessEvent(
+                id=row[0], project_id=row[1], task_id=row[2], sequence=row[3],
+                stage=row[4], status=row[5], title=row[6], detail=row[7],
+                metadata=json.loads(row[8]), created_at=row[9], updated_at=row[10],
+            )
+            for row in rows
+        ]
+
+    def add_drawing_file(
+        self, record: ProjectDrawingFile, storage_path: Path
+    ) -> ProjectDrawingFile:
+        self._ensure_project(record.project_id)
+        with self._connect() as connection:
+            try:
+                connection.execute(
+                    """INSERT INTO project_drawing_files
+                       (id, project_id, original_name, kind, discipline, media_type,
+                        size_bytes, sha256, storage_path, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        record.id, record.project_id, record.original_name, record.kind,
+                        record.discipline, record.media_type, record.size_bytes,
+                        record.sha256, str(storage_path.resolve()),
+                        record.created_at.isoformat(),
+                    ),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise StoreError("This drawing file already exists in the project") from exc
+        return record
+
+    def list_drawing_files(self, project_id: str) -> list[ProjectDrawingFile]:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            rows = connection.execute(
+                """SELECT id, project_id, original_name, kind, discipline, media_type,
+                          size_bytes, sha256, created_at
+                   FROM project_drawing_files WHERE project_id = ?
+                   ORDER BY created_at DESC""",
+                (project_id,),
+            ).fetchall()
+        return [self._drawing_file_from_row(row) for row in rows]
+
+    def get_drawing_file(
+        self, project_id: str, file_id: str
+    ) -> tuple[ProjectDrawingFile, Path]:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT id, project_id, original_name, kind, discipline, media_type,
+                          size_bytes, sha256, created_at, storage_path
+                   FROM project_drawing_files WHERE project_id = ? AND id = ?""",
+                (project_id, file_id),
+            ).fetchone()
+        if row is None:
+            raise ProjectNotFoundError(f"Drawing file {file_id} in project {project_id}")
+        return self._drawing_file_from_row(row[:9]), Path(row[9])
+
+    def upsert_cad_ingestion(
+        self,
+        record: CadIngestion,
+        dxf_path: Path,
+        ir_path: Path,
+    ) -> CadIngestion:
+        self._ensure_project(record.project_id)
+        self.get_drawing_file(record.project_id, record.file_id)
+        with self._connect() as connection:
+            connection.execute(
+                """INSERT INTO project_cad_ingestions
+                   (id, project_id, file_id, status, payload_json, dxf_path, ir_path,
+                    created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(project_id, file_id) DO UPDATE SET
+                       id = excluded.id,
+                       status = excluded.status,
+                       payload_json = excluded.payload_json,
+                       dxf_path = excluded.dxf_path,
+                       ir_path = excluded.ir_path,
+                       updated_at = excluded.updated_at""",
+                (
+                    record.id,
+                    record.project_id,
+                    record.file_id,
+                    record.status,
+                    record.model_dump_json(),
+                    str(dxf_path.resolve()),
+                    str(ir_path.resolve()),
+                    record.created_at.isoformat(),
+                    record.updated_at.isoformat(),
+                ),
+            )
+        return record
+
+    def update_cad_ingestion(self, record: CadIngestion) -> CadIngestion:
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """UPDATE project_cad_ingestions
+                   SET status = ?, payload_json = ?, updated_at = ?
+                   WHERE id = ? AND project_id = ? AND file_id = ?""",
+                (
+                    record.status,
+                    record.model_dump_json(),
+                    record.updated_at.isoformat(),
+                    record.id,
+                    record.project_id,
+                    record.file_id,
+                ),
+            )
+        if cursor.rowcount != 1:
+            raise ProjectNotFoundError(
+                f"CAD ingestion {record.id} in project {record.project_id}"
+            )
+        return record
+
+    def list_cad_ingestions(self, project_id: str) -> list[CadIngestion]:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            rows = connection.execute(
+                """SELECT payload_json FROM project_cad_ingestions
+                   WHERE project_id = ? ORDER BY updated_at DESC""",
+                (project_id,),
+            ).fetchall()
+        return [CadIngestion.model_validate_json(row[0]) for row in rows]
+
+    def get_cad_ingestion(
+        self, project_id: str, ingestion_id: str
+    ) -> tuple[CadIngestion, Path, Path]:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT payload_json, dxf_path, ir_path
+                   FROM project_cad_ingestions
+                   WHERE project_id = ? AND id = ?""",
+                (project_id, ingestion_id),
+            ).fetchone()
+        if row is None:
+            raise ProjectNotFoundError(
+                f"CAD ingestion {ingestion_id} in project {project_id}"
+            )
+        return CadIngestion.model_validate_json(row[0]), Path(row[1]), Path(row[2])
+
+    def get_cad_ingestion_for_file(
+        self, project_id: str, file_id: str
+    ) -> tuple[CadIngestion, Path, Path] | None:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT payload_json, dxf_path, ir_path
+                   FROM project_cad_ingestions
+                   WHERE project_id = ? AND file_id = ?""",
+                (project_id, file_id),
+            ).fetchone()
+        if row is None:
+            return None
+        return CadIngestion.model_validate_json(row[0]), Path(row[1]), Path(row[2])
+
+    def get_confirmed_cad_ingestion(
+        self, project_id: str, ingestion_id: str | None = None
+    ) -> tuple[CadIngestion, Path, Path] | None:
+        self._ensure_project(project_id)
+        sql = (
+            "SELECT payload_json, dxf_path, ir_path FROM project_cad_ingestions "
+            "WHERE project_id = ? AND status = 'confirmed'"
+        )
+        parameters: tuple[str, ...] = (project_id,)
+        if ingestion_id is not None:
+            sql += " AND id = ?"
+            parameters = (project_id, ingestion_id)
+        sql += " ORDER BY updated_at DESC LIMIT 1"
+        with self._connect() as connection:
+            row = connection.execute(sql, parameters).fetchone()
+        if row is None:
+            return None
+        return CadIngestion.model_validate_json(row[0]), Path(row[1]), Path(row[2])
+
+    def add_drawing_export(
+        self, artifact: DrawingExportArtifact, storage_path: Path
+    ) -> DrawingExportArtifact:
+        self._ensure_project(artifact.project_id)
+        with self._connect() as connection:
+            connection.execute(
+                """INSERT INTO project_drawing_exports
+                   (id, project_id, spec_version, format, filename, size_bytes,
+                    sheet, scale, storage_path, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    artifact.id, artifact.project_id, artifact.spec_version,
+                    artifact.format, artifact.filename, artifact.size_bytes,
+                    artifact.sheet, artifact.scale, str(storage_path.resolve()),
+                    artifact.created_at.isoformat(),
+                ),
+            )
+        return artifact
+
+    def list_drawing_exports(self, project_id: str) -> list[DrawingExportArtifact]:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            rows = connection.execute(
+                """SELECT id, project_id, spec_version, format, filename, size_bytes,
+                          sheet, scale, created_at
+                   FROM project_drawing_exports WHERE project_id = ?
+                   ORDER BY created_at DESC""",
+                (project_id,),
+            ).fetchall()
+        return [self._drawing_export_from_row(row) for row in rows]
+
+    def get_drawing_export(
+        self, project_id: str, export_id: str
+    ) -> tuple[DrawingExportArtifact, Path]:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT id, project_id, spec_version, format, filename, size_bytes,
+                          sheet, scale, created_at, storage_path
+                   FROM project_drawing_exports WHERE project_id = ? AND id = ?""",
+                (project_id, export_id),
+            ).fetchone()
+        if row is None:
+            raise ProjectNotFoundError(f"Drawing export {export_id} in project {project_id}")
+        return self._drawing_export_from_row(row[:9]), Path(row[9])
+
+    def list_memories(self, project_id: str) -> list[ProjectMemory]:
+        self._ensure_project(project_id)
+        with self._connect() as connection:
+            rows = connection.execute(
+                """SELECT id, project_id, category, semantic_key, label, value_json, status,
+                          source_spec_version, created_at, updated_at
+                   FROM project_memories WHERE project_id = ? ORDER BY status ASC, updated_at DESC""",
+                (project_id,),
+            ).fetchall()
+        return [ProjectMemory(id=r[0], project_id=r[1], category=r[2], semantic_key=r[3], label=r[4], value=json.loads(r[5]), status=r[6], source_spec_version=r[7], created_at=r[8], updated_at=r[9]) for r in rows]
+
+    def get(self, project_id: str, version: int | None = None) -> DraftResponse:
+        query = (
+            "SELECT payload_json FROM project_versions "
+            "WHERE project_id = ? ORDER BY spec_version DESC LIMIT 1"
+            if version is None
+            else "SELECT payload_json FROM project_versions "
+            "WHERE project_id = ? AND spec_version = ?"
+        )
+        parameters = (project_id,) if version is None else (project_id, version)
+        with self._connect() as connection:
+            row = connection.execute(query, parameters).fetchone()
+        if row is None:
+            suffix = "" if version is None else f" version {version}"
+            raise ProjectNotFoundError(f"{project_id}{suffix}")
+        return DraftResponse.model_validate_json(row[0])
+
+    def list_versions(self, project_id: str) -> list[ProjectVersionSummary]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT project_id, spec_version, parent_version, created_at,
+                       change_reason, outcome, open_question_count
+                FROM project_versions
+                WHERE project_id = ?
+                ORDER BY spec_version ASC
+                """,
+                (project_id,),
+            ).fetchall()
+        if not rows:
+            raise ProjectNotFoundError(project_id)
+        return [
+            ProjectVersionSummary(
+                project_id=row[0],
+                spec_version=row[1],
+                parent_version=row[2],
+                created_at=row[3],
+                change_reason=row[4],
+                outcome=row[5],
+                open_question_count=row[6],
+            )
+            for row in rows
+        ]
+
+    def _insert(self, connection: sqlite3.Connection, response: DraftResponse) -> None:
+        spec = response.spec
+        connection.execute(
+            """
+            INSERT INTO project_versions (
+                project_id, spec_version, parent_version, created_at,
+                change_reason, outcome, open_question_count, payload_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                spec.project_id,
+                spec.spec_version,
+                spec.parent_version,
+                spec.created_at.isoformat(),
+                spec.change_reason,
+                response.validation.outcome.value,
+                len(response.questions),
+                response.model_dump_json(),
+            ),
+        )
+
+    def _upsert_project(self, connection: sqlite3.Connection, response: DraftResponse) -> None:
+        spec = response.spec
+        now = spec.created_at.isoformat()
+        outcome = response.validation.outcome.value
+        status = "ready" if outcome == "pass" and not response.questions else ("attention" if outcome == "fail" else "clarifying")
+        area = spec.project_context.area_max_m2 or spec.project_context.area_min_m2
+        default_name = f"{area:g}㎡住宅设计" if area else "住宅设计项目"
+        name = next((room.name for room in spec.rooms if room.name), default_name)
+        connection.execute(
+            """INSERT INTO projects (project_id, name, created_at, updated_at, latest_spec_version, outcome, open_question_count, status)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(project_id) DO UPDATE SET name=excluded.name, updated_at=excluded.updated_at,
+                 latest_spec_version=excluded.latest_spec_version, outcome=excluded.outcome,
+                 open_question_count=excluded.open_question_count, status=excluded.status""",
+            (spec.project_id, name, spec.created_at.isoformat(), now, spec.spec_version, outcome, len(response.questions), status),
+        )
+
+    def _sync_memories(self, connection: sqlite3.Connection, response: DraftResponse) -> None:
+        spec = response.spec
+        now = datetime.now(timezone.utc).isoformat()
+        connection.execute(
+            "UPDATE project_memories SET status = 'superseded', updated_at = ? WHERE project_id = ? AND status = 'active'",
+            (now, spec.project_id),
+        )
+        entries: list[tuple[MemoryCategory, str, str, object]] = []
+        ctx = spec.project_context
+        for key, label, value in (
+            ("context.area", "面积范围", {"min_m2": ctx.area_min_m2, "max_m2": ctx.area_max_m2}),
+            ("context.floor_height", "层高", ctx.floor_height_mm),
+            ("context.structure", "结构形式", ctx.structure_type),
+            ("context.condition", "房屋状态", ctx.building_condition),
+            ("context.kitchen", "厨房形式", ctx.kitchen_type),
+            ("context.bathrooms", "卫生间", {"count": ctx.bathroom_count, "locations": ctx.bathroom_locations}),
+        ):
+            if value not in (None, {}, {"min_m2": None, "max_m2": None}, {"count": None, "locations": []}):
+                entries.append((MemoryCategory.FACT, key, label, value))
+        for assumption in spec.assumptions:
+            if assumption.status == "active":
+                entries.append((MemoryCategory.ASSUMPTION, assumption.field_path, assumption.field_path.rsplit("/", 1)[-1], assumption.value))
+        for question in response.questions:
+            entries.append((MemoryCategory.PENDING, question.id, question.prompt, question.why))
+        for category, key, label, value in entries:
+            memory_key = hashlib.sha1(
+                f"{spec.project_id}:{spec.spec_version}:{key}".encode("utf-8")
+            ).hexdigest()[:20]
+            connection.execute(
+                """INSERT INTO project_memories (id, project_id, category, semantic_key, label, value_json, status, source_spec_version, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)""",
+                (f"mem_{memory_key}", spec.project_id, category.value, key, label, json.dumps(value, ensure_ascii=False), spec.spec_version, now, now),
+            )
+
+    def _ensure_project(self, project_id: str) -> None:
+        with self._connect() as connection:
+            if connection.execute("SELECT 1 FROM projects WHERE project_id = ?", (project_id,)).fetchone() is None:
+                raise ProjectNotFoundError(project_id)
+
+    @staticmethod
+    def _message_task_from_row(row: sqlite3.Row | tuple) -> MessageTask:
+        return MessageTask(
+            id=row[0], project_id=row[1], base_spec_version=row[2], status=row[3],
+            provider_source=row[4], model=row[5], result_spec_version=row[6],
+            error=row[7], created_at=row[8], updated_at=row[9],
+        )
+
+    @staticmethod
+    def _drawing_file_from_row(row: sqlite3.Row | tuple) -> ProjectDrawingFile:
+        return ProjectDrawingFile(
+            id=row[0], project_id=row[1], original_name=row[2], kind=row[3],
+            discipline=row[4], media_type=row[5], size_bytes=row[6], sha256=row[7],
+            created_at=row[8],
+            download_url=f"/v1/projects/{row[1]}/files/{row[0]}/download",
+        )
+
+    @staticmethod
+    def _drawing_export_from_row(row: sqlite3.Row | tuple) -> DrawingExportArtifact:
+        return DrawingExportArtifact(
+            id=row[0], project_id=row[1], spec_version=row[2], format=row[3],
+            filename=row[4], size_bytes=row[5], sheet=row[6], scale=row[7],
+            created_at=row[8],
+            download_url=f"/v1/projects/{row[1]}/exports/{row[0]}/download",
+        )
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.database_path, timeout=10)
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 10000")
+        return connection
