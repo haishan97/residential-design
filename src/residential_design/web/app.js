@@ -495,8 +495,12 @@ async function pollProcessTask(taskId) {
     }
     setComposerBusy(false);
     if (task.status === "complete") {
+      showToast("本轮更新已提交，规格已重新编译。", "success", 2400);
       await loadProjects();
       await selectProject(projectId);
+    } else if (task.status === "failed") {
+      const detail = state.processEvents.findLast?.((event) => event.status === "failed");
+      showToast(detail ? `本轮未提交：${detail.detail}` : "本轮未提交，规格保持原版本。", "error", 5200);
     }
   } catch (error) {
     setComposerBusy(false);
