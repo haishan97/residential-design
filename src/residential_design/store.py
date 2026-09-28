@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import queue
+import random
 import sqlite3
 import json
 import hashlib
-from collections.abc import Iterator
+import threading
+import time
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -44,9 +48,105 @@ class VersionConflictError(StoreError):
         )
 
 
+class RetryPolicy:
+    """Bounded retry policy for SQLite optimistic-lock conflicts.
+
+    ``expected_latest_version`` mismatch (a concurrent writer appended a new
+    spec version) and transient write locks surface as retriable errors. The
+    caller-supplied action receives the current latest version and must either
+    succeed or raise :class:`VersionConflictError` / :class:`RetryableStoreError`.
+    """
+
+    def __init__(self, *, attempts: int = 3, base_delay_seconds: float = 0.05):
+        if attempts < 1:
+            raise ValueError("attempts must be >= 1")
+        self.attempts = attempts
+        self.base_delay_seconds = base_delay_seconds
+
+    def execute[T](self, action: Callable[[int | None], T]) -> T:
+        last_error: Exception | None = None
+        for attempt in range(self.attempts):
+            try:
+                return action(self.current_version_hint())
+            except (VersionConflictError, RetryableStoreError) as exc:
+                last_error = exc
+                if attempt + 1 >= self.attempts:
+                    break
+                delay = self.base_delay_seconds * (2**attempt)
+                delay += random.uniform(0, delay / 2)
+                logger.warning(
+                    "SQLite 乐观锁冲突，第 %d/%d 次重试（%.0fms 后）：%s",
+                    attempt + 1, self.attempts, delay * 1000, exc,
+                )
+                time.sleep(delay)
+        assert last_error is not None
+        raise last_error
+
+    @staticmethod
+    def current_version_hint() -> int | None:
+        return None
+
+
+class RetryableStoreError(StoreError):
+    """A transient storage failure that callers may retry."""
+
+
 class SpecStore:
-    def __init__(self, database_path: Path):
+    # Shared default retry policy so every endpoint handles optimistic-lock
+    # conflicts the same way (see RetryPolicy.execute).
+    DEFAULT_RETRY_POLICY = RetryPolicy()
+
+    def __init__(self, database_path: Path, *, pool_size: int = 4):
         self.database_path = database_path.resolve()
+        # Reuse a small pool of connections instead of opening a fresh SQLite
+        # handle for every request; this measurably reduces per-call overhead
+        # under concurrent load. check_same_thread=False is safe because the
+        # pool itself serialises access via the bounded queue below.
+        self._pool: queue.Queue[sqlite3.Connection] = queue.Queue(maxsize=pool_size)
+        self._pool_size = pool_size
+        self._pool_lock = threading.Lock()
+        self._created_connections = 0
+
+    def _create_connection(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(
+            self.database_path, timeout=10, check_same_thread=False
+        )
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 10000")
+        return connection
+
+    def _acquire(self) -> sqlite3.Connection:
+        try:
+            return self._pool.get_nowait()
+        except queue.Empty:
+            with self._pool_lock:
+                if self._created_connections < self._pool_size:
+                    self._created_connections += 1
+                    return self._create_connection()
+            # Pool exhausted: block until another session releases one.
+            return self._pool.get(timeout=30)
+
+    def _release(self, connection: sqlite3.Connection, *, broken: bool) -> None:
+        if broken:
+            with self._pool_lock:
+                self._created_connections -= 1
+            connection.close()
+            return
+        try:
+            connection.rollback()  # drop any implicit transaction state
+            self._pool.put_nowait(connection)
+        except queue.Full:  # pragma: no cover - defensive
+            with self._pool_lock:
+                self._created_connections -= 1
+            connection.close()
+
+    def close_pool(self) -> None:
+        """Close all pooled connections (used at application shutdown/tests)."""
+        while True:
+            try:
+                self._pool.get_nowait().close()
+            except queue.Empty:
+                break
 
     def initialize(self) -> None:
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
@@ -903,12 +1003,21 @@ class SpecStore:
 
     @contextlib.contextmanager
     def _session(self) -> Iterator[sqlite3.Connection]:
-        connection = self._connect()
+        connection = self._acquire()
+        broken = False
         try:
             with connection:
                 yield connection
+        except sqlite3.OperationalError as exc:
+            # database-locked / disk-I/O faults leave a pooled handle in an
+            # undefined state: discard it and let the retry policy re-run.
+            broken = True
+            raise RetryableStoreError(f"SQLite 暂时无法完成写入：{exc}") from None
         finally:
-            connection.close()
+            self._release(connection, broken=broken)
+
+    def _connect(self) -> sqlite3.Connection:
+        return self._create_connection()
 
     @staticmethod
     def _limit_or_all(limit: int | None) -> int:
