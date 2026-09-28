@@ -104,6 +104,22 @@ function colorChipStyle(identifier) {
   return "#777";
 }
 
+function renderFindings(findings) {
+  const band = $("#findings-band");
+  const list = $("#findings-list");
+  if (!band || !list) return;
+  const visible = findings || [];
+  band.hidden = visible.length === 0;
+  $("#findings-count").textContent = `${visible.length} 条`;
+  list.innerHTML = visible.map((finding) => {
+    const tone = finding.severity === "error" ? "danger" : finding.severity === "warning" ? "warn" : "info";
+    return `<div class="finding-row ${tone}">
+      <b>${escapeHtml(finding.rule_id)}</b>
+      <p>${escapeHtml(finding.message)}</p>
+    </div>`;
+  }).join("");
+}
+
 function renderClarifications(questions) {
   const band = $("#clarify-band");
   const list = $("#clarify-list");
@@ -364,6 +380,7 @@ async function selectProject(id) {
     renderMessages(messages);
     renderMemory(memories);
     renderWorkflow(workflow);
+    renderFindings(project.validation?.findings || []);
     renderClarifications(project.questions || []);
     compileWorkbenches();
     renderDrawingFiles();
