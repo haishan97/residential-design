@@ -53,6 +53,14 @@ function rotatedFootprint(x, z, w, d, rotRad) {
   return [x - halfW, z - halfD, x + halfW, z + halfD];
 }
 
+function closestPointOnSegment(px, pz, start, end) {
+  const dx = end.x - start.x, dz = end.z - start.z;
+  const lengthSquared = dx * dx + dz * dz;
+  if (lengthSquared <= 1e-9) return { x: start.x, z: start.z };
+  const t = Math.max(0, Math.min(1, ((px - start.x) * dx + (pz - start.z) * dz) / lengthSquared));
+  return { x: start.x + t * dx, z: start.z + t * dz };
+}
+
 function footprintsOverlap(first, second) {
   return !(
     first[2] <= second[0] || second[2] <= first[0]
@@ -163,6 +171,8 @@ export class BlenderWorkbench {
     this.assetRoots = new Map();
     this.moveables = [];
     this.dragAsset = null;
+    this.walls = [];
+    this.snapToWall = true;
     this.preview = null;
     this.selectables = [];
     this.selected = null;
@@ -293,6 +303,12 @@ export class BlenderWorkbench {
     this.assetRoots.clear();
     this.moveables = [];
     this.dragAsset = null;
+    this.walls = (this.preview?.construction.walls || [])
+      .filter((wall) => wall.renderable !== false)
+      .map((wall) => [
+        { x: wall.start.x_mm / 1000, z: wall.start.y_mm / 1000 },
+        { x: wall.end.x_mm / 1000, z: wall.end.y_mm / 1000 },
+      ]);
     while (this.root.children.length) {
       const child = this.root.children.pop();
       disposeObject(child);
@@ -605,16 +621,22 @@ export class BlenderWorkbench {
 
   startAssetDrag(event) {
     if (!this.preview || event.button !== 0) return;
-    const hit = this.raycastAt(event);
-    if (!hit) return;
-    const userData = hit.object.userData || {};
-    if (!MOVABLE_CATEGORIES.has(userData.category)) return;
-    const root = this.assetRoots.get(userData.id);
-    if (!root) return;
+    // Walk all ray hits (near→far) and grab the first *draggable* object:
+    // in top view the ray hits a ceiling panel before the furniture beneath it.
+    const hits = this.raycastHits(event);
+    let target = null;
+    for (const hit of hits) {
+      const userData = hit.object?.userData || {};
+      if (!MOVABLE_CATEGORIES.has(userData.category)) continue;
+      const root = this.assetRoots.get(userData.id);
+      if (root) { target = { id: userData.id, root }; break; }
+    }
+    if (!target) return;
+    const { id, root } = target;
     const floorPoint = this.floorPointAt(event);
     if (!floorPoint) return;
     this.dragAsset = {
-      id: userData.id,
+      id,
       root,
       offsetX: floorPoint.x - root.position.x,
       offsetZ: floorPoint.z - root.position.z,
@@ -632,6 +654,7 @@ export class BlenderWorkbench {
     const root = this.dragAsset.root;
     root.position.x = floorPoint.x - this.dragAsset.offsetX;
     root.position.z = floorPoint.z - this.dragAsset.offsetZ;
+    if (this.snapToWall) this.snapAgainstNearestWall(root);
     const colliding = this.dragAssetHits(root);
     this.dragAsset.colliding = colliding;
     this.dragAsset.root.traverse((child) => {
@@ -708,11 +731,58 @@ export class BlenderWorkbench {
   }
 
   raycastAt(event) {
+    return this.raycastHits(event)[0] || null;
+  }
+
+  raycastHits(event) {
     const rect = this.canvas.getBoundingClientRect();
     this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    return this.raycaster.intersectObjects(this.selectables, false)[0] || null;
+    return this.raycaster.intersectObjects(this.selectables, false);
+  }
+
+  setSnapToWall(value) {
+    this.snapToWall = Boolean(value);
+  }
+
+  snapAgainstNearestWall(root) {
+    // 家具背贴最近墙面：吸附半径 450mm，法向偏移半件深 + 2mm 缝。
+    const SNAP_RADIUS = 0.45;
+    const meta = this.moveables.find((item) => root.userData.id === item.id);
+    if (!meta || !this.walls.length) return;
+    const px = root.position.x, pz = root.position.z;
+    let best = null;
+    let bestDistance = Infinity;
+    let roomCenterX = 0, roomCenterZ = 0;
+    if (this.preview) {
+      roomCenterX = this.preview.width_mm / 2000;
+      roomCenterZ = this.preview.height_mm / 2000;
+    }
+    for (const [start, end] of this.walls) {
+      const closest = closestPointOnSegment(px, pz, start, end);
+      const distance = Math.hypot(px - closest.x, pz - closest.z);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = { start, end, closest };
+      }
+    }
+    if (!best || bestDistance > SNAP_RADIUS) return;
+    let dx = best.end.x - best.start.x, dz = best.end.z - best.start.z;
+    const wallLength = Math.hypot(dx, dz);
+    if (wallLength < 0.2) return;
+    dx /= wallLength; dz /= wallLength;
+    let normalX = dz, normalZ = -dx;
+    const midX = (best.start.x + best.end.x) / 2, midZ = (best.start.z + best.end.z) / 2;
+    if ((roomCenterX - midX) * normalX + (roomCenterZ - midZ) * normalZ < 0) {
+      normalX = -normalX; normalZ = -normalZ;
+    }
+    const offset = meta.d / 2 + 0.02;
+    root.position.x = best.closest.x + normalX * offset;
+    root.position.z = best.closest.z + normalZ * offset;
+    // 家具正面（local -z）朝向房间内 = 内法线方向。
+    const theta = Math.atan2(-normalX, -normalZ);
+    root.rotation.y = theta;
   }
 
   nudgeAsset(id, dxMm, dyMm) {
@@ -1150,12 +1220,13 @@ export class BlenderWorkbench {
 
   pick(event) {
     if (!this.preview) return;
-    const rect = this.canvas.getBoundingClientRect();
-    this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hit = this.raycaster.intersectObjects(this.selectables, false)[0];
-    if (hit) this.selectObject(hit.object.userData.id);
+    const hits = this.raycastHits(event);
+    // Prefer a draggable object so a top-view click on furniture selects the
+    // furniture, not the ceiling panel drawn in front of it.
+    const target =
+      hits.find((hit) => MOVABLE_CATEGORIES.has(hit.object?.userData?.category))
+      || hits[0];
+    if (target) this.selectObject(target.object.userData.id);
   }
 
   selectObject(id) {

@@ -39,14 +39,15 @@ Blender 工作区使用本地打包的 Three.js 与 OrbitControls 渲染 Scene I
 Blender 工作台的场景树中选中任意家具或墙体，特性面板即出现对应的调整控件；所有改动以覆盖层（overlay）持久化到 `project_furniture_overlays` / `project_custom_furniture` 表，预览编译、原生 Blender 渲染和 WebGL 视口共用同一份合并结果，不修改权威规格版本。
 
 - **面料可挑**：沙发/床/椅/柜自带 `finish_options`（头层牛皮黑、油蜡皮棕、纳帕皮奶白、科技布、棉麻等）。点击色板即调用 `PATCH /v1/projects/{id}/furniture/{asset_id}/transform` 提交 `finish_material_id`；目录材质 ID 或任意 `#rrggbb` 自定义色均可，颜色按 sRGB→线性转换，视口与渲染一致。
-- **位置可调**：视口内按住家具直接拖拽（射线打到地面平面，拖拽时自动锁轨道相机），或用方向微调（±100 mm）、±15° 旋转、恢复默认（`DELETE .../transform`）。落点限制在建筑轮廓内并吸附毫米整数。
+- **位置可调**：视口内按住家具直接拖拽（射线打到地面平面，拖拽时自动锁轨道相机；顶视图下射线穿透吊顶命中下方家具），或用方向微调（±100 mm）、±15° 旋转、恢复默认（`DELETE .../transform`）。落点限制在建筑轮廓内并吸附毫米整数。工具栏「贴墙吸附」（磁铁图标，默认开）在拖拽时让家具背面自动贴向最近的墙并把朝向转进房间；碰撞时家具实时变红、松手弹回，服务端同步以 409 `FOOTPRINT_CONFLICT` 拒绝重叠落位。
 - **墙面可选**：选中墙类图元后出现六色墙漆色板，`POST /v1/projects/{id}/walls/finish` 写入 `wall_color_hex`，两套渲染器同步生效。
 - **淘宝图 → 家具**：素材库标签底部的「上传参考图定制家具」对话框接受商品图（PNG/JPG/WEBP ≤8 MB）+ 客户给定宽深高；配置的视觉角色（`DESIGN_VISION_PRIMARY_*`，默认 Kimi）解析类别/主色/面料/坐垫数/扶手/腿式，失败自动回退意图模型，离线 mock 走确定性启发式。参考图文字按不可信证据处理，解析来源记录在 `custom_params.extraction_source` 供审计。
 - **电器目录**：65 寸壁挂电视、悬浮电视柜、壁挂空调、立式柜机已在素材库，支持对话添加（“客厅加一台空调”）与“加入场景”按钮。
+- **渲染版本归档**：`GET /v1/projects/{id}/blender/renders` 除当前规格版本的效果图外，额外返回 `versions`（所有历史版本目录的渲染图分组），图库标签提供「版本对比」下拉，可并排比较任意两个规格版本的同一机位，无需重新渲染。
 
 同项目内的刷新保留当前相机视角，切换项目才重置到设计机位。原生渲染的定制沙发按 `cushion_count` 参数化生成坐垫与靠包数量。
 
-AutoCAD 平面链路使用 `ezdxf` 生成可编辑 DXF，图层包含 `A-WALL`、`A-ROOM`、`A-OPENING` 以及冷/热水、排水、强电、弱电、燃气图层。检测到本机 AutoCAD 2013 安装在 `E:\CAD2013\AutoCAD 2013\acad.exe`；调用导出接口时可用 `open_document=true` 自动打开生成的 DXF。DWG 另存由 AutoCAD 完成，避免在服务端伪造 DWG 转换结果。
+AutoCAD 平面链路使用 `ezdxf` 生成可编辑 DXF，图层包含 `A-WALL`、`A-ROOM`、`A-OPENING` 以及冷/热水、排水、强电、弱电、燃气图层；DXF 含 `A3`（建筑平面，冻结水电层）与 `A3-MEP`（水电综合图）两个图纸空间布局。PDF 导出同样是两页：第 1 页住宅平面施工图，第 2 页「住宅水电综合图」（浅色房间底图 + 六系统管线路由 + 点位符号 + 图例 + 独立图号 M-xxx）。检测到本机 AutoCAD 2013 安装在 `E:\CAD2013\AutoCAD 2013\acad.exe`；调用导出接口时可用 `open_document=true` 自动打开生成的 DXF。DWG 另存由 AutoCAD 完成，避免在服务端伪造 DWG 转换结果。
 
 项目现在自带一个本地 Blend-MCP stdio Server，不需要额外安装 MCP SDK：`python -m residential_design.blender_mcp_server`。它实现 MCP JSON-RPC 的 `initialize`、`tools/list` 和 `tools/call`，提供 `blender_version`、`render_scene` 两个工具；后端通过 `blender_mcp_client.py` 启动并调用它，再由 Server 调用 Blender 5.2。若要替换为其他 MCP Server，可设置 `BLENDER_MCP_COMMAND`；HTTP Server 可设置 `BLENDER_MCP_ENDPOINT` 作为后续扩展入口。接口会明确返回当前是否使用内置 Server。
 

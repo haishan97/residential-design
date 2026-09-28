@@ -576,6 +576,125 @@ def build_a3_pdf(
     drawing.drawCentredString(0, 0, f"{vertical_value}")
     drawing.restoreState()
     drawing.showPage()
+
+    # ---- Page 2: MEP composite (水电综合图) ----
+    drawing.setStrokeColor(black)
+    drawing.setLineWidth(0.25 * mm)
+    drawing.rect(5 * mm, 5 * mm, 410 * mm, 287 * mm, stroke=1, fill=0)
+    drawing.setLineWidth(0.35 * mm)
+    drawing.rect(25 * mm, 10 * mm, 385 * mm, 277 * mm, stroke=1, fill=0)
+    title_left, title_bottom, title_right, title_top = 230, 10, 410, 50
+    drawing.rect(
+        title_left * mm, title_bottom * mm,
+        (title_right - title_left) * mm, (title_top - title_bottom) * mm,
+        stroke=1, fill=0,
+    )
+    for y in (20, 30, 40):
+        line(title_left, y, title_right, y)
+    for x in (270, 320, 365):
+        line(x, title_bottom, x, title_top)
+    mep_title_fields = (
+        (232, 42, "项目"),
+        (272, 42, project_name[:20]),
+        (232, 32, "图名"),
+        (272, 32, "住宅水电综合图"),
+        (232, 22, "比例"),
+        (272, 22, f"1:{scale}"),
+        (322, 22, "图幅 A3"),
+        (367, 22, f"规格 v{preview.spec_version}"),
+        (232, 12, "单位 mm"),
+        (272, 12, date.today().isoformat()),
+        (322, 12, "图号"),
+        (367, 12, f"M-{preview.spec_version:03d}"),
+    )
+    for x, y, value in mep_title_fields:
+        drawing.drawString(x * mm, (y + 2.4) * mm, value)
+    drawing.setFont("STSong-Light", 5.0 * mm)
+    drawing.drawString(28 * mm, 280 * mm, "住宅水电综合图")
+    drawing.setFont("STSong-Light", 2.5 * mm)
+    drawing.drawRightString(408 * mm, 282 * mm, "点位与路由为确定性参考设计 | 施工前须现场复核")
+    drawing.drawString(28 * mm, 18 * mm, f"制图依据  {DRAWING_STANDARDS}")
+    drawing.drawString(28 * mm, 13 * mm, "W=给水 D=排水 E=强电 EL=弱电 G=燃气；标高单位 mm。")
+
+    # Light plan context so routes read against rooms and walls.
+    drawing.setFillColor(HexColor("#f7f9f8"))
+    for room in preview.construction.rooms:
+        path = drawing.beginPath()
+        path.moveTo(*plan_xy(room.boundary[0]))
+        for point in room.boundary[1:]:
+            path.lineTo(*plan_xy(point))
+        path.close()
+        drawing.drawPath(path, stroke=0, fill=1)
+    drawing.setFillColor(black)
+    drawing.setStrokeColor(HexColor("#9aa5a0"))
+    drawing.setLineWidth(0.3 * mm)
+    for wall in preview.construction.walls:
+        drawing.line(*plan_xy(wall.start), *plan_xy(wall.end))
+    drawing.setFont("STSong-Light", 6)
+    for room in preview.construction.rooms:
+        xs = [point.x_mm for point in room.boundary]
+        ys = [point.y_mm for point in room.boundary]
+        x = (origin_x + sum(xs) / len(xs) / scale) * mm
+        y = (origin_y + sum(ys) / len(ys) / scale) * mm
+        drawing.setFillColor(HexColor("#6f7a75"))
+        drawing.drawCentredString(x, y, room.name)
+
+    mep_colors = {
+        "cold_water": "#2778c8",
+        "hot_water": "#d64c3f",
+        "drainage": "#606a65",
+        "power": "#d7941c",
+        "weak_current": "#6e58a5",
+        "gas": "#278c65",
+    }
+    drawn_systems: set[str] = set()
+    drawing.setLineWidth(0.5 * mm)
+    for route in preview.mep.routes:
+        if not route.points:
+            continue
+        drawing.setStrokeColor(HexColor(mep_colors.get(route.system, "#444444")))
+        path = drawing.beginPath()
+        path.moveTo(*plan_xy(route.points[0]))
+        for point in route.points[1:]:
+            path.lineTo(*plan_xy(point))
+        drawing.drawPath(path, stroke=1, fill=0)
+        drawn_systems.add(route.system)
+    for mep_point in preview.mep.points:
+        color = mep_colors.get(mep_point.system, "#444444")
+        x, y = plan_xy(mep_point.position)
+        drawing.setFillColor(HexColor(color))
+        size = 1.6 * mm
+        if mep_point.system in {"cold_water", "hot_water", "gas"}:
+            drawing.circle(x, y, size, stroke=0, fill=1)
+        elif mep_point.system == "drainage":
+            drawing.rect(x - size, y - size, size * 2, size * 2, stroke=0, fill=1)
+        else:
+            drawing.rect(x - size * 0.8, y - size * 0.8, size * 1.6, size * 1.6, stroke=0, fill=1)
+        drawn_systems.add(mep_point.system)
+
+    # Legend (bottom-left of drawing area).
+    legend_labels = {
+        "cold_water": "冷水",
+        "hot_water": "热水",
+        "drainage": "排水",
+        "power": "强电",
+        "weak_current": "弱电",
+        "gas": "燃气",
+    }
+    legend_x, legend_y = 32 * mm, 58 * mm
+    drawing.setFillColor(black)
+    drawing.setFont("STSong-Light", 3 * mm)
+    drawing.drawString(legend_x, legend_y + 6 * mm, "图例")
+    for index, system in enumerate(sorted(drawn_systems, key=lambda item: list(mep_colors).index(item))):
+        row_x = legend_x + (index % 3) * 46 * mm
+        row_y = legend_y - (index // 3) * 7 * mm
+        drawing.setFillColor(HexColor(mep_colors[system]))
+        drawing.rect(row_x, row_y - 1.2 * mm, 5 * mm, 3.2 * mm, stroke=0, fill=1)
+        drawing.setFillColor(black)
+        drawing.setFont("STSong-Light", 3 * mm)
+        drawing.drawString(row_x + 6.5 * mm, row_y - 1 * mm, legend_labels.get(system, system))
+
+    drawing.showPage()
     drawing.save()
     return output_path, scale
 

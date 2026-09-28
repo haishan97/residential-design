@@ -269,3 +269,31 @@ async def test_custom_furniture_rejects_bad_upload(client):
         files=files,
     )
     assert response.status_code == 422
+
+
+async def test_render_archive_groups_by_spec_version(client, tmp_path):
+    """The renders endpoint lists the current version and archives older ones."""
+    project_id = await create_project(client)
+    preview = (await client.get(f"/v1/projects/{project_id}/preview")).json()
+    views = preview["render"]["camera_views"]
+    assert views, "expected designed camera views"
+    blender_root = tmp_path / "blender" / project_id
+    current = blender_root / "v1"
+    archived = blender_root / "v2"
+    current.mkdir(parents=True)
+    archived.mkdir(parents=True)
+    for directory, marker in ((current, "v1"), (archived, "v2")):
+        for index, view in enumerate(views):
+            name = "render.png" if index == 0 else f"render-{view['id']}.png"
+            (directory / name).write_bytes(
+                bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + marker.encode()
+            )
+    renders = (await client.get(f"/v1/projects/{project_id}/blender/renders")).json()
+    assert renders["spec_version"] == 1
+    assert len(renders["images"]) == len(views)
+    versions = {int(group["spec_version"]): group["images"] for group in renders["versions"]}
+    assert 2 in versions
+    assert len(versions[2]) == len(views)
+    # download URLs must carry the correct version segment.
+    assert "/renders/v2/" in versions[2][0]["download_url"]
+    assert "/renders/v1/" in renders["images"][0]["download_url"]

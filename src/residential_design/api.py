@@ -1233,6 +1233,56 @@ async def render_project_blender(
     return result.model_copy(update={"images": images})
 
 
+def _scan_render_version(
+    root: Path,
+    version: int,
+    project_id: str,
+    camera_views: list,
+) -> list[dict[str, str]]:
+    """List rendered images in one version directory (filesystem is the archive)."""
+    images: list[dict[str, str]] = []
+    seen: set[Path] = set()
+    if not root.is_dir():
+        return images
+    for index, view in enumerate(camera_views):
+        path = root / ("render.png" if index == 0 else f"render-{view.id}.png")
+        if not path.is_file():
+            continue
+        seen.add(path)
+        images.append(
+            {
+                "id": view.id,
+                "label": view.label,
+                "download_url": f"/v1/projects/{project_id}/blender/renders/v{version}/{path.name}",
+            }
+        )
+    for path in sorted(root.glob("render*.png")):
+        if not path.is_file() or path in seen:
+            continue
+        profile = path.stem.removeprefix("render-")
+        view = camera_views[0] if camera_views else None
+        for candidate in sorted(camera_views, key=lambda item: len(item.id), reverse=True):
+            suffix = f"-{candidate.id}"
+            if profile.endswith(suffix):
+                profile = profile[: -len(suffix)]
+                view = candidate
+                break
+        if path.name == "render.png" and view is None:
+            view_id = "render"
+            label = "主视角"
+        else:
+            view_id = f"{profile}:{view.id if view else 'camera'}"
+            label = f"{_render_profile_label(profile)} · {view.label if view else '效果图'}"
+        images.append(
+            {
+                "id": view_id,
+                "label": label,
+                "download_url": f"/v1/projects/{project_id}/blender/renders/v{version}/{path.name}",
+            }
+        )
+    return images
+
+
 @app.get("/v1/projects/{project_id}/blender/renders")
 async def list_project_blender_renders(
     project_id: str,
@@ -1245,42 +1295,35 @@ async def list_project_blender_renders(
         preview = _build_project_preview(store, current.spec)
     except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    root = settings.database_path.resolve().parent / "blender" / project_id / f"v{version}"
-    images: list[dict[str, str]] = []
-    seen: set[Path] = set()
-    if root.is_dir():
-        for index, view in enumerate(preview.render.camera_views):
-            path = root / ("render.png" if index == 0 else f"render-{view.id}.png")
-            if not path.is_file():
-                continue
-            seen.add(path)
-            images.append(
-                {
-                    "id": view.id,
-                    "label": view.label,
-                    "download_url": f"/v1/projects/{project_id}/blender/renders/v{version}/{path.name}",
-                }
+    base = settings.database_path.resolve().parent / "blender" / project_id
+    root = base / f"v{version}"
+    images = _scan_render_version(
+        root, version, project_id, preview.render.camera_views
+    )
+    # Archive: every version directory that holds renders, so clients can
+    # compare any two spec versions without re-rendering.
+    versions: list[dict[str, object]] = []
+    for vdir in sorted(base.glob("v*"), key=lambda item: item.name):
+        try:
+            archived_version = int(vdir.name.removeprefix("v"))
+        except ValueError:
+            continue
+        if archived_version == version:
+            continue
+        archived_images = _scan_render_version(
+            vdir, archived_version, project_id, preview.render.camera_views
+        )
+        if archived_images:
+            versions.append(
+                {"spec_version": archived_version, "images": archived_images}
             )
-        for path in sorted(root.glob("render*.png")):
-            if not path.is_file() or path in seen:
-                continue
-            profile = path.stem.removeprefix("render-")
-            view = preview.render.camera_views[0] if preview.render.camera_views else None
-            for candidate in sorted(preview.render.camera_views, key=lambda item: len(item.id), reverse=True):
-                suffix = f"-{candidate.id}"
-                if profile.endswith(suffix):
-                    profile = profile[: -len(suffix)]
-                    view = candidate
-                    break
-            view_id = f"{profile}:{view.id if view else 'camera'}"
-            images.append(
-                {
-                    "id": view_id,
-                    "label": f"{_render_profile_label(profile)} · {view.label if view else '效果图'}",
-                    "download_url": f"/v1/projects/{project_id}/blender/renders/v{version}/{path.name}",
-                }
-            )
-    return {"project_id": project_id, "spec_version": version, "images": images}
+    versions.sort(key=lambda item: int(item["spec_version"]), reverse=True)
+    return {
+        "project_id": project_id,
+        "spec_version": version,
+        "images": images,
+        "versions": versions,
+    }
 
 
 def _render_profile_label(profile: str) -> str:

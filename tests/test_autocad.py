@@ -63,10 +63,14 @@ def test_a3_dxf_and_pdf_have_full_sheet_layout(tmp_path):
 
     pdf_path, pdf_scale = build_a3_pdf(preview, tmp_path / "a3-plan.pdf", "105sqm")
     reader = PdfReader(pdf_path)
-    assert len(reader.pages) == 1
+    # Page 1 = architecture plan, page 2 = MEP composite (水电综合图).
+    assert len(reader.pages) == 2
     page = reader.pages[0]
     assert round(float(page.mediabox.width) * 25.4 / 72) == 420
     assert round(float(page.mediabox.height) * 25.4 / 72) == 297
+    mep_page_text = reader.pages[1].extract_text()
+    assert "住宅水电综合图" in mep_page_text
+    assert f"M-{preview.spec_version:03d}" in mep_page_text
     assert dxf_scale == pdf_scale == 50
 
 

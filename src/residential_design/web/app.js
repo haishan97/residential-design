@@ -7,7 +7,7 @@ const state = {
   cadViewBox: { x: 0, y: 0, width: 900, height: 620 },
   cadObjects: new Map(), cadSelected: null, measurePoints: [], drag: null,
   layerVisibility: {},
-  mepFilter: "all", renderImages: [], catalog: { assets: [], materials: [] },
+  mepFilter: "all", renderImages: [], renderVersions: [], compareA: null, compareB: null, catalog: { assets: [], materials: [] },
   cases: [], caseStyle: "all",
   processTask: null, processEvents: [], processPollTimer: null,
   drawingFiles: [], drawingExports: [], cadIngestions: [], selectedCadIngestion: null, autocadInfo: null,
@@ -375,6 +375,7 @@ async function selectProject(id) {
     state.cadIngestions = cadIngestions;
     state.catalog = catalog;
     state.renderImages = renders.images || [];
+    state.renderVersions = renders.versions || [];
     state.selectedCadIngestion = cadIngestions.find((item) => item.status === "ready" || item.status === "confirmed") || null;
     renderProjectHeader();
     renderMessages(messages);
@@ -1173,9 +1174,54 @@ function renderRenderDock() {
   const host = $("#render-dock-gallery");
   const items = state.renderImages || [];
   $("#render-count").textContent = items.length;
-  host.innerHTML = items.length
+  const versionOptions = (selected) => {
+    const options = [`<option value="">—</option>`];
+    if (items.length) options.push(`<option value="${state.project?.spec.spec_version}">v${state.project?.spec.spec_version}（当前）</option>`);
+    for (const group of state.renderVersions || []) {
+      options.push(`<option value="${group.spec_version}" ${String(group.spec_version) === String(selected) ? "selected" : ""}>v${group.spec_version}</option>`);
+    }
+    return options.join("");
+  };
+  const compareBar = state.renderVersions?.length
+    ? `<div class="compare-bar"><span>版本对比</span>
+        <select id="compare-a">${versionOptions(state.compareA)}</select>
+        <select id="compare-b">${versionOptions(state.compareB)}</select>
+      </div>
+      <div class="compare-grid" id="compare-grid"></div>`
+    : "";
+  host.innerHTML = (items.length
     ? items.map((item) => `<figure class="render-result"><a href="${item.download_url}" target="_blank" rel="noopener"><img src="${item.download_url}" alt="${escapeHtml(item.label || item.id)}" loading="lazy"></a><figcaption><span>${escapeHtml(item.label || item.id)}</span><a href="${item.download_url}" download>PNG</a></figcaption></figure>`).join("")
-    : `<div class="artifact-empty">当前规格版本尚未渲染出图，点击「渲染出图」生成。</div>`;
+    : `<div class="artifact-empty">当前规格版本尚未渲染出图，点击「渲染出图」生成。</div>`) + compareBar;
+
+  const imagesForVersion = (v) => {
+    if (String(v) === String(state.project?.spec.spec_version)) return items;
+    const group = (state.renderVersions || []).find((entry) => String(entry.spec_version) === String(v));
+    return group ? group.images : [];
+  };
+  const drawCompare = () => {
+    const grid = $("#compare-grid");
+    if (!grid) return;
+    grid.innerHTML = [state.compareA, state.compareB].map((v) => {
+      const images = v ? imagesForVersion(v) : [];
+      const first = images[0];
+      return first
+        ? `<figure class="render-result"><img src="${first.download_url}" alt="v${v}"><figcaption><span>v${v} · ${escapeHtml(first.label || "")}</span></figcaption></figure>`
+        : `<div class="artifact-empty">v${v || "—"} 无渲染图</div>`;
+    }).join("");
+  };
+  const selectA = $("#compare-a");
+  const selectB = $("#compare-b");
+  if (selectA && selectB) {
+    selectA.addEventListener("change", () => { state.compareA = selectA.value || null; drawCompare(); });
+    selectB.addEventListener("change", () => { state.compareB = selectB.value || null; drawCompare(); });
+    if (state.compareA === null && state.renderVersions?.length) {
+      state.compareA = String(state.project?.spec.spec_version);
+      state.compareB = String(state.renderVersions[0].spec_version);
+      selectA.value = state.compareA;
+      selectB.value = state.compareB;
+    }
+    drawCompare();
+  }
 }
 
 function renderEffectGallery(show = false) {
@@ -1457,6 +1503,7 @@ $$('[data-blender-toggle]').forEach((button) => button.addEventListener("click",
   button.classList.toggle("active");
   if (button.dataset.blenderToggle === "walls") blender.setWallsTransparent(button.classList.contains("active"));
   else if (button.dataset.blenderToggle === "floor") blender.setFloorSlabVisible(button.classList.contains("active"));
+  else if (button.dataset.blenderToggle === "snap") blender.setSnapToWall(button.classList.contains("active"));
   else blender.setMepVisible(button.classList.contains("active"));
 }));
 $("#render-effects").addEventListener("click", renderBlenderEffects);
