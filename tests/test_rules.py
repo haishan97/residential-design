@@ -75,5 +75,5 @@ def test_entry_door_candidate_dimension_is_checked():
 
     result = validate_spec(spec)
 
-    assert result.checked_rule_count == 10
+    assert result.checked_rule_count == 12
     assert any(item.rule_id == "CANDIDATE.CN.RES.ENTRY_DOOR.MIN" for item in result.findings)

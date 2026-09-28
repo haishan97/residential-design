@@ -108,3 +108,33 @@ def test_wall_mounted_assets_are_not_floor_assets():
     assert not is_floor_asset(ac)
     sofa = next(a for a in preview.render.assets if a.category == "sofa")
     assert is_floor_asset(sofa)
+
+
+def test_open_kitchen_gas_alarm_and_fridge_circuit_rules():
+    """水电规则：开放式厨房须燃气报警；冰箱建议独立回路。"""
+    from residential_design.models import ObjectIntent
+    from residential_design.rules import validate_spec
+
+    open_spec = ProjectSpec(
+        source_text="110平方米开放式厨房新房，需要冰箱",
+        project_context=ProjectContext(
+            area_min_m2=110, area_max_m2=110, floor_height_mm=2800,
+            structure_type="frame", building_condition="new",
+            kitchen_type="open", bathroom_count=1,
+        ),
+        object_intents=[ObjectIntent(category="refrigerator")],
+    )
+    rule_ids = [f.rule_id for f in validate_spec(open_spec).findings]
+    assert "MEP.GAS.OPEN_KITCHEN.ALARM" in rule_ids
+    assert "MEP.FRIDGE.DEDICATED_CIRCUIT" in rule_ids
+
+    closed_spec = ProjectSpec(
+        source_text="90平方米封闭厨房",
+        project_context=ProjectContext(
+            area_min_m2=90, area_max_m2=90, floor_height_mm=2800,
+            structure_type="frame", kitchen_type="closed", bathroom_count=1,
+        ),
+    )
+    closed_ids = [f.rule_id for f in validate_spec(closed_spec).findings]
+    assert "MEP.GAS.OPEN_KITCHEN.ALARM" not in closed_ids
+    assert "MEP.FRIDGE.DEDICATED_CIRCUIT" not in closed_ids

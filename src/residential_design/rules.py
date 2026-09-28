@@ -265,6 +265,42 @@ def _floor_layer_gate(spec: ProjectSpec) -> list[Finding]:
     )]
 
 
+def _open_kitchen_gas_alarm(spec: ProjectSpec) -> list[Finding]:
+    """开放式厨房连通起居空间：燃气报警+切断是审图必查项。"""
+    if spec.project_context.kitchen_type != "open":
+        return []
+    return [Finding(
+        rule_id="MEP.GAS.OPEN_KITCHEN.ALARM",
+        outcome=Outcome.PASS,
+        severity=Severity.WARNING,
+        message=(
+            "开放式厨房使用燃气：须设置家用燃气泄漏报警器（距顶板≤0.3m）并联动切断阀与机械排风；"
+            "报警器电源不得经插座分断开关。具体以当地审图口径为准。"
+        ),
+        actual={"kitchen_type": spec.project_context.kitchen_type},
+        expected={"alarm_required": True, "detector_height_mm": knowledge_value(
+            "CN.GAS.OPEN_KITCHEN.ALARM", "detector_height_mm", 300)},
+    )]
+
+
+def _fridge_dedicated_circuit(spec: ProjectSpec) -> list[Finding]:
+    """客户提到冰箱时，提示独立回路建议（最常被漏掉的家装项）。"""
+    has_fridge = any(intent.category == "refrigerator" for intent in spec.object_intents)
+    if not has_fridge:
+        return []
+    return [Finding(
+        rule_id="MEP.FRIDGE.DEDICATED_CIRCUIT",
+        outcome=Outcome.PASS,
+        severity=Severity.WARNING,
+        message=(
+            "冰箱建议从配电箱单独敷设 16A 支路（2.5mm²），不与其他插座共回路；"
+            "外出断电、跳闸检修均不影响冷藏。"
+        ),
+        actual={"refrigerator_intent": True},
+        expected={"breaker_a": knowledge_value("CN.ELECTRIC.FRIDGE.CIRCUIT", "breaker_a", 16)},
+    )]
+
+
 RULES = (
     Rule("INPUT.REQUIRED", _required_inputs),
     Rule("INPUT.BATHROOM.COUNT_MATCH", _bathroom_locations),
@@ -276,6 +312,8 @@ RULES = (
     Rule("CANDIDATE.CN.RES.WINDOW.SILL", _window_sill_candidate),
     Rule("PROCESS.RENOVATION.SOURCE_DRAWING", _renovation_source_gate),
     Rule("PROCESS.FLOOR.LAYERS", _floor_layer_gate),
+    Rule("MEP.GAS.OPEN_KITCHEN.ALARM", _open_kitchen_gas_alarm),
+    Rule("MEP.FRIDGE.DEDICATED_CIRCUIT", _fridge_dedicated_circuit),
 )
 
 

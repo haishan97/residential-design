@@ -104,6 +104,109 @@ function colorChipStyle(identifier) {
   return "#777";
 }
 
+function renderClarifications(questions) {
+  const band = $("#clarify-band");
+  const list = $("#clarify-list");
+  if (!band || !list) return;
+  const open = (questions || []).filter((q) => q.category === "required");
+  band.hidden = open.length === 0;
+  $("#clarify-count").textContent = `${open.length} 项`;
+  if (!open.length) {
+    list.innerHTML = "";
+    return;
+  }
+  list.innerHTML = open.map((question) => {
+    const why = question.why ? `<p class="clarify-why">${escapeHtml(question.why)}</p>` : "";
+    let body = "";
+    if (question.options?.length) {
+      body = `<div class="clarify-options">${question.options.map(
+        (option) => `<button type="button" class="clarify-option" data-question="${escapeHtml(question.id)}" data-value='${escapeHtml(JSON.stringify(option.value))}'>${escapeHtml(option.label)}</button>`,
+      ).join("")}</div>`;
+    } else if (question.id === "required.area_range") {
+      body = `<div class="clarify-inputs">
+        <label>最小 ㎡<input type="number" min="5" max="2000" step="1" id="area-min" placeholder="85"></label>
+        <label>最大 ㎡<input type="number" min="5" max="2000" step="1" id="area-max" placeholder="95"></label>
+        <button type="button" class="primary clarify-submit" data-question="${escapeHtml(question.id)}" data-kind="area_range">确认</button>
+      </div>`;
+    } else if (question.id === "required.floor_height") {
+      body = `<div class="clarify-inputs">
+        <label>层高<input type="number" min="2" max="6" step="0.01" id="floor-height-value" placeholder="2.8"></label>
+        <label>单位<select id="floor-height-unit"><option value="m">米</option><option value="mm">毫米</option></select></label>
+        <button type="button" class="primary clarify-submit" data-question="${escapeHtml(question.id)}" data-kind="floor_height">确认</button>
+      </div>`;
+    } else if (question.id === "required.bathrooms") {
+      body = `<div class="clarify-inputs">
+        <label>数量<input type="number" min="0" max="10" step="1" id="bath-count" value="1"></label>
+        <label>位置（顿号分隔）<input type="text" id="bath-locations" placeholder="主卧、公区"></label>
+        <button type="button" class="primary clarify-submit" data-question="${escapeHtml(question.id)}" data-kind="bathrooms">确认</button>
+      </div>`;
+    }
+    return `<article class="clarify-card" data-question-id="${escapeHtml(question.id)}">
+      <header><b>${escapeHtml(question.prompt)}</b><span class="clarify-blocking">必答</span></header>
+      ${why}${body}
+    </article>`;
+  }).join("");
+
+  $$("#clarify-list .clarify-option").forEach((button) => button.addEventListener("click", () => {
+    submitClarification(button.dataset.question, JSON.parse(button.dataset.value));
+  }));
+  $$("#clarify-list .clarify-submit").forEach((button) => button.addEventListener("click", () => {
+    submitClarificationInput(button.dataset.question, button.dataset.kind);
+  }));
+}
+
+async function submitClarification(questionId, value) {
+  if (!state.project) return;
+  try {
+    await api(`/v1/projects/${state.activeId}/clarifications`, {
+      method: "POST",
+      body: JSON.stringify({
+        base_spec_version: state.project.spec.spec_version,
+        answers: [{ question_id: questionId, value }],
+      }),
+    });
+    showToast("已确认，规格已更新。", "success", 2400);
+    await loadProjects();
+    await selectProject(state.activeId);
+  } catch (error) {
+    showError(error);
+  }
+}
+
+function submitClarificationInput(questionId, kind) {
+  if (kind === "area_range") {
+    const minValue = Number($("#area-min").value);
+    const maxValue = Number($("#area-max").value);
+    if (!(minValue >= 5 && maxValue >= minValue && maxValue <= 2000)) {
+      showToast("面积范围无效：需要 5–2000 ㎡，且最小 ≤ 最大。", "error");
+      return;
+    }
+    submitClarification(questionId, { min_m2: minValue, max_m2: maxValue });
+  } else if (kind === "floor_height") {
+    const value = Number($("#floor-height-value").value);
+    const unit = $("#floor-height-unit").value;
+    const valid = unit === "m" ? value >= 2 && value <= 6 : value >= 2000 && value <= 6000;
+    if (!valid) {
+      showToast("层高无效：2–6 米（或 2000–6000 毫米）。", "error");
+      return;
+    }
+    submitClarification(questionId, { value, unit });
+  } else if (kind === "bathrooms") {
+    const count = Number($("#bath-count").value);
+    const locations = $("#bath-locations").value
+      .split(/[、,，;；\s]+/).map((item) => item.trim()).filter(Boolean);
+    if (!(count >= 0 && count <= 10)) {
+      showToast("卫生间数量无效（0–10）。", "error");
+      return;
+    }
+    if (count > 0 && !locations.length) {
+      showToast("请填写卫生间位置（如：主卧、公区）。", "error");
+      return;
+    }
+    submitClarification(questionId, { count, locations });
+  }
+}
+
 function refreshIcons() {
   window.lucide?.createIcons({ attrs: { "aria-hidden": "true" } });
 }
@@ -261,6 +364,7 @@ async function selectProject(id) {
     renderMessages(messages);
     renderMemory(memories);
     renderWorkflow(workflow);
+    renderClarifications(project.questions || []);
     compileWorkbenches();
     renderDrawingFiles();
     renderDrawingExports();

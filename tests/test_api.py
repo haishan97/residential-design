@@ -276,7 +276,7 @@ async def test_message_task_records_real_stages_and_is_project_isolated(
             assert all(event["status"] == "complete" for event in events)
             completion = events[-1]["metadata"]
             assert completion["model"] == "mock-intent-v1"
-            assert completion["checked_rule_count"] == 10
+            assert completion["checked_rule_count"] == 12
             assert completion["cad"]["walls"] > 0
             assert completion["mep"]["points"] > 0
             assert completion["scene_objects"] > 0

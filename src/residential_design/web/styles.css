@@ -665,6 +665,43 @@ h1 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 650; }
 #cad-zoom, #scene-stats { font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
 .blender-status { background: #191d20; }
 
+/* ============ Clarification Q&A ============ */
+.clarify-band {
+  padding: 12px 18px 14px;
+  border-bottom: 1px solid var(--hairline);
+  background: linear-gradient(180deg, rgba(63, 182, 201, 0.07), transparent);
+}
+.clarify-intro { margin: 0 0 10px; font-size: 10.5px; color: var(--ink-3); line-height: 1.5; }
+.clarify-card {
+  border: 1px solid var(--accent-line); border-radius: var(--r-md);
+  background: var(--panel-2); padding: 9px 11px; margin-bottom: 8px;
+}
+.clarify-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.clarify-card b { font-size: 12px; font-weight: 650; }
+.clarify-blocking {
+  padding: 2px 8px; border-radius: 99px; white-space: nowrap;
+  font-size: 9.5px; font-weight: 700; color: var(--warn); background: var(--warn-dim);
+}
+.clarify-why { margin: 4px 0 8px; font-size: 10.5px; color: var(--ink-3); line-height: 1.5; }
+.clarify-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.clarify-option {
+  padding: 6px 13px; border-radius: var(--r-md);
+  border: 1px solid var(--hairline-2); background: var(--raise);
+  color: var(--ink); font-size: 11.5px; font-weight: 600;
+  transition: border-color 0.12s, background 0.12s;
+}
+.clarify-option:hover { border-color: var(--accent); background: var(--accent-dim); color: var(--accent-strong); }
+.clarify-inputs { display: flex; flex-wrap: wrap; gap: 7px; align-items: end; }
+.clarify-inputs label { display: grid; gap: 3px; font-size: 10px; color: var(--ink-3); font-weight: 600; }
+.clarify-inputs input, .clarify-inputs select {
+  height: 30px; min-width: 90px;
+  border: 1px solid var(--hairline-2); border-radius: var(--r-sm);
+  background: var(--panel-2); color: var(--ink); font-size: 12px; padding: 0 8px;
+  font-family: var(--mono);
+}
+.clarify-inputs input:focus, .clarify-inputs select:focus { outline: none; border-color: var(--accent-line); }
+.clarify-inputs .clarify-submit { min-height: 30px; padding: 0 14px; font-size: 11.5px; }
+
 /* ============ Furniture studio controls ============ */
 .property-controls {
   margin-top: 10px; padding-top: 9px;
