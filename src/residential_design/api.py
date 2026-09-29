@@ -17,7 +17,6 @@ from collections.abc import AsyncIterator
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -488,28 +487,6 @@ app = FastAPI(
     description="LLM intent extraction with deterministic clarification and validation.",
     lifespan=lifespan,
 )
-
-# CORS is disabled by default because the bundled web workbench is served from
-# this same origin. Set DESIGN_CORS_ORIGINS to an explicit, comma-separated
-# allow-list (e.g. "https://design.example.com") when the front-end is hosted
-# elsewhere. Never use "*" together with DESIGN_API_TOKEN: credentialed
-# cross-origin requests would leak the bearer token to any site.
-_cors_origins = [
-    origin.strip() for origin in get_settings().cors_origins.split(",") if origin.strip()
-]
-if _cors_origins:
-    if "*" in _cors_origins and get_settings().api_token is not None:
-        logger.warning(
-            "DESIGN_CORS_ORIGINS 包含 *，但已启用 API 令牌；"
-            "跨域调用方将无法携带凭据，请改为显式来源列表。"
-        )
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=_cors_origins,
-        allow_credentials=False,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
 
 
 @app.middleware("http")

@@ -53,12 +53,6 @@ class Settings(BaseSettings):
     # Unset keeps the loopback single-user behaviour; set it before exposing
     # the service beyond 127.0.0.1.
     api_token: SecretStr | None = None
-    # Comma-separated CORS allow-list (e.g. "https://design.example.com").
-    # Empty means same-origin only, which is correct for the bundled workbench.
-    cors_origins: str = ""
-    # TTL (days) for orphaned files in the uploads staging directory; a
-    # background sweep at startup removes anything older than this.
-    upload_ttl_days: int = 7
 
 
 @dataclass(frozen=True)
@@ -288,52 +282,8 @@ def resolve_provider_connection(
     )
 
 
-# Well-known placeholder secret values that must never be used in a real
-# deployment. Rejecting them at startup prevents accidentally shipping an
-# unprotected or misconfigured service.
-_PLACEHOLDER_SECRETS = frozenset(
-    {
-        "replace-me",
-        "replace_me",
-        "changeme",
-        "change-me",
-        "secret",
-        "password",
-        "test",
-        "dummy",
-        "example",
-        "sk-test",
-        "your-api-key",
-        "your_api_key",
-    }
-)
-
-
-def _is_placeholder(value: str | None) -> bool:
-    if value is None:
-        return False
-    normalized = value.strip().casefold()
-    if not normalized:
-        return False
-    if normalized in _PLACEHOLDER_SECRETS:
-        return True
-    return normalized.startswith("replace-me") or normalized.startswith("replace_me")
-
-
 def load_settings() -> Settings:
-    settings = Settings()
-    problems: list[str] = []
-    if _is_placeholder(settings.model_api_key and settings.model_api_key.get_secret_value()):
-        problems.append(
-            "DESIGN_MODEL_API_KEY 使用了占位符值；请配置真实密钥或移除该变量。"
-        )
-    if _is_placeholder(settings.api_token and settings.api_token.get_secret_value()):
-        problems.append(
-            "DESIGN_API_TOKEN 使用了占位符值；请配置真实令牌或移除该变量。"
-        )
-    if problems:
-        raise ProviderConfigurationError("; ".join(problems))
-    return settings
+    return Settings()
 
 
 def resolve_role_model(
