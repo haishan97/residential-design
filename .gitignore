@@ -1,16 +1,7 @@
-.venv/
+# Python compiled files
 __pycache__/
-*.py[cod]
-.pytest_cache/
-.coverage
-htmlcov/
-.env
-artifacts/
-data/runtime/
+*.pyc
 
-.mimosa/
-.playwright-cli/
-.v2c/
-.video_agent/
-output/
-tmp/
+# Logs and temp files
+*.log
+*.tmp
