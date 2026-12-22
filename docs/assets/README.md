@@ -19,7 +19,8 @@
 - WebGL 绑定优先级：**approved 真实商品绑定 → 运行时程序化资产 → 随包 CC0 `MODEL_LIBRARY` → 程序化基础几何回退**。
 - 当前目录绑定（按资产类别显式映射，避免误配到茶几/衣柜等）：`sofa_3seat_modern → KIVIK 三人沙发`、`bed_queen_soft → SLATTUM 双人床`、`dining_table_6 → EKEDALEN 餐桌`、`tv_cabinet_1800 → BESTÅ 电视柜`。采用 `contain` 等比适配，保持原始比例并落地。
 - 边界：这些是**近似外观模型**（`approximate=true`、`needs_verification=true`、`license=User-Provided-1.0`、`commercial_use=false`、`redistributable=false`），不是 3DGS、摄影测量或生产级 CAD；加载失败自动保留原程序化几何，不影响场景可用性。
-- 本地联调（2026-12-22）：示例项目 10/10 模型加载成功、0 失败；床（3 处）与餐桌（2 处）实际由运行时程序化 GLB 渲染，主沙发按优先级由 CC-BY Wayfair 真实商品模型覆盖。
+- **Blender 原生渲染同步接入**：`blender.py` 在渲染 payload 中传入运行时资产路径，`blender_worker.py` 读取 `llm-procedural` 记录并以 `contain` 等比方式导入 GLB；优先级同样是 approved 真实商品 → 运行时程序化资产 → 随包 CC0 → 程序化几何，任一读取/导入失败自动回退，不影响出图。
+- 本地联调（2026-12-22）：示例项目 WebGL 10/10 模型加载成功、0 失败；床（3 处）与餐桌（2 处）实际由运行时程序化 GLB 渲染，主沙发按优先级由 CC-BY Wayfair 真实商品模型覆盖。Blender 原生渲染（EEVEE standard，5 机位，约 50 s）成功；保存的 `.blend` 中确认 `procedural:user_9dacb8588630`（餐桌）2 个网格、`procedural:user_13cdb09ebc5c`（床）3 个网格，全屋鸟瞰可见新餐桌。
 
 ## 定位
 

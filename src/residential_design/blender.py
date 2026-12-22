@@ -107,6 +107,15 @@ async def render_preview(
     ) as handle:
         payload = preview.model_dump(mode="json")
         payload["render_options"] = options.model_dump(mode="json")
+        model_root = (
+            settings.procedural_model_root.expanduser().resolve()
+            if settings.procedural_model_root is not None
+            else settings.user_asset_path.expanduser().resolve().parent / "procedural_models"
+        )
+        payload["runtime_assets"] = {
+            "user_asset_path": str(settings.user_asset_path),
+            "procedural_model_root": str(model_root),
+        }
         json.dump(payload, handle, ensure_ascii=False)
         input_path = Path(handle.name)
     command = [
