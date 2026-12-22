@@ -627,7 +627,7 @@ function projectLabel(project) {
     : project.status === "attention"
       ? { text: t("project.app.status.review"), tone: "warn" }
       : { text: project.open_question_count ? t("project.app.status.openWithQuestions", { count: project.open_question_count }) : t("project.app.status.open"), tone: "info" };
-  return `<span class="project-icon"><i data-lucide="house"></i></span><span><b>${escapeHtml(project.name)}</b><small><i class="state-dot ${status.tone}"></i><span>v${project.latest_spec_version} · ${escapeHtml(status.text)}</span></small></span>`;
+  return `<span class="project-icon"><i data-lucide="house"></i></span><span><b>${escapeHtml(project.name)}</b><small><i class="state-dot ${status.tone}"></i><span>${escapeHtml(status.text)}</span></small></span>`;
 }
 
 function renderProjects() {
@@ -828,7 +828,7 @@ function renderProjectHeader() {
   if (validation.outcome === "pass") setProjectStatus("project.app.status.ready", "ok");
   else if (validation.outcome === "fail") setProjectStatus("project.app.status.review", "warn");
   else setProjectStatus("project.app.status.open", "neutral");
-  setText("#memory-version", "project.app.memory.version", { version: state.project.spec.spec_version });
+  setText("#memory-version", "project.app.memory.version");
   const findings = validation.findings || [];
   const pending = findings.filter((finding) => finding.outcome === "ask").length;
   const review = findings.filter((finding) => finding.outcome !== "pass" && finding.outcome !== "ask").length;
@@ -845,13 +845,13 @@ function renderMessages(messages) {
   state.messages = messages || [];
   $("#message-count").textContent = t("chat.app.message.count", { count: state.messages.length });
   $("#messages").innerHTML = state.messages.length
-    ? state.messages.map((message) => `<article class="message ${message.role}"><div class="bubble">${escapeHtml(message.content)}</div><div class="message-meta"><span class="message-role">${escapeHtml(message.role === "user" ? t("chat.app.message.role.user") : t("chat.app.message.role.assistant"))}</span><time>${escapeHtml(t("chat.app.message.meta", { version: message.spec_version || "—", time: formatTime(message.created_at) }))}</time></div></article>`).join("")
+    ? state.messages.map((message) => `<article class="message ${message.role}"><div class="bubble">${escapeHtml(message.content)}</div><div class="message-meta"><span class="message-role">${escapeHtml(message.role === "user" ? t("chat.app.message.role.user") : t("chat.app.message.role.assistant"))}</span><time>${escapeHtml(t("chat.app.message.meta", { time: formatTime(message.created_at) }))}</time></div></article>`).join("")
     : `<div class="empty-state">${escapeHtml(t("chat.app.message.empty"))}</div>`;
   $("#messages").scrollTop = $("#messages").scrollHeight;
 }
 
 function processStatusText(task) {
-  if (task.status === "complete") return t("chat.app.process.status.complete", { version: task.result_spec_version });
+  if (task.status === "complete") return t("chat.app.process.status.complete");
   if (task.status === "failed") return t("chat.app.process.status.failed");
   if (task.status === "running") return t("chat.app.process.status.running");
   return t("chat.app.process.status.queued");
@@ -869,7 +869,7 @@ function renderProcessTrace() {
     && currentVersion
     && task.result_spec_version < currentVersion;
   $("#process-summary").textContent = hasDeterministicRevision
-    ? t("chat.app.process.status.completeCurrent", { version: currentVersion })
+    ? t("chat.app.process.status.completeCurrent")
     : processStatusText(task);
   $("#process-model").textContent = hasDeterministicRevision
     ? t("chat.app.process.modelWithEngine", { model: task.model || t("chat.app.process.externalAgent") })
@@ -1205,7 +1205,7 @@ async function openImportDialog() {
 async function openExportDialog() {
   if (!state.project) return;
   setRawText("#export-feedback", "");
-  $("#export-spec-version").textContent = `v${state.project.spec.spec_version}`;
+  $("#export-spec-version").textContent = t("app.exportDialog.currentSpec");
   try {
     state.autocadInfo = await api("/v1/system/autocad");
   } catch (error) {
@@ -1771,12 +1771,25 @@ function renderRenderDock() {
   const host = $("#render-dock-gallery");
   const items = state.renderImages || [];
   $("#render-count").textContent = items.length;
+  const snapshotTime = (iso) => {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    const locale = document.documentElement.lang || "zh-CN";
+    return new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
+  };
+  const snapshotLabel = (value, fallbackIndex) => {
+    if (String(value) === String(state.project?.spec.spec_version)) return t("render.app.dock.currentVersion");
+    const group = (state.renderVersions || []).find((entry) => String(entry.spec_version) === String(value));
+    const time = snapshotTime(group?.rendered_at);
+    return time ? t("render.app.dock.snapshot", { time }) : t("render.app.dock.historyFallback", { index: fallbackIndex });
+  };
   const versionOptions = (selected) => {
     const options = [`<option value="">—</option>`];
-    if (items.length) options.push(`<option value="${state.project?.spec.spec_version}">${escapeHtml(t("render.app.dock.currentVersion", { version: state.project?.spec.spec_version }))}</option>`);
-    for (const group of state.renderVersions || []) {
-      options.push(`<option value="${group.spec_version}" ${String(group.spec_version) === String(selected) ? "selected" : ""}>v${group.spec_version}</option>`);
-    }
+    if (items.length) options.push(`<option value="${state.project?.spec.spec_version}">${escapeHtml(t("render.app.dock.currentVersion"))}</option>`);
+    (state.renderVersions || []).forEach((group, index) => {
+      options.push(`<option value="${group.spec_version}" ${String(group.spec_version) === String(selected) ? "selected" : ""}>${escapeHtml(snapshotLabel(group.spec_version, index + 1))}</option>`);
+    });
     return options.join("");
   };
   const compareBar = state.renderVersions?.length
@@ -1798,12 +1811,13 @@ function renderRenderDock() {
   const drawCompare = () => {
     const grid = $("#compare-grid");
     if (!grid) return;
-    grid.innerHTML = [state.compareA, state.compareB].map((v) => {
+    grid.innerHTML = [state.compareA, state.compareB].map((v, index) => {
       const images = v ? imagesForVersion(v) : [];
       const first = images[0];
+      const label = v ? snapshotLabel(v, index + 1) : "—";
       return first
-        ? `<figure class="render-result"><img src="${first.download_url}" alt="v${v}"><figcaption><span>v${v} · ${escapeHtml(first.label || "")}</span></figcaption></figure>`
-        : `<div class="artifact-empty">${escapeHtml(t("render.app.dock.noImage", { version: v || "—" }))}</div>`;
+        ? `<figure class="render-result"><img src="${first.download_url}" alt="${escapeHtml(label)}"><figcaption><span>${escapeHtml(label)} · ${escapeHtml(first.label || "")}</span></figcaption></figure>`
+        : `<div class="artifact-empty">${escapeHtml(t("render.app.dock.noImage", { label }))}</div>`;
     }).join("");
   };
   const selectA = $("#compare-a");
@@ -1874,11 +1888,10 @@ async function renderBlenderEffects() {
     if (!result.ok) throw new Error(result.error || t("render.app.error.failed"));
     state.renderImages = result.images || [];
     const imageCount = state.renderImages.length;
-    const specVersion = result.spec_version;
-    renderEffectGallery(true);
+      renderEffectGallery(true);
     renderRenderDock();
     switchDockTab("gallery");
-    state.blenderOverride = () => t("render.app.status.complete", { count: imageCount, weather: renderWeatherLabel(renderOptions.weather), engine: renderEngineLabel(engine), version: specVersion });
+    state.blenderOverride = () => t("render.app.status.complete", { count: imageCount, weather: renderWeatherLabel(renderOptions.weather), engine: renderEngineLabel(engine) });
     setTextFn("#blender-status", state.blenderOverride);
     showToast(t("render.app.toast.complete", { count: imageCount }), "success");
   } catch (error) {
@@ -1893,7 +1906,7 @@ async function renderBlenderEffects() {
 
 function compileWorkbenches() {
   if (!state.preview) return;
-  setText("#preview-updated", "project.app.preview.version", { version: state.preview.spec_version });
+  setText("#preview-updated", "project.app.preview.version");
   state.blenderOverride = null;
   compileCad();
   blender.setPreview(state.preview);

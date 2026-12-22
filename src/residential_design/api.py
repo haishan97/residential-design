@@ -1845,8 +1845,20 @@ async def list_project_blender_renders(
             vdir, archived_version, project_id, preview.render.camera_views
         )
         if archived_images:
+            stamps = [
+                item.stat().st_mtime
+                for item in vdir.glob("render*.png")
+                if item.is_file()
+            ]
+            rendered_at = datetime.fromtimestamp(
+                max(stamps) if stamps else vdir.stat().st_mtime, tz=UTC
+            ).isoformat()
             versions.append(
-                {"spec_version": archived_version, "images": archived_images}
+                {
+                    "spec_version": archived_version,
+                    "rendered_at": rendered_at,
+                    "images": archived_images,
+                }
             )
     versions.sort(key=lambda item: int(item["spec_version"]), reverse=True)
     return {
@@ -2276,7 +2288,7 @@ async def create_project_drawing_export(
         project_id=project_id,
         spec_version=preview.spec_version,
         format=request.format,
-        filename=f"{summary.name}_v{preview.spec_version}_A3平面图.{request.format}",
+        filename=f"{summary.name}_A3平面图.{request.format}",
         size_bytes=1,
         scale="pending",
         download_url=f"/v1/projects/{project_id}/exports/pending/download",
@@ -2476,7 +2488,7 @@ def _assistant_summary(
     )
     change_text = "、".join(object_changes[:8]) if object_changes else "现有项目条件"
     lines = [
-        f"已将本轮关于{change_text}的需求合并至规格 v{response.spec.spec_version}，并完成确定性重编译。"
+        f"已将本轮关于{change_text}的需求合并至当前方案，并完成确定性重编译。"
     ]
     guard_messages = _guard_messages(response.validation)
     if guard_messages:
@@ -2733,7 +2745,7 @@ async def _run_message_task(
             task,
             ProcessStage.MERGING_SPEC,
             "合并项目规格",
-            f"正在以 v{request.base_spec_version} 为基线合并显式参数、偏好与物件关联。",
+            "正在基于当前方案合并显式参数、偏好与物件关联。",
             {"base_spec_version": request.base_spec_version},
         )
         updated = update_spec(
@@ -2746,7 +2758,7 @@ async def _run_message_task(
         store.update_process_event(
             active_event,
             status="complete",
-            detail=f"规格合并完成，候选版本为 v{updated.spec.spec_version}。",
+            detail="方案合并完成，已生成候选更新。",
             metadata={"spec_version": updated.spec.spec_version},
         )
 
@@ -2914,7 +2926,7 @@ async def _run_message_task(
                 status="complete",
                 title="本轮设计更新完成",
                 detail=(
-                    f"规格 v{saved.spec.spec_version}、对话记录和三类预览已提交到项目空间。"
+                    "当前方案、对话记录和三类预览已提交到项目空间。"
                 ),
                 metadata={
                     "spec_version": saved.spec.spec_version,
@@ -3000,7 +3012,7 @@ async def create_project_message_task(
                 stage=ProcessStage.QUEUED,
                 status="complete",
                 title="已创建本轮设计任务",
-                detail=f"已锁定提交基线 v{request.base_spec_version}，等待处理。",
+                detail="已锁定当前方案基线，等待处理。",
                 metadata={"base_spec_version": request.base_spec_version},
             )
         )
