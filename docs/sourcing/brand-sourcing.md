@@ -199,6 +199,43 @@ curl -s "http://127.0.0.1:8000/v1/sourcing/model-requests?candidate_id=seed_yesw
 
 > `Settings`（`config.py`）已有 `gaussian_provider_url` / `gaussian_provider_token` 字段；`resolve_sourcing_settings()` 同时接受 `SourcingSettings`、主 `Settings`、dict 或 `None`。Sourcing 专属的 `sourcing_*` 字段从环境变量读取，主 `Settings` 不需要改动。
 
+### 6.1.1 如何开通真实联网搜索
+
+仓库不附带任何搜索 API Key，默认只使用本地 21 条公开快照。启用联网搜索任选一种：
+
+**Serper（Google 搜索结果 API，推荐）**
+
+1. 打开 <https://serper.dev>，用邮箱或 GitHub 注册；新账号有免费额度。
+2. 登录后在 Dashboard 的 API Key 页面复制 Key。
+3. 写入本地 `.env`（不要提交到 Git）：
+
+```dotenv
+DESIGN_SOURCING_PROVIDER=http
+DESIGN_SOURCING_SEARCH_ADAPTER=serper
+DESIGN_SOURCING_SEARCH_URL=https://google.serper.dev/search
+DESIGN_SOURCING_API_KEY=你的Key
+```
+
+4. 重启服务后调用 `POST /v1/sourcing/search`，候选结果会带真实来源链接与搜索提供方标记。
+
+**Tavily（面向 AI 应用的搜索 API）**
+
+1. 打开 <https://tavily.com> 注册，在控制台复制 `tvly-...` Key。
+2. 写入本地 `.env`：
+
+```dotenv
+DESIGN_SOURCING_PROVIDER=http
+DESIGN_SOURCING_SEARCH_ADAPTER=tavily
+DESIGN_SOURCING_SEARCH_URL=https://api.tavily.com/search
+DESIGN_SOURCING_API_KEY=tvly-你的Key
+```
+
+**SearXNG（自建或公开实例，通常无需 Key）**
+
+- 部署 SearXNG 并开启 JSON 输出；`.env` 设 `DESIGN_SOURCING_SEARCH_ADAPTER=searxng`、`DESIGN_SOURCING_SEARCH_URL=https://你的实例/search`，`DESIGN_SOURCING_API_KEY` 可留空。
+
+说明：连接器只读取搜索 API 返回的标题、链接、摘要与价格，不直接抓取淘宝、京东或品牌官网页面；索引范围与调用频率受各服务条款约束。未配置 Key 时保持 `DESIGN_SOURCING_PROVIDER=disabled`，本地快照与建模请求登记仍可正常使用。
+
 ### 6.2 请求/响应形态（按各服务公开文档的常见 JSON 形态实现，未实测）
 
 | 适配器 | 方法（auto） | 鉴权 | 请求 | 解析结果键 |
