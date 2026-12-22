@@ -1,9 +1,10 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>住宅设计工作台</title>
+  <title>Residential Design Workbench</title>
+  <meta name="description" content="A local residential design compiler for plans, 3D scenes, drawings, rule review and extensible plugins." data-i18n-attr="content:app.description">
   <meta name="theme-color" content="#F2EFE9">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,254 +17,256 @@
 </head>
 <body>
   <div class="app-shell">
-    <aside class="project-rail" aria-label="项目导航">
+    <aside class="project-rail" aria-label="Project navigation" data-i18n-attr="aria-label:nav.rail.aria">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">R</span>
-        <span class="brand-text"><strong>Residential Design</strong><small>住宅设计工作台</small></span>
+        <span class="brand-text"><strong>Residential Design</strong><small data-i18n="app.tagline">Residential Design Workbench</small></span>
       </div>
-      <button class="primary project-new" id="new-project" type="button"><i data-lucide="plus"></i><span>新建项目</span></button>
-      <a class="rail-plugin" href="/plugins" title="打开插件工作台">
+      <div class="rail-locale"><div class="locale-switch" role="group" aria-label="Language / 语言" data-locale-switch><button type="button" data-locale="zh-CN" aria-pressed="true" lang="zh-CN">中文</button><button type="button" data-locale="en-US" aria-pressed="false" lang="en-US">EN</button></div></div>
+      <button class="primary project-new" id="new-project" type="button"><i data-lucide="plus"></i><span data-i18n="nav.newProject">New project</span></button>
+      <a class="rail-plugin" href="/plugins" title="Open plugin workbench" data-i18n-attr="title:nav.plugins.open">
         <i data-lucide="blocks"></i>
-        <span><b>插件工作台</b><small>照片 · 平面图 · 商品建模</small></span>
+        <span><b data-i18n="nav.plugins.label">Plugin Workbench</b><small data-i18n="nav.plugins.desc">Photos · Floor plans · Product modeling</small></span>
       </a>
-      <div class="rail-label"><span>项目空间</span><span class="rail-count" id="project-count"></span></div>
-      <nav id="project-list" aria-label="项目列表"></nav>
-      <div class="rail-footnote"><span class="rail-footnote-dot" aria-hidden="true"></span><span>本地工作区 · 数据保存在本机</span></div>
+      <div class="rail-label"><span data-i18n="nav.projectSpace">Projects</span><span class="rail-count" id="project-count"></span></div>
+      <nav id="project-list" aria-label="Project list" data-i18n-attr="aria-label:nav.projectList"></nav>
+      <div class="rail-footnote"><span class="rail-footnote-dot" aria-hidden="true"></span><span data-i18n="nav.localOnly">Local workspace · Data stays on this device</span></div>
     </aside>
-    <button class="rail-scrim" id="rail-scrim" type="button" aria-label="关闭项目列表" tabindex="-1"></button>
+    <button class="rail-scrim" id="rail-scrim" type="button" aria-label="Close project list" data-i18n-attr="aria-label:nav.closeProjects" tabindex="-1"></button>
 
     <main class="conversation-panel">
       <header class="panel-header">
         <div class="panel-title">
-          <p class="eyebrow">当前项目</p>
+          <p class="eyebrow" data-i18n="app.currentProject">Current project</p>
           <div class="panel-title-row">
-            <h1 id="project-title">加载中</h1>
-            <span class="status-pill" id="project-status" data-tone="neutral">连接中…</span>
+            <h1 id="project-title" data-i18n="app.loading">Loading…</h1>
+            <span class="status-pill" id="project-status" data-tone="neutral" data-i18n="app.status.connecting">Connecting…</span>
           </div>
         </div>
         <div class="header-actions">
-          <button class="icon-button header-action" id="open-import" title="导入图纸" aria-label="导入图纸"><i data-lucide="paperclip"></i><span class="action-label">导入</span></button>
-          <button class="icon-button header-action" id="open-export" title="导出 A3 图纸" aria-label="导出 A3 图纸"><i data-lucide="download"></i><span class="action-label">导出</span></button>
-          <button class="icon-button" id="open-settings" title="智能体与规则设置" aria-label="智能体与规则设置"><i data-lucide="settings"></i></button>
-          <button class="icon-button" id="mobile-workspace" title="打开 CAD / Blender 工作台" aria-label="打开工作台"><i data-lucide="layout-dashboard"></i></button>
-          <button class="icon-button" id="mobile-projects" title="切换项目" aria-label="切换项目"><i data-lucide="menu"></i></button>
+          <div class="locale-switch" role="group" aria-label="Language / 语言" data-locale-switch><button type="button" data-locale="zh-CN" aria-pressed="true" lang="zh-CN">中文</button><button type="button" data-locale="en-US" aria-pressed="false" lang="en-US">EN</button></div>
+          <button class="icon-button header-action" id="open-import" title="Import drawings" aria-label="Import drawings" data-i18n-attr="title:app.import.title;aria-label:app.import.title"><i data-lucide="paperclip"></i><span class="action-label" data-i18n="app.import.label">Import</span></button>
+          <button class="icon-button header-action" id="open-export" title="Export A3 drawing" aria-label="Export A3 drawing" data-i18n-attr="title:app.export.title;aria-label:app.export.title"><i data-lucide="download"></i><span class="action-label" data-i18n="app.export.label">Export</span></button>
+          <button class="icon-button" id="open-settings" title="Agent and rule settings" aria-label="Agent and rule settings" data-i18n-attr="title:settings.open;aria-label:settings.open"><i data-lucide="settings"></i></button>
+          <button class="icon-button" id="mobile-workspace" title="Open the CAD / Blender workbench" aria-label="Open workbench" data-i18n-attr="title:workbench.open.title;aria-label:workbench.open.aria"><i data-lucide="layout-dashboard"></i></button>
+          <button class="icon-button" id="mobile-projects" title="Switch project" aria-label="Switch project" data-i18n-attr="title:app.switchProject;aria-label:app.switchProject"><i data-lucide="menu"></i></button>
         </div>
       </header>
 
       <div class="conversation-scroll">
         <section class="findings-band" id="findings-band" aria-labelledby="findings-title" hidden>
-          <div class="section-heading"><h2 id="findings-title">规则审查提示</h2><span class="section-meta" id="findings-count">0 条</span></div>
+          <div class="section-heading"><h2 id="findings-title" data-i18n="rules.findings.title">Rule review findings</h2><span class="section-meta" id="findings-count" data-i18n="rules.findings.count">0 items</span></div>
           <p class="findings-overview" id="findings-overview"></p>
           <div id="findings-list"></div>
         </section>
         <section class="memory-band" aria-labelledby="memory-title">
-          <div class="section-heading"><h2 id="memory-title">项目记忆</h2><span class="section-meta" id="memory-version">规格 v—</span></div>
+          <div class="section-heading"><h2 id="memory-title" data-i18n="app.memory.title">Project memory</h2><span class="section-meta" id="memory-version" data-i18n="app.memory.version">Spec v—</span></div>
           <div class="memory-grid" id="memory-grid"></div>
         </section>
         <section class="reference-band" id="reference-band" aria-labelledby="reference-title" hidden>
-          <div class="section-heading"><h2 id="reference-title">项目参考效果图</h2><span class="section-meta" id="reference-count">0 张</span></div>
+          <div class="section-heading"><h2 id="reference-title" data-i18n="app.reference.title">Project reference renders</h2><span class="section-meta" id="reference-count" data-i18n="app.reference.count">0 images</span></div>
           <div class="reference-grid" id="reference-list"></div>
         </section>
         <section class="quality-band" id="quality-band" aria-labelledby="quality-title" hidden>
-          <div class="section-heading"><h2 id="quality-title">美学与动线体检</h2><div class="quality-score-box"><span id="quality-score" class="score-value">—</span></div></div>
+          <div class="section-heading"><h2 id="quality-title" data-i18n="app.quality.title">Aesthetics and circulation check</h2><div class="quality-score-box"><span id="quality-score" class="score-value">—</span></div></div>
           <div id="quality-components"></div>
           <div id="quality-findings"></div>
-          <button type="button" class="quality-fix-btn" id="quality-fix-btn"><i data-lucide="wand-sparkles"></i><span>自动优化布局</span></button>
+          <button type="button" class="quality-fix-btn" id="quality-fix-btn"><i data-lucide="wand-sparkles"></i><span data-i18n="app.quality.fix">Auto-optimize layout</span></button>
         </section>
         <section class="variants-band" id="variants-band" aria-labelledby="variants-title" hidden>
-          <div class="section-heading"><h2 id="variants-title">方案候选</h2><span class="section-meta" id="variants-count"></span></div>
-          <p class="clarify-intro">同一户型三种风格候选，按构图评分排序；点“采用此方案”应用到当前项目。</p>
+          <div class="section-heading"><h2 id="variants-title" data-i18n="app.variants.title">Design candidates</h2><span class="section-meta" id="variants-count"></span></div>
+          <p class="clarify-intro" data-i18n="app.variants.intro">Three style candidates for the same floor plan, ranked by composition score. Click “Apply this design” to use one in the current project.</p>
           <div id="variants-list"></div>
-          <button type="button" class="variants-gen-btn" id="variants-gen-btn"><i data-lucide="plus"></i><span>生成风格候选</span></button>
+          <button type="button" class="variants-gen-btn" id="variants-gen-btn"><i data-lucide="plus"></i><span data-i18n="app.variants.generate">Generate style candidates</span></button>
         </section>
         <section class="clarify-band" id="clarify-band" aria-labelledby="clarify-title" hidden>
-          <div class="section-heading"><h2 id="clarify-title">待确认问题</h2><span class="section-meta" id="clarify-count">0 项</span></div>
-          <p class="clarify-intro">以下信息决定结构改动的可行性与水电点位，点击选项即可确认；确认后自动生成新规格版本。</p>
+          <div class="section-heading"><h2 id="clarify-title" data-i18n="app.clarify.title">Questions to confirm</h2><span class="section-meta" id="clarify-count" data-i18n="app.clarify.count">0 items</span></div>
+          <p class="clarify-intro" data-i18n="app.clarify.intro">These details determine whether structural changes are feasible and where plumbing and electrical points can go. Click an option to confirm; a new spec version is generated automatically.</p>
           <div id="clarify-list"></div>
         </section>
         <section class="workflow-band" id="workflow-panel" aria-labelledby="workflow-title">
-          <div class="section-heading"><h2 id="workflow-title">设计工作流</h2><span class="status-pill" id="workflow-status" data-tone="neutral">加载中</span></div>
-          <p class="workflow-next"><b>下一步</b><span id="workflow-next">正在读取项目证据…</span></p>
+          <div class="section-heading"><h2 id="workflow-title" data-i18n="app.workflow.title">Design workflow</h2><span class="status-pill" id="workflow-status" data-tone="neutral" data-i18n="app.loading">Loading…</span></div>
+          <p class="workflow-next"><b data-i18n="app.workflow.next">Next step</b><span id="workflow-next" data-i18n="app.workflow.nextLoading">Reading project evidence…</span></p>
           <div class="workflow-stages" id="workflow-stages"></div>
         </section>
       </div>
 
       <section class="chat-section" aria-labelledby="chat-title">
-        <div class="section-heading"><h2 id="chat-title">需求对话</h2><span class="section-meta" id="message-count">0 条记录</span></div>
+        <div class="section-heading"><h2 id="chat-title" data-i18n="chat.title">Requirements chat</h2><span class="section-meta" id="message-count" data-i18n="chat.count.empty">0 messages</span></div>
         <div class="messages" id="messages" aria-live="polite"></div>
         <section class="process-trace" id="process-trace" aria-live="polite" hidden>
           <header>
-            <span class="process-title"><i data-lucide="workflow"></i><span><b>设计处理过程</b><small id="process-summary">等待任务</small></span></span>
-            <span class="process-head-meta"><small id="process-model">等待模型</small><button class="trace-toggle" id="trace-toggle" type="button" title="折叠执行记录" aria-label="折叠执行记录" aria-expanded="true"><i data-lucide="chevron-down"></i></button></span>
+            <span class="process-title"><i data-lucide="workflow"></i><span><b data-i18n="chat.process.title">Design processing trace</b><small id="process-summary" data-i18n="chat.process.summary.waiting">Waiting for a task</small></span></span>
+            <span class="process-head-meta"><small id="process-model" data-i18n="chat.process.model.waiting">Waiting for model</small><button class="trace-toggle" id="trace-toggle" type="button" title="Collapse execution log" aria-label="Collapse execution log" data-i18n-attr="title:chat.process.traceToggle;aria-label:chat.process.traceToggle" aria-expanded="true"><i data-lucide="chevron-down"></i></button></span>
           </header>
           <ol id="process-events"></ol>
-          <p class="process-disclosure">展示模型调用与确定性引擎的可审计执行摘要，不展示模型私有思维文本。</p>
+          <p class="process-disclosure" data-i18n="chat.process.disclosure">Shows an auditable summary of model calls and deterministic engine steps, without private model reasoning text.</p>
         </section>
         <form class="composer" id="composer">
-          <label class="sr-only" for="message-input">输入住宅设计需求</label>
-          <textarea id="message-input" rows="2" placeholder="描述空间、物件或修改，例如：厨房增加洗碗机并接入独立回路"></textarea>
-          <button class="send-button" type="submit" aria-label="发送消息" title="发送"><i data-lucide="arrow-up"></i></button>
+          <label class="sr-only" for="message-input" data-i18n="chat.input.label">Enter your residential design requirements</label>
+          <textarea id="message-input" rows="2" placeholder="Describe a space, object, or change, for example: add a dishwasher to the kitchen on a dedicated circuit" data-i18n-attr="placeholder:chat.placeholder"></textarea>
+          <button class="send-button" type="submit" aria-label="Send message" title="Send" data-i18n-attr="aria-label:chat.send.aria;title:chat.send.title"><i data-lucide="arrow-up"></i></button>
         </form>
-        <p class="composer-hint">Enter 发送 · Shift + Enter 换行</p>
+        <p class="composer-hint" data-i18n="chat.hint.keys">Enter to send · Shift + Enter for a new line</p>
       </section>
     </main>
 
     <section class="preview-panel">
       <header class="workbench-header">
-        <div class="workspace-switch" role="tablist" aria-label="工作平台">
-          <button role="tab" aria-selected="true" data-workspace="cad"><i data-lucide="drafting-compass"></i><span>CAD 工作台</span></button>
-          <button role="tab" aria-selected="false" data-workspace="blender"><i data-lucide="box"></i><span>Blender 工作台</span></button>
+        <div class="workspace-switch" role="tablist" aria-label="Work platform" data-i18n-attr="aria-label:workbench.platform">
+          <button role="tab" aria-selected="true" data-workspace="cad"><i data-lucide="drafting-compass"></i><span data-i18n="workbench.tab.cad">CAD Workbench</span></button>
+          <button role="tab" aria-selected="false" data-workspace="blender"><i data-lucide="box"></i><span data-i18n="workbench.tab.blender">Blender Workbench</span></button>
         </div>
-        <div class="preview-meta"><span id="engine-state">规则引擎</span><span id="preview-updated">待生成</span></div>
-        <button class="icon-button mobile-workspace-close" id="close-mobile-workspace" title="返回对话" aria-label="返回对话"><i data-lucide="x"></i></button>
+        <div class="preview-meta"><span id="engine-state" data-i18n="workbench.engineState.rules">Rule engine</span><span id="preview-updated" data-i18n="workbench.preview.pending">Pending generation</span></div>
+        <button class="icon-button mobile-workspace-close" id="close-mobile-workspace" title="Back to chat" aria-label="Back to chat" data-i18n-attr="title:workbench.backToChat;aria-label:workbench.backToChat"><i data-lucide="x"></i></button>
       </header>
 
       <div class="workspace active" id="cad-workspace">
         <div class="workbench-menubar">
-          <div class="mode-select"><i data-lucide="layers-3"></i><span>模型空间</span></div>
-          <div class="view-switch" role="group" aria-label="CAD 专业视图">
-            <button class="active" data-cad-view="architecture">建筑平面</button>
-            <button data-cad-view="mep">水电综合</button>
+          <div class="mode-select"><i data-lucide="layers-3"></i><span data-i18n="cad.mode.modelSpace">Model space</span></div>
+          <div class="view-switch" role="group" aria-label="CAD discipline views" data-i18n-attr="aria-label:cad.views.aria">
+            <button class="active" data-cad-view="architecture" data-i18n="cad.view.architecture">Architectural plan</button>
+            <button data-cad-view="mep" data-i18n="cad.view.mep">Combined MEP</button>
           </div>
-          <div class="mep-system-filter" id="mep-system-filter" role="group" aria-label="水电系统筛选" hidden>
-            <button class="active" data-mep-filter="all">总览</button>
-            <button data-mep-filter="water">给排水</button>
-            <button data-mep-filter="power">强电</button>
-            <button data-mep-filter="weak">弱电</button>
-            <button data-mep-filter="gas">燃气</button>
+          <div class="mep-system-filter" id="mep-system-filter" role="group" aria-label="MEP system filter" data-i18n-attr="aria-label:cad.mepFilter.aria" hidden>
+            <button class="active" data-mep-filter="all" data-i18n="cad.mepFilter.all">Overview</button>
+            <button data-mep-filter="water" data-i18n="cad.mepFilter.water">Water &amp; drainage</button>
+            <button data-mep-filter="power" data-i18n="cad.mepFilter.power">Power</button>
+            <button data-mep-filter="weak" data-i18n="cad.mepFilter.weak">Low voltage</button>
+            <button data-mep-filter="gas" data-i18n="cad.mepFilter.gas">Gas</button>
           </div>
-          <button class="tool-button mobile-dock-toggle" data-action="toggle-cad-dock" title="图层与属性" aria-label="图层与属性"><i data-lucide="panel-right"></i></button>
+          <button class="tool-button mobile-dock-toggle" data-action="toggle-cad-dock" title="Layers and properties" aria-label="Layers and properties" data-i18n-attr="title:cad.dock.label;aria-label:cad.dock.label"><i data-lucide="panel-right"></i></button>
         </div>
         <div class="workbench-body">
-          <div class="tool-column" aria-label="CAD 工具">
-            <button class="tool-button active" data-cad-tool="select" title="选择" aria-label="选择"><i data-lucide="mouse-pointer-2"></i></button>
-            <button class="tool-button" data-cad-tool="pan" title="平移" aria-label="平移"><i data-lucide="hand"></i></button>
-            <button class="tool-button" data-cad-tool="measure" title="两点测量" aria-label="两点测量"><i data-lucide="ruler"></i></button>
+          <div class="tool-column" aria-label="CAD tools" data-i18n-attr="aria-label:cad.tools.aria">
+            <button class="tool-button active" data-cad-tool="select" title="Select" aria-label="Select" data-i18n-attr="title:cad.tool.select;aria-label:cad.tool.select"><i data-lucide="mouse-pointer-2"></i></button>
+            <button class="tool-button" data-cad-tool="pan" title="Pan" aria-label="Pan" data-i18n-attr="title:cad.tool.pan;aria-label:cad.tool.pan"><i data-lucide="hand"></i></button>
+            <button class="tool-button" data-cad-tool="measure" title="Measure two points" aria-label="Measure two points" data-i18n-attr="title:cad.tool.measure;aria-label:cad.tool.measure"><i data-lucide="ruler"></i></button>
             <span class="tool-separator"></span>
-            <button class="tool-button" data-cad-action="fit" title="显示全部" aria-label="显示全部"><i data-lucide="maximize"></i></button>
+            <button class="tool-button" data-cad-action="fit" title="Zoom to fit" aria-label="Zoom to fit" data-i18n-attr="title:cad.tool.fit;aria-label:cad.tool.fit"><i data-lucide="maximize"></i></button>
           </div>
           <div class="viewport-stage cad-stage" id="cad-stage">
-            <svg id="drawing" role="img" aria-label="CAD 住宅施工图模型空间"></svg>
+            <svg id="drawing" role="img" aria-label="CAD residential construction drawing model space" data-i18n-attr="aria-label:cad.drawing.aria"></svg>
             <div class="mep-legend" id="mep-legend" hidden></div>
             <div class="viewport-badge" id="cad-coordinate">X 0 · Y 0</div>
-            <div class="empty-state" id="empty-state">选择或创建项目后编译模型空间</div>
+            <div class="empty-state" id="empty-state" data-i18n="cad.empty">Select or create a project to compile the model space</div>
           </div>
-          <button class="dock-scrim" type="button" data-dock-scrim aria-label="关闭图层面板" tabindex="-1"></button>
-          <aside class="workspace-dock" id="cad-dock" aria-label="图层与属性">
+          <button class="dock-scrim" type="button" data-dock-scrim aria-label="Close layers panel" data-i18n-attr="aria-label:cad.dock.close" tabindex="-1"></button>
+          <aside class="workspace-dock" id="cad-dock" aria-label="Layers and properties" data-i18n-attr="aria-label:cad.dock.label">
             <section class="dock-section">
-              <header><span>图层</span><small id="cad-layer-count">0</small></header>
+              <header><span data-i18n="cad.layers.title">Layers</span><small id="cad-layer-count">0</small></header>
               <div class="layer-tree" id="cad-layers"></div>
             </section>
             <section class="dock-section inspector-section">
-              <header><span>特性</span><small>只读</small></header>
-              <div class="property-list" id="cad-properties"><p>选择图元查看属性</p></div>
+              <header><span data-i18n="cad.properties.title">Properties</span><small data-i18n="cad.properties.readonly">Read-only</small></header>
+              <div class="property-list" id="cad-properties"><p data-i18n="cad.properties.empty">Select an entity to view its properties</p></div>
             </section>
           </aside>
         </div>
         <footer class="workbench-status">
-          <span id="cad-status">就绪</span>
-          <span><b id="cad-zoom">100%</b> · 正交 · 对象捕捉 · mm</span>
+          <span id="cad-status" data-i18n="cad.status.ready">Ready</span>
+          <span><b id="cad-zoom">100%</b> · <span data-i18n="cad.status.modes">Ortho · Object snap · mm</span></span>
         </footer>
       </div>
 
       <div class="workspace" id="blender-workspace" hidden>
         <div class="workbench-menubar blender-menu">
           <div class="mode-select dark"><i data-lucide="mouse-pointer-2"></i><span>Object Mode</span></div>
-          <div class="view-switch" role="group" aria-label="环境预设">
-            <button data-env-preset="daylight" class="active">日光</button>
-            <button data-env-preset="golden">黄昏</button>
-            <button data-env-preset="night">夜景</button>
-            <button data-env-preset="studio">工程查看</button>
+          <div class="view-switch" role="group" aria-label="Environment presets" data-i18n-attr="aria-label:workbench.env.aria">
+            <button data-env-preset="daylight" class="active" data-i18n="workbench.env.daylight">Daylight</button>
+            <button data-env-preset="golden" data-i18n="workbench.env.golden">Golden hour</button>
+            <button data-env-preset="night" data-i18n="workbench.env.night">Night</button>
+            <button data-env-preset="studio" data-i18n="workbench.env.studio">Engineering view</button>
           </div>
-          <div class="mep-focus-chips" role="group" aria-label="管线聚焦排查">
-            <span class="chips-label">管线排查</span>
-            <button class="focus-chip active" data-mep-focus="" style="--chip:#8C8579">全部</button>
-            <button class="focus-chip" data-mep-focus="cold_water" style="--chip:#3D7EA6">给水</button>
-            <button class="focus-chip" data-mep-focus="hot_water" style="--chip:#C05B4A">热水</button>
-            <button class="focus-chip" data-mep-focus="drainage" style="--chip:#7C8580">排水</button>
-            <button class="focus-chip" data-mep-focus="power" style="--chip:#C08A2E">强电</button>
-            <button class="focus-chip" data-mep-focus="weak_current" style="--chip:#7D6BA8">网线</button>
-            <button class="focus-chip" data-mep-focus="gas" style="--chip:#3E9273">燃气</button>
+          <div class="mep-focus-chips" role="group" aria-label="MEP focus inspection" data-i18n-attr="aria-label:workbench.mepFocus.aria">
+            <span class="chips-label" data-i18n="workbench.mepFocus.label">MEP check</span>
+            <button class="focus-chip active" data-mep-focus="" style="--chip:#8C8579" data-i18n="workbench.mepFocus.all">All</button>
+            <button class="focus-chip" data-mep-focus="cold_water" style="--chip:#3D7EA6" data-i18n="workbench.mepFocus.coldWater">Cold water</button>
+            <button class="focus-chip" data-mep-focus="hot_water" style="--chip:#C05B4A" data-i18n="workbench.mepFocus.hotWater">Hot water</button>
+            <button class="focus-chip" data-mep-focus="drainage" style="--chip:#7C8580" data-i18n="workbench.mepFocus.drainage">Drainage</button>
+            <button class="focus-chip" data-mep-focus="power" style="--chip:#C08A2E" data-i18n="workbench.mepFocus.power">Power</button>
+            <button class="focus-chip" data-mep-focus="weak_current" style="--chip:#7D6BA8" data-i18n="workbench.mepFocus.weakCurrent">Network cables</button>
+            <button class="focus-chip" data-mep-focus="gas" style="--chip:#3E9273" data-i18n="workbench.mepFocus.gas">Gas</button>
           </div>
-          <div class="viewport-actions" role="group" aria-label="Blender 视角">
-            <select id="blender-camera-view" class="camera-view-select" title="选择三维机位" aria-label="选择三维机位"></select>
-            <button class="tool-button" data-blender-view="top" title="顶视图">顶</button>
-            <button class="tool-button" data-blender-view="front" title="前视图">前</button>
-            <button class="tool-button" data-blender-view="fit" title="框选全部" aria-label="框选全部"><i data-lucide="focus"></i></button>
+          <div class="viewport-actions" role="group" aria-label="Blender views" data-i18n-attr="aria-label:workbench.view.aria">
+            <select id="blender-camera-view" class="camera-view-select" title="Choose a 3D camera view" aria-label="Choose a 3D camera view" data-i18n-attr="title:workbench.camera.select;aria-label:workbench.camera.select"></select>
+            <button class="tool-button" data-blender-view="top" title="Top view" data-i18n-attr="title:workbench.view.top.title" data-i18n="workbench.view.top.label">Top</button>
+            <button class="tool-button" data-blender-view="front" title="Front view" data-i18n-attr="title:workbench.view.front.title" data-i18n="workbench.view.front.label">Front</button>
+            <button class="tool-button" data-blender-view="fit" title="Frame all" aria-label="Frame all" data-i18n-attr="title:workbench.view.fit;aria-label:workbench.view.fit"><i data-lucide="focus"></i></button>
           </div>
           <details class="render-settings" id="render-settings">
-            <summary title="渲染环境设置" aria-label="渲染环境设置"><i data-lucide="sliders-horizontal"></i><span>环境</span></summary>
+            <summary title="Render environment settings" aria-label="Render environment settings" data-i18n-attr="title:render.settings.toggle;aria-label:render.settings.toggle"><i data-lucide="sliders-horizontal"></i><span data-i18n="render.env">Environment</span></summary>
             <div class="render-settings-popover">
-              <div class="render-settings-title">渲染参数 · 提交原生 Blender 5.2 Worker</div>
-              <label><span>天气</span><select id="render-weather"><option value="sunny">晴天</option><option value="cloudy">阴天</option><option value="rainy">雨天</option><option value="night">夜间</option></select></label>
-              <label><span>质量</span><select id="render-quality"><option value="standard">标准 1120×720</option><option value="final">最终 1600×1024</option></select></label>
-              <label><span>引擎</span><select id="render-engine"><option value="eevee">EEVEE Next · 实时预览（快）</option><option value="cycles">Cycles · 路径追踪（写实，较慢）</option></select></label>
-              <label class="switch-row"><span>自然光</span><input id="render-daylight" type="checkbox" checked><i></i></label>
-              <label class="switch-row"><span>基础照明</span><input id="render-ceiling-lights" type="checkbox" checked><i></i></label>
-              <label class="switch-row"><span>重点照明</span><input id="render-accent-lights" type="checkbox" checked><i></i></label>
-              <label class="switch-row"><span>墙体透视</span><input id="render-transparent-walls" type="checkbox"><i></i></label>
-              <label class="switch-row"><span>显示楼板</span><input id="render-floor-slab" type="checkbox" checked><i></i></label>
-              <small>坐标原点取 CAD 左下角，北向暂定为画布正上方。预设仅改变实时视口，出图以上方参数为准。</small>
+              <div class="render-settings-title" data-i18n="render.settings.title">Render parameters · Submitted to native Blender 5.2 Worker</div>
+              <label><span data-i18n="render.weather">Weather</span><select id="render-weather"><option value="sunny" data-i18n="render.weather.sunny">Sunny</option><option value="cloudy" data-i18n="render.weather.cloudy">Cloudy</option><option value="rainy" data-i18n="render.weather.rainy">Rainy</option><option value="night" data-i18n="render.weather.night">Night</option></select></label>
+              <label><span data-i18n="render.quality">Quality</span><select id="render-quality"><option value="standard" data-i18n="render.quality.standard">Standard 1120×720</option><option value="final" data-i18n="render.quality.final">Final 1600×1024</option></select></label>
+              <label><span data-i18n="render.engine">Engine</span><select id="render-engine"><option value="eevee" data-i18n="render.engine.eevee">EEVEE Next · Real-time preview (fast)</option><option value="cycles" data-i18n="render.engine.cycles">Cycles · Path tracing (photoreal, slower)</option></select></label>
+              <label class="switch-row"><span data-i18n="render.light.daylight">Natural light</span><input id="render-daylight" type="checkbox" checked><i></i></label>
+              <label class="switch-row"><span data-i18n="render.light.base">Base lighting</span><input id="render-ceiling-lights" type="checkbox" checked><i></i></label>
+              <label class="switch-row"><span data-i18n="render.light.accent">Accent lighting</span><input id="render-accent-lights" type="checkbox" checked><i></i></label>
+              <label class="switch-row"><span data-i18n="render.walls.transparent">Transparent walls</span><input id="render-transparent-walls" type="checkbox"><i></i></label>
+              <label class="switch-row"><span data-i18n="render.floor.show">Show floor slab</span><input id="render-floor-slab" type="checkbox" checked><i></i></label>
+              <small data-i18n="render.note">The coordinate origin is the CAD lower-left corner; north is assumed to point up on the canvas. Presets only change the real-time viewport; rendered output uses the parameters above.</small>
             </div>
           </details>
-          <button class="render-command" id="render-effects" type="button" title="渲染出图" aria-label="渲染出图"><i data-lucide="aperture"></i><span>渲染出图</span></button>
-          <button class="tool-button mobile-dock-toggle" data-action="toggle-blender-dock" title="场景与属性" aria-label="场景与属性"><i data-lucide="panel-right"></i></button>
+          <button class="render-command" id="render-effects" type="button" title="Render image" aria-label="Render image" data-i18n-attr="title:render.action;aria-label:render.action"><i data-lucide="aperture"></i><span data-i18n="render.action">Render image</span></button>
+          <button class="tool-button mobile-dock-toggle" data-action="toggle-blender-dock" title="Scene and properties" aria-label="Scene and properties" data-i18n-attr="title:workbench.dock.toggle;aria-label:workbench.dock.toggle"><i data-lucide="panel-right"></i></button>
         </div>
         <div class="workbench-body blender-body">
-          <div class="tool-column blender-tools" aria-label="Blender 工具">
-            <button class="tool-button active" title="选择对象" aria-label="选择对象"><i data-lucide="mouse-pointer-2"></i></button>
-            <button class="tool-button" data-blender-view="perspective" title="轨道视图" aria-label="轨道视图"><i data-lucide="orbit"></i></button>
+          <div class="tool-column blender-tools" aria-label="Blender tools" data-i18n-attr="aria-label:workbench.tools.aria">
+            <button class="tool-button active" title="Select object" aria-label="Select object" data-i18n-attr="title:workbench.tool.select;aria-label:workbench.tool.select"><i data-lucide="mouse-pointer-2"></i></button>
+            <button class="tool-button" data-blender-view="perspective" title="Orbit view" aria-label="Orbit view" data-i18n-attr="title:workbench.tool.orbit;aria-label:workbench.tool.orbit"><i data-lucide="orbit"></i></button>
             <span class="tool-separator"></span>
-            <button class="tool-button toggle active" data-blender-toggle="walls" title="透明墙体" aria-label="透明墙体"><i data-lucide="panels-top-left"></i></button>
-            <button class="tool-button toggle active" data-blender-toggle="floor" title="显示/移走楼板" aria-label="显示/移走楼板"><i data-lucide="layers-3"></i></button>
-            <button class="tool-button toggle" data-blender-toggle="mep" title="显示管线" aria-label="显示管线"><i data-lucide="workflow"></i></button>
+            <button class="tool-button toggle active" data-blender-toggle="walls" title="Transparent walls" aria-label="Transparent walls" data-i18n-attr="title:workbench.toggle.walls;aria-label:workbench.toggle.walls"><i data-lucide="panels-top-left"></i></button>
+            <button class="tool-button toggle active" data-blender-toggle="floor" title="Show/hide floor slab" aria-label="Show/hide floor slab" data-i18n-attr="title:workbench.toggle.floor;aria-label:workbench.toggle.floor"><i data-lucide="layers-3"></i></button>
+            <button class="tool-button toggle" data-blender-toggle="mep" title="Show MEP lines" aria-label="Show MEP lines" data-i18n-attr="title:workbench.toggle.mep;aria-label:workbench.toggle.mep"><i data-lucide="workflow"></i></button>
             <span class="tool-separator"></span>
-            <button class="tool-button toggle active" data-blender-toggle="snap" title="拖拽贴墙吸附" aria-label="贴墙吸附"><i data-lucide="magnet"></i></button>
+            <button class="tool-button toggle active" data-blender-toggle="snap" title="Snap to walls while dragging" aria-label="Snap to walls" data-i18n-attr="title:workbench.toggle.snap.title;aria-label:workbench.toggle.snap.aria"><i data-lucide="magnet"></i></button>
           </div>
           <div class="viewport-stage blender-stage" id="blender-stage">
-            <canvas id="blender-canvas" aria-label="Blender 三维住宅场景"></canvas>
+            <canvas id="blender-canvas" aria-label="Blender 3D residential scene" data-i18n-attr="aria-label:workbench.canvas.aria"></canvas>
             <div class="axis-gizmo" aria-hidden="true"><span class="axis-z">Z</span><span class="axis-y">Y</span><span class="axis-x">X</span></div>
             <div class="viewport-badge"><span class="live-dot"></span>WebGL · Scene IR</div>
             <section class="render-gallery" id="render-gallery" hidden>
-              <header><span>Blender 5.2 多机位效果图</span><button type="button" id="close-render-gallery" title="关闭效果图" aria-label="关闭效果图"><i data-lucide="x"></i></button></header>
+              <header><span data-i18n="render.gallery.title">Blender 5.2 multi-camera renders</span><button type="button" id="close-render-gallery" title="Close renders" aria-label="Close renders" data-i18n-attr="title:render.gallery.close;aria-label:render.gallery.close"><i data-lucide="x"></i></button></header>
               <div id="render-gallery-items"></div>
             </section>
-            <div class="empty-state" id="blender-empty">等待场景数据</div>
+            <div class="empty-state" id="blender-empty" data-i18n="workbench.empty.waiting">Waiting for scene data</div>
           </div>
-          <button class="dock-scrim" type="button" data-dock-scrim aria-label="关闭资源面板" tabindex="-1"></button>
-          <aside class="workspace-dock blender-dock" id="blender-dock" aria-label="案例、素材与场景">
-            <nav class="dock-tabs" role="tablist" aria-label="资源面板">
-              <button role="tab" aria-selected="true" data-dock-tab="cases"><i data-lucide="layout-grid"></i>案例库</button>
-              <button role="tab" aria-selected="false" data-dock-tab="assets"><i data-lucide="armchair"></i>素材库</button>
-              <button role="tab" aria-selected="false" data-dock-tab="gallery"><i data-lucide="images"></i>效果图</button>
-              <button role="tab" aria-selected="false" data-dock-tab="scene"><i data-lucide="list-tree"></i>场景</button>
+          <button class="dock-scrim" type="button" data-dock-scrim aria-label="Close resources panel" data-i18n-attr="aria-label:workbench.dock.close" tabindex="-1"></button>
+          <aside class="workspace-dock blender-dock" id="blender-dock" aria-label="Cases, assets, and scene" data-i18n-attr="aria-label:workbench.dock.aria">
+            <nav class="dock-tabs" role="tablist" aria-label="Resources panel" data-i18n-attr="aria-label:workbench.resources.aria">
+              <button role="tab" aria-selected="true" data-dock-tab="cases"><i data-lucide="layout-grid"></i><span data-i18n="workbench.tabs.cases">Case library</span></button>
+              <button role="tab" aria-selected="false" data-dock-tab="assets"><i data-lucide="armchair"></i><span data-i18n="workbench.tabs.assets">Asset library</span></button>
+              <button role="tab" aria-selected="false" data-dock-tab="gallery"><i data-lucide="images"></i><span data-i18n="workbench.tabs.gallery">Renders</span></button>
+              <button role="tab" aria-selected="false" data-dock-tab="scene"><i data-lucide="list-tree"></i><span data-i18n="workbench.tabs.scene">Scene</span></button>
             </nav>
             <section class="dock-tabpanel active" data-dock-panel="cases">
-              <div class="case-filter" role="group" aria-label="案例风格筛选">
-                <button class="active" data-case-style="all">全部</button>
-                <button data-case-style="modern">现代</button>
-                <button data-case-style="japandi">日式</button>
-                <button data-case-style="nordic">北欧</button>
-                <button data-case-style="neo_chinese">新中式</button>
-                <button data-case-style="cream">奶油</button>
-                <button data-case-style="light_luxury">轻奢</button>
+              <div class="case-filter" role="group" aria-label="Filter cases by style" data-i18n-attr="aria-label:workbench.cases.filter.aria">
+                <button class="active" data-case-style="all" data-i18n="workbench.caseStyle.all">All</button>
+                <button data-case-style="modern" data-i18n="workbench.caseStyle.modern">Modern</button>
+                <button data-case-style="japandi" data-i18n="workbench.caseStyle.japandi">Japanese</button>
+                <button data-case-style="nordic" data-i18n="workbench.caseStyle.nordic">Nordic</button>
+                <button data-case-style="neo_chinese" data-i18n="workbench.caseStyle.neoChinese">New Chinese</button>
+                <button data-case-style="cream" data-i18n="workbench.caseStyle.cream">Cream</button>
+                <button data-case-style="light_luxury" data-i18n="workbench.caseStyle.lightLuxury">Light luxury</button>
               </div>
               <div class="case-library" id="case-library"></div>
             </section>
             <section class="dock-tabpanel" data-dock-panel="assets" hidden>
               <section class="dock-section">
-                <header><span>案例素材库</span><small id="asset-count">0</small></header>
+                <header><span data-i18n="workbench.assets.title">Case asset library</span><small id="asset-count">0</small></header>
                 <div class="asset-library" id="asset-library"></div>
               </section>
               <section class="dock-section">
-                <header><span>按参考图定制</span><small>参考图 + 尺寸</small></header>
-                <button type="button" class="primary custom-furniture-open" id="open-custom-furniture">上传参考图定制家具</button>
-                <p class="dock-hint">上传商品图并给定宽深高，视觉模型解析材质与造型，确定性引擎生成参数化模型。</p>
+                <header><span data-i18n="workbench.assets.customize">Customize from a reference</span><small data-i18n="workbench.assets.customize.meta">Reference image + dimensions</small></header>
+                <button type="button" class="primary custom-furniture-open" id="open-custom-furniture" data-i18n="workbench.assets.customize.button">Upload a reference image to customize furniture</button>
+                <p class="dock-hint" data-i18n="workbench.assets.customize.hint">Upload a product image and specify width, depth, and height. The vision model extracts material and shape, and the deterministic engine builds a parametric model.</p>
               </section>
             </section>
             <section class="dock-tabpanel" data-dock-panel="gallery" hidden>
               <section class="dock-section">
-                <header><span>渲染图库 · 按机位归档</span><small id="render-count">0</small></header>
+                <header><span data-i18n="workbench.assets.gallery.title">Render gallery · Archived by camera</span><small id="render-count">0</small></header>
                 <div class="render-dock-gallery" id="render-dock-gallery"></div>
               </section>
             </section>
@@ -274,13 +277,13 @@
               </section>
               <section class="dock-section inspector-section">
                 <header><span>Object Properties</span><small>Scene IR</small></header>
-                <div class="property-list" id="blender-properties"><p>选择场景对象查看属性</p></div>
+                <div class="property-list" id="blender-properties"><p data-i18n="workbench.properties.empty">Select a scene object to view its properties</p></div>
               </section>
             </section>
           </aside>
         </div>
         <footer class="workbench-status blender-status">
-          <span id="blender-status">场景未加载</span>
+          <span id="blender-status" data-i18n="workbench.status.unloaded">Scene not loaded</span>
           <span id="assets-status" class="assets-status" hidden></span>
           <span id="scene-stats">Objects 0 · Tris 0</span>
         </footer>
@@ -290,118 +293,119 @@
 
   <dialog id="new-project-dialog">
     <form method="dialog" id="new-project-form">
-      <div class="dialog-head"><div><p class="eyebrow">独立项目空间</p><h2>创建住宅设计项目</h2></div><button value="cancel" class="icon-button" aria-label="关闭"><i data-lucide="x"></i></button></div>
-      <label for="project-brief">初始需求</label>
-      <textarea id="project-brief" rows="5" placeholder="例如：90 平方米新房，层高 2.8 米，封闭式厨房，一个卫生间，其他尽量合理" required></textarea>
-      <p>创建后将生成独立规格版本、项目记忆、CAD 模型空间与三维 Scene IR。</p>
-      <div class="dialog-actions"><button value="cancel" class="secondary">取消</button><button type="submit" value="default" class="primary">创建并编译</button></div>
+      <div class="dialog-head"><div><p class="eyebrow" data-i18n="app.newProject.eyebrow">Dedicated project space</p><h2 data-i18n="app.newProject.title">Create a residential design project</h2></div><button value="cancel" class="icon-button" aria-label="Close" data-i18n-attr="aria-label:a11y.close"><i data-lucide="x"></i></button></div>
+      <label for="project-brief" data-i18n="app.newProject.brief.label">Initial requirements</label>
+      <textarea id="project-brief" rows="5" placeholder="For example: a new 90 m² home with 2.8 m ceilings, an enclosed kitchen, one bathroom, and otherwise sensible choices" data-i18n-attr="placeholder:app.newProject.brief.placeholder" required></textarea>
+      <p data-i18n="app.newProject.note">Creating a project generates its own spec version, project memory, CAD model space, and 3D Scene IR.</p>
+      <div class="dialog-actions"><button value="cancel" class="secondary" data-i18n="app.cancel">Cancel</button><button type="submit" value="default" class="primary" data-i18n="app.newProject.submit">Create and compile</button></div>
     </form>
   </dialog>
   <dialog id="import-drawing-dialog">
     <form id="import-drawing-form">
-      <div class="dialog-head"><div><p class="eyebrow">项目图纸资料</p><h2>导入平面图或施工图</h2></div><button type="button" class="icon-button" data-close-dialog="import-drawing-dialog" aria-label="关闭"><i data-lucide="x"></i></button></div>
-      <label for="drawing-discipline">图纸类型</label>
+      <div class="dialog-head"><div><p class="eyebrow" data-i18n="app.importDialog.eyebrow">Project drawing files</p><h2 data-i18n="app.importDialog.title">Import floor plans or construction drawings</h2></div><button type="button" class="icon-button" data-close-dialog="import-drawing-dialog" aria-label="Close" data-i18n-attr="aria-label:a11y.close"><i data-lucide="x"></i></button></div>
+      <label for="drawing-discipline" data-i18n="app.importDialog.discipline.label">Drawing type</label>
       <select id="drawing-discipline">
-        <option value="floor_plan">平面图</option>
-        <option value="construction_plan">施工图 / 大样</option>
-        <option value="reference_render">效果图参考</option>
+        <option value="floor_plan" data-i18n="app.importDialog.discipline.floorPlan">Floor plan</option>
+        <option value="construction_plan" data-i18n="app.importDialog.discipline.constructionPlan">Construction drawing / detail</option>
+        <option value="reference_render" data-i18n="app.importDialog.discipline.referenceRender">Reference render</option>
       </select>
       <label class="file-drop" id="file-drop" for="drawing-files">
         <i data-lucide="file-up"></i>
-        <b>选择或拖入图纸文件</b>
-        <span>PNG、JPG、WEBP 或 DWG，单个文件不超过 50 MB</span>
+        <b data-i18n="app.importDialog.drop.title">Choose or drop drawing files</b>
+        <span data-i18n="app.importDialog.drop.hint">PNG, JPG, WEBP, or DWG, up to 50 MB per file</span>
       </label>
       <input class="sr-only" id="drawing-files" type="file" accept=".png,.jpg,.jpeg,.webp,.dwg" multiple>
-      <div class="selected-files" id="selected-files">尚未选择文件</div>
-      <div class="dialog-section-head"><b>本项目已导入</b><span id="drawing-file-count">0 个文件</span></div>
+      <div class="selected-files" id="selected-files" data-i18n="app.importDialog.selected.none">No files selected</div>
+      <div class="dialog-section-head"><b data-i18n="app.importDialog.existing">Already imported to this project</b><span id="drawing-file-count" data-i18n="app.fileCount.zero">0 files</span></div>
       <div class="artifact-list" id="drawing-file-list"></div>
       <section class="cad-analysis" id="cad-analysis" hidden></section>
       <p class="dialog-feedback" id="import-feedback" aria-live="polite"></p>
-      <div class="dialog-actions"><button type="button" class="secondary" data-close-dialog="import-drawing-dialog">关闭</button><button type="submit" class="primary" id="upload-drawings">上传到项目</button></div>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close-dialog="import-drawing-dialog" data-i18n="app.close">Close</button><button type="submit" class="primary" id="upload-drawings" data-i18n="app.importDialog.submit">Upload to project</button></div>
     </form>
   </dialog>
   <dialog id="export-drawing-dialog">
     <form id="export-drawing-form">
-      <div class="dialog-head"><div><p class="eyebrow">正式图纸交付</p><h2>导出 A3 平面施工图</h2></div><button type="button" class="icon-button" data-close-dialog="export-drawing-dialog" aria-label="关闭"><i data-lucide="x"></i></button></div>
-      <div class="export-sheet-meta"><span><b>A3</b>420 × 297 mm</span><span><b id="export-spec-version">v—</b>当前规格</span><span><b>横向</b>完整图框</span></div>
+      <div class="dialog-head"><div><p class="eyebrow" data-i18n="app.exportDialog.eyebrow">Formal drawing delivery</p><h2 data-i18n="app.exportDialog.title">Export A3 construction floor plan</h2></div><button type="button" class="icon-button" data-close-dialog="export-drawing-dialog" aria-label="Close" data-i18n-attr="aria-label:a11y.close"><i data-lucide="x"></i></button></div>
+      <div class="export-sheet-meta"><span><b>A3</b>420 × 297 mm</span><span><b id="export-spec-version">v—</b> <bdi data-i18n="app.exportDialog.currentSpec">Current spec</bdi></span><span><b data-i18n="app.exportDialog.orientation">Landscape</b> <bdi data-i18n="app.exportDialog.frame">Full drawing frame</bdi></span></div>
       <fieldset class="format-picker">
-        <legend>文件格式</legend>
-        <label><input type="radio" name="export-format" value="pdf" checked><span><i data-lucide="file-text"></i><b>PDF</b><small>A3 打印与审阅</small></span></label>
-        <label id="dwg-format-option"><input type="radio" name="export-format" value="dwg"><span><i data-lucide="drafting-compass"></i><b>DWG</b><small id="dwg-format-note">AutoCAD 图纸空间</small></span></label>
+        <legend data-i18n="app.exportDialog.format.legend">File format</legend>
+        <label><input type="radio" name="export-format" value="pdf" checked><span><i data-lucide="file-text"></i><b>PDF</b><small data-i18n="app.exportDialog.format.pdfNote">A3 printing and review</small></span></label>
+        <label id="dwg-format-option"><input type="radio" name="export-format" value="dwg"><span><i data-lucide="drafting-compass"></i><b>DWG</b><small id="dwg-format-note" data-i18n="app.exportDialog.format.dwgNote">AutoCAD paper space</small></span></label>
       </fieldset>
-      <p class="export-note">包含模型空间 1:1 平面、A3 图纸空间、装订边、标题栏、图号、比例、单位、日期和规格版本。</p>
-      <div class="dialog-section-head"><b>最近导出</b><span id="drawing-export-count">0 个文件</span></div>
+      <p class="export-note" data-i18n="app.exportDialog.note">Includes the 1:1 model-space plan, A3 paper space, binding margin, title block, drawing number, scale, units, date, and spec version.</p>
+      <div class="dialog-section-head"><b data-i18n="app.exportDialog.recent">Recent exports</b><span id="drawing-export-count" data-i18n="app.fileCount.zero">0 files</span></div>
       <div class="artifact-list" id="drawing-export-list"></div>
       <p class="dialog-feedback" id="export-feedback" aria-live="polite"></p>
-      <div class="dialog-actions"><button type="button" class="secondary" data-close-dialog="export-drawing-dialog">关闭</button><button type="submit" class="primary" id="generate-export">生成并下载</button></div>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close-dialog="export-drawing-dialog" data-i18n="app.close">Close</button><button type="submit" class="primary" id="generate-export" data-i18n="app.exportDialog.submit">Generate and download</button></div>
     </form>
   </dialog>
   <dialog id="custom-furniture-dialog">
     <form id="custom-furniture-form">
-      <div class="dialog-head"><div><p class="eyebrow">参考图定制</p><h2>按图片与尺寸生成家具</h2></div><button type="button" class="icon-button" data-close-dialog="custom-furniture-dialog" aria-label="关闭"><i data-lucide="x"></i></button></div>
+      <div class="dialog-head"><div><p class="eyebrow" data-i18n="workbench.customFurniture.eyebrow">Reference image customization</p><h2 data-i18n="workbench.customFurniture.title">Generate furniture from an image and dimensions</h2></div><button type="button" class="icon-button" data-close-dialog="custom-furniture-dialog" aria-label="Close" data-i18n-attr="aria-label:a11y.close"><i data-lucide="x"></i></button></div>
       <label class="file-drop" for="custom-furniture-image">
         <i data-lucide="image-up"></i>
-        <b>选择商品参考图（可选）</b>
-        <span>PNG / JPG / WEBP，不超过 8 MB；不传图则按尺寸推断</span>
+        <b data-i18n="workbench.customFurniture.image.title">Choose a product reference image (optional)</b>
+        <span data-i18n="workbench.customFurniture.image.hint">PNG / JPG / WEBP, up to 8 MB; without an image, the form is inferred from dimensions</span>
       </label>
       <input class="sr-only" id="custom-furniture-image" type="file" accept=".png,.jpg,.jpeg,.webp">
       <div class="custom-dims">
-        <label>宽 mm<input id="custom-furniture-width" type="number" min="300" max="5000" value="2000" required></label>
-        <label>深 mm<input id="custom-furniture-depth" type="number" min="200" max="3000" value="900" required></label>
-        <label>高 mm<input id="custom-furniture-height" type="number" min="200" max="2600" value="750" required></label>
+        <label><span data-i18n="workbench.customFurniture.width">Width (mm)</span><input id="custom-furniture-width" type="number" min="300" max="5000" value="2000" required></label>
+        <label><span data-i18n="workbench.customFurniture.depth">Depth (mm)</span><input id="custom-furniture-depth" type="number" min="200" max="3000" value="900" required></label>
+        <label><span data-i18n="workbench.customFurniture.height">Height (mm)</span><input id="custom-furniture-height" type="number" min="200" max="2600" value="750" required></label>
       </div>
-      <label>名称（可选）<input id="custom-furniture-name" type="text" maxlength="40" placeholder="例如：奶油风三人位沙发"></label>
-      <p>视觉模型只提取类别、色调与造型特征；几何由确定性参数化引擎生成，颜色以实际商品为准。</p>
-      <div class="dialog-actions"><button type="button" class="secondary" data-close-dialog="custom-furniture-dialog">取消</button><button type="submit" class="primary">生成并放入场景</button></div>
+      <label><span data-i18n="workbench.customFurniture.name">Name (optional)</span><input id="custom-furniture-name" type="text" maxlength="40" placeholder="For example: cream-style three-seat sofa" data-i18n-attr="placeholder:workbench.customFurniture.namePlaceholder"></label>
+      <p data-i18n="workbench.customFurniture.note">The vision model only extracts category, color tone, and form features; geometry is generated by a deterministic parametric engine, and colors follow the actual product.</p>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close-dialog="custom-furniture-dialog" data-i18n="app.cancel">Cancel</button><button type="submit" class="primary" data-i18n="workbench.customFurniture.submit">Generate and add to scene</button></div>
     </form>
   </dialog>
   <dialog id="settings-dialog">
     <div class="dialog-in settings-dialog-in">
       <div class="dialog-head">
-        <div><p class="eyebrow">工作台设置</p><h2>智能体与规则 <span class="version-chip" id="app-version">v0.4.0</span></h2></div>
-        <button type="button" class="icon-button" data-close-dialog="settings-dialog" aria-label="关闭"><i data-lucide="x"></i></button>
+        <div><p class="eyebrow" data-i18n="settings.eyebrow">Workbench settings</p><h2><span data-i18n="settings.title">Agents and rules</span> <span class="version-chip" id="app-version">v0.4.0</span></h2></div>
+        <button type="button" class="icon-button" data-close-dialog="settings-dialog" aria-label="Close" data-i18n-attr="aria-label:a11y.close"><i data-lucide="x"></i></button>
       </div>
-      <div class="settings-tabs" role="tablist" aria-label="设置类型">
-        <button type="button" role="tab" data-settings-tab="agent" aria-selected="true">外接智能体</button>
-        <button type="button" role="tab" data-settings-tab="rules" aria-selected="false">规则 / 提示</button>
+      <div class="settings-locale-row"><span data-i18n="settings.language">Language</span><div class="locale-switch" role="group" aria-label="Language / 语言" data-locale-switch><button type="button" data-locale="zh-CN" aria-pressed="true" lang="zh-CN">中文</button><button type="button" data-locale="en-US" aria-pressed="false" lang="en-US">EN</button></div></div>
+      <div class="settings-tabs" role="tablist" aria-label="Settings categories" data-i18n-attr="aria-label:settings.tabs.aria">
+        <button type="button" role="tab" data-settings-tab="agent" aria-selected="true" data-i18n="settings.tab.agent">External agent</button>
+        <button type="button" role="tab" data-settings-tab="rules" aria-selected="false" data-i18n="rules.title">Rules / hints</button>
       </div>
       <section id="settings-agent" class="settings-section">
-        <div class="dialog-section-head"><b>外接语义智能体</b><span>只读状态 · 连接信息在 .env 配置</span></div>
+        <div class="dialog-section-head"><b data-i18n="settings.agent.heading">External semantic agent</b><span data-i18n="settings.agent.meta">Read-only status · Connection details are configured in .env</span></div>
         <div id="agent-info" class="settings-list"></div>
-        <p class="hint">项目已移除内置 API 模型、Wire 协议与页面密钥管理。所有意图抽取与回复均由外部语义智能体完成；几何、规则与版本仍由确定性引擎负责。</p>
+        <p class="hint" data-i18n="settings.agent.hint">The built-in API models, Wire protocol, and in-page key management have been removed from this project. All intent extraction and replies are handled by the external semantic agent; geometry, rules, and versioning remain the responsibility of the deterministic engine.</p>
         <section class="vision-card" id="vision-card" data-state="loading" aria-labelledby="vision-card-title">
           <header class="vision-card-head">
             <div class="vision-card-title">
               <span class="vision-card-icon" aria-hidden="true"><i data-lucide="eye"></i></span>
-              <div><h3 id="vision-card-title">外接视觉智能体</h3><small>多模态识图 · 只读状态</small></div>
+              <div><h3 id="vision-card-title" data-i18n="settings.vision.title">External vision agent</h3><small data-i18n="settings.vision.subtitle">Multimodal image recognition · Read-only status</small></div>
             </div>
-            <span class="vision-status" id="vision-status" data-tone="neutral"><span id="vision-status-text">读取中…</span></span>
+            <span class="vision-status" id="vision-status" data-tone="neutral"><span id="vision-status-text" data-i18n="settings.vision.status.loading">Reading…</span></span>
           </header>
           <dl class="vision-fields" id="vision-fields"></dl>
           <p class="vision-note" id="vision-note" hidden></p>
-          <p class="vision-footnote">凭据仅保存在本机 .env，页面只显示配置状态，不回显密钥。</p>
+          <p class="vision-footnote" data-i18n="settings.vision.footnote">Credentials are stored only in the local .env file; this page shows configuration status only and never echoes secrets.</p>
           <div class="vision-card-foot">
-            <button type="button" class="secondary vision-probe-btn" id="vision-probe"><i data-lucide="scan-eye"></i><span>测试视觉智能体</span></button>
+            <button type="button" class="secondary vision-probe-btn" id="vision-probe"><i data-lucide="scan-eye"></i><span data-i18n="settings.vision.probe">Test vision agent</span></button>
             <p class="vision-probe-result" id="vision-probe-result" role="status" aria-live="polite"></p>
           </div>
         </section>
-        <div class="dialog-actions"><button type="button" class="primary" id="agent-probe">测试外接智能体</button></div>
+        <div class="dialog-actions"><button type="button" class="primary" id="agent-probe" data-i18n="settings.agent.probe">Test external agent</button></div>
       </section>
       <section id="settings-rules" class="settings-section" hidden>
-        <div class="dialog-section-head"><b>自定义规则 / 提示</b><span>规则是声明式条件，不执行代码</span></div>
+        <div class="dialog-section-head"><b data-i18n="rules.custom.title">Custom rules / hints</b><span data-i18n="rules.custom.meta">Rules are declarative conditions and never execute code</span></div>
         <div id="custom-rule-list" class="settings-list"></div>
         <form id="custom-rule-form" class="settings-form">
           <div class="settings-grid">
-            <label>类型<select id="rule-kind"><option value="rule">规则</option><option value="hint">提示</option></select></label>
-            <label>标题<input id="rule-title" type="text" placeholder="例如 主卧净宽检查" required></label>
-            <label>字段<select id="rule-field"></select></label>
-            <label>运算符<select id="rule-operator"></select></label>
-            <label>阈值<input id="rule-value" type="text" placeholder="例如 2400"></label>
-            <label>严重级别<select id="rule-severity"><option value="warning">警告（warning）</option><option value="must">必须（must）</option><option value="suggestion">建议（suggestion）</option></select></label>
-            <label>不满足时<select id="rule-outcome"><option value="ask">请求确认（ask）</option><option value="fail">判定不通过（fail）</option></select></label>
-            <label class="settings-wide">提示 / 规则文案<input id="rule-message" type="text" placeholder="支持 {field} {value} {actual}"></label>
+            <label><span data-i18n="rules.form.kind">Type</span><select id="rule-kind"><option value="rule" data-i18n="rules.kind.rule">Rule</option><option value="hint" data-i18n="rules.kind.hint">Hint</option></select></label>
+            <label><span data-i18n="rules.form.title">Title</span><input id="rule-title" type="text" placeholder="e.g. Master bedroom clear width check" data-i18n-attr="placeholder:rules.form.titlePlaceholder" required></label>
+            <label><span data-i18n="rules.form.field">Field</span><select id="rule-field"></select></label>
+            <label><span data-i18n="rules.form.operator">Operator</span><select id="rule-operator"></select></label>
+            <label><span data-i18n="rules.form.threshold">Threshold</span><input id="rule-value" type="text" placeholder="e.g. 2400" data-i18n-attr="placeholder:rules.form.thresholdPlaceholder"></label>
+            <label><span data-i18n="rules.form.severity">Severity</span><select id="rule-severity"><option value="warning" data-i18n="rules.severity.warning">Warning (warning)</option><option value="must" data-i18n="rules.severity.must">Required (must)</option><option value="suggestion" data-i18n="rules.severity.suggestion">Suggestion (suggestion)</option></select></label>
+            <label><span data-i18n="rules.form.outcome">When not met</span><select id="rule-outcome"><option value="ask" data-i18n="rules.outcome.ask">Ask for confirmation (ask)</option><option value="fail" data-i18n="rules.outcome.fail">Mark as failed (fail)</option></select></label>
+            <label class="settings-wide"><span data-i18n="rules.form.message">Hint / rule message</span><input id="rule-message" type="text" placeholder="Supports {field} {value} {actual}" data-i18n-attr="placeholder:rules.form.messagePlaceholder"></label>
           </div>
-          <div class="dialog-actions"><button type="submit" class="primary">添加规则 / 提示</button></div>
+          <div class="dialog-actions"><button type="submit" class="primary" data-i18n="rules.form.submit">Add rule / hint</button></div>
         </form>
       </section>
       <p class="dialog-feedback" id="settings-feedback" aria-live="polite"></p>

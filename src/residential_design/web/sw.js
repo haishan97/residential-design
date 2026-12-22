@@ -1,4 +1,4 @@
-/* PWA service worker (v9).
+/* PWA service worker (v12, ZX-HCI-UI-001).
  *
  * Strategy
  *   - install : precache the versioned app shell, then skipWaiting() so a new
@@ -18,7 +18,7 @@
  * as GLTF models are deliberately NOT precached; they are cached on first use
  * by the static stale-while-revalidate handler.
  */
-const CACHE = "rd-shell-v11";
+const CACHE = "rd-shell-v12";
 const SHELL = [
   "/",
   "/plugins",
@@ -26,6 +26,9 @@ const SHELL = [
   "/assets/app.js",
   "/assets/workbench.js",
   "/assets/real-products-gate.js",
+  "/assets/i18n/index.js",
+  "/assets/i18n/zh-CN.js",
+  "/assets/i18n/en-US.js",
   "/assets/manifest.webmanifest",
   "/assets/icons/icon.svg",
   "/assets/icons/icon-192.png",

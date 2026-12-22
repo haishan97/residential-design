@@ -1,0 +1,6 @@
+{
+  "app.title": "Residential Design",
+  "app.pageTitle": "Residential Design Workbench",
+  "app.description": "A local residential design compiler for plans, 3D scenes, drawings, rule review and extensible plugins.",
+  "settings.language": "Language"
+}
