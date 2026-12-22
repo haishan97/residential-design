@@ -20,6 +20,10 @@ from ..base import (
 from ..library import LibraryError
 from ..licensing import ALLOWED_LICENSES, LicenseError
 from ..net import UnsafeUrlError, validate_public_http_url
+from ...procedural_modeling import (
+    ProceduralModelError,
+    generate_deepseek_procedural_asset,
+)
 
 
 def _thumbnail(data_url: str) -> str:
@@ -50,22 +54,22 @@ def _as_int(value: Any, default: int) -> int:
 class CaptureToAssetPlugin:
     manifest = PluginManifest(
         id="capture-to-asset",
-        name="照片 → 3D 高斯家具",
-        version="0.1.0",
+        name="照片 / 描述 → 3D 家具",
+        version="0.2.0",
         description=(
-            "上传环绕照片和尺寸，调用外部 3D 高斯/重建 provider 生成可进入本地家具库的资产。"
-            "未配置 provider 时保存照片缩略图、尺寸与占位参数化几何，并明确标注为占位结果。"
+            "上传 3–5 张商品照片并补充一段描述：配置 DeepSeek 时由视觉模型生成程序化部件方案，"
+            "Blender 生成尺寸/颜色/形状近似的 GLB（非真实重建）；未配置 DeepSeek 时沿用 3DGS "
+            "provider 或明确标注的占位结果。"
         ),
         capabilities=[Capability.CAPTURE_TO_ASSET],
         provider_required=True,
         provider_hint=(
-            "设置 DESIGN_GAUSSIAN_PROVIDER_URL 指向公网 HTTPS 重建服务；请求体包含 photos、name、"
-            "width_mm、depth_mm、height_mm，响应需返回 glb_url、point_count、license、attribution。"
-            "localhost/环回/私有地址会被服务端拒绝。"
+            "设置 DESIGN_DEEPSEEK_API_KEY 启用 DeepSeek 程序化近似建模（GLB，需本机 Blender）；"
+            "或设置 DESIGN_GAUSSIAN_PROVIDER_URL 指向公网 HTTPS 3DGS 重建服务。"
         ),
         license="User-Provided-1.0",
         config={
-            "request": {"photos": "data:image/*[]", "name": "str", "width_mm": "int"},
+            "request": {"photos": "data:image/*[]", "name": "str", "brief": "str", "width_mm": "int"},
             "response": {"glb_url": "https://...", "point_count": "int", "license": "str"},
         },
     )
@@ -101,6 +105,51 @@ class CaptureToAssetPlugin:
         depth_mm = _as_int(payload.get("depth_mm"), 600)
         height_mm = _as_int(payload.get("height_mm"), 750)
         name = str(payload.get("name") or "拍摄家具")
+        deepseek_key = context.settings.deepseek_api_key
+        if deepseek_key is not None and deepseek_key.get_secret_value().strip():
+            brief = str(payload.get("brief") or payload.get("description") or payload.get("prompt") or "")
+            category_hint = str(payload.get("category") or "").strip() or None
+            try:
+                outcome = await generate_deepseek_procedural_asset(
+                    context.settings,
+                    context.library,
+                    photos=photos,
+                    name=name,
+                    brief=brief,
+                    width_mm=width_mm,
+                    depth_mm=depth_mm,
+                    height_mm=height_mm,
+                    category_hint=category_hint,
+                    save_to_library=bool(payload.get("save_to_library", True)),
+                )
+            except ProceduralModelError as exc:
+                return PluginRunResult(
+                    plugin_id=self.manifest.id,
+                    status=PluginStatus.FAILED,
+                    output={
+                        "message": "DeepSeek 程序化建模失败。",
+                        "error": str(exc),
+                        "mode": "llm-procedural",
+                    },
+                    warnings=["DeepSeek 建模失败时不会回退为伪造模型或占位高斯资产。"],
+                    provider="deepseek",
+                    license=self.manifest.license,
+                )
+            return PluginRunResult(
+                plugin_id=self.manifest.id,
+                status=PluginStatus.COMPLETED,
+                output={
+                    "asset": outcome["asset"],
+                    "saved_to_library": outcome["saved_to_library"],
+                    "mode": "llm-procedural",
+                    "provider": "deepseek",
+                    "usage": outcome["usage"],
+                    "estimated_cost_cny": outcome["estimated_cost_cny"],
+                },
+                warnings=outcome["warnings"],
+                provider="deepseek",
+                license="User-Provided-1.0",
+            )
         thumbnail = _thumbnail(photos[0])
         warnings: list[str] = []
         provider_url = context.settings.gaussian_provider_url

@@ -4,6 +4,7 @@ import asyncio
 import base64
 import hashlib
 import hmac
+import json
 import logging
 import os
 import tempfile
@@ -124,6 +125,7 @@ from .vision import (
 from .rules import validate_spec
 from .service import create_draft, update_spec
 from .preview import build_preview, find_asset_conflict, first_free_placement
+from .procedural_modeling import procedural_model_root
 from .aesthetics import QualityReport, aesthetic_report, lifestyle_findings, plan_refine_fixes
 from .variants import VariantCandidate, build_variant_candidates
 from .knowledge import load_knowledge_entries, search_knowledge
@@ -773,6 +775,48 @@ async def delete_library_asset(asset_id: str) -> dict[str, object]:
     if not deleted:
         raise HTTPException(status_code=404, detail="本地家具库中没有该资产")
     return {"deleted": True, "asset_id": asset_id}
+
+
+def _procedural_asset_file(asset: dict[str, object] | None, key: str) -> Path | None:
+    if not isinstance(asset, dict):
+        return None
+    spec = asset.get("spec")
+    if not isinstance(spec, dict) or spec.get("kind") != "llm-procedural":
+        return None
+    name = Path(str(spec.get(key) or "")).name
+    if not name or name in {".", ".."}:
+        return None
+    root = procedural_model_root(get_settings())
+    path = (root / name).resolve()
+    if root.resolve() not in path.parents or not path.is_file():
+        return None
+    return path
+
+
+@app.get("/v1/library/assets/{asset_id}/model")
+async def library_asset_model(asset_id: str) -> FileResponse:
+    settings = get_settings()
+    asset = await UserAssetLibrary(settings.user_asset_path).get(asset_id)
+    path = _procedural_asset_file(asset, "model_file")
+    if path is None:
+        raise HTTPException(status_code=404, detail="该资产没有可下载的程序化 GLB 模型。")
+    return FileResponse(path, media_type="model/gltf-binary", filename=f"{asset_id}.glb")
+
+
+@app.get("/v1/library/assets/{asset_id}/design")
+async def library_asset_design(asset_id: str) -> dict[str, object]:
+    settings = get_settings()
+    asset = await UserAssetLibrary(settings.user_asset_path).get(asset_id)
+    path = _procedural_asset_file(asset, "design_file")
+    if path is None:
+        raise HTTPException(status_code=404, detail="该资产没有程序化设计记录。")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=500, detail="程序化设计记录无法读取。") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=500, detail="程序化设计记录格式无效。")
+    return payload
 
 
 @app.get("/v1/system/update")

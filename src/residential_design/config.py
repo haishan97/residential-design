@@ -90,6 +90,21 @@ class Settings(BaseSettings):
     update_manifest_path: Path = Path("dist/update_manifest.json")
     gaussian_provider_url: str | None = None
     gaussian_provider_token: SecretStr | None = None
+    # DeepSeek vision -> structured procedural furniture spec -> Blender GLB.
+    # This is an *approximate* parametric model (size/colour/shape), not a
+    # Gaussian-splat or photogrammetry reconstruction. Disabled until a key is
+    # configured; the legacy 3DGS provider / placeholder path stays intact.
+    deepseek_api_key: SecretStr | None = None
+    deepseek_base_url: str = "https://api.deepseek.com/v1"
+    deepseek_model: str = "deepseek-flash"
+    deepseek_timeout_seconds: float = Field(default=90.0, gt=0, le=300)
+    deepseek_max_tokens: int = Field(default=8192, ge=512, le=65536)
+    deepseek_thinking: Literal["disabled", "low", "high", "max"] = "disabled"
+    deepseek_max_images: int = Field(default=5, ge=1, le=8)
+    deepseek_image_detail: Literal["low", "high", "auto"] = "high"
+    deepseek_verify_tls: bool = True
+    procedural_model_root: Path | None = None
+    procedural_render_timeout_seconds: float = Field(default=90.0, gt=0, le=300)
     blender_executable: Path | None = None
     blender_render_timeout_seconds: float = 120.0
     # Optional bearer token guarding state-changing endpoints (POST/PUT/DELETE).

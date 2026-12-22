@@ -1,0 +1,23 @@
+[Unit]
+Description=Residential Design Cloud 3DGS Gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rdgateway
+Group=rdgateway
+WorkingDirectory=/opt/rd-3dgs-gateway
+EnvironmentFile=/etc/rd-3dgs-gateway/gateway.env
+ExecStart=/opt/rd-3dgs-gateway/.venv/bin/python -m services.cloud_3dgs_gateway serve --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/rd-3dgs-gateway
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

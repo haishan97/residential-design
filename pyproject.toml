@@ -22,6 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 cad = ["ezdxf>=1.4,<2"]
+gateway = ["cryptography>=43,<47"]
 dev = [
   "hypothesis>=6.138,<7",
   "pypdf>=6,<7",
@@ -42,7 +43,7 @@ asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "services"]
 
 [tool.ruff.lint]
 select = [
