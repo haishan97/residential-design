@@ -297,6 +297,7 @@ const SIDE_TABLE_TOP_M = 0.5507;
 // (approved + eligible + not expired/revoked) become bindings; everything
 // else keeps the procedural or CC0 fallback.
 const REAL_PRODUCT_BINDINGS = {};
+const PROCEDURAL_BINDINGS = {};
 
 async function loadRealProductBindings() {
   try {
@@ -314,6 +315,46 @@ async function loadRealProductBindings() {
 
 await loadRealProductBindings();
 
+async function loadProceduralBindings() {
+  try {
+    const response = await fetch("/v1/assets/procedural", {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!response.ok) return;
+    const manifest = await response.json();
+    for (const entry of manifest.assets || []) {
+      if (!entry || typeof entry !== "object" || entry.kind !== "llm-procedural") continue;
+      const modelUrl = String(entry.model_url || "");
+      if (!modelUrl.startsWith("/v1/library/assets/") || modelUrl.includes("..")) continue;
+      const width = Number(entry.width_mm);
+      const depth = Number(entry.depth_mm);
+      const height = Number(entry.height_mm);
+      if (!(width > 0 && depth > 0 && height > 0)) continue;
+      const base = {
+        model_id: `procedural:${entry.asset_id}`,
+        category: "procedural_asset",
+        url: modelUrl,
+        fit: { mode: "contain" },
+        rotation_offset_deg: 0,
+        y_offset_m: 0,
+        material: { env_map_intensity: 0.95 },
+        license: entry.license || "User-Provided-1.0",
+        procedural_asset: true,
+        approximate: true,
+      };
+      for (const catalogId of entry.bind_catalog_ids || []) {
+        if (typeof catalogId !== "string" || !catalogId || PROCEDURAL_BINDINGS[catalogId]) continue;
+        PROCEDURAL_BINDINGS[catalogId] = { ...base, mapping_key: catalogId };
+      }
+    }
+  } catch (error) {
+    console.warn("[rd:assets] Procedural asset manifest unavailable; continuing with bundled models:", error?.message || error);
+  }
+}
+
+await loadProceduralBindings();
+
 function modelAssetUrl(modelId) {
   return `${MODEL_ASSET_BASE}/${modelId}/${modelId}_1k.gltf`;
 }
@@ -327,6 +368,9 @@ function resolveModelBinding(asset) {
   const categoryKey = `category:${asset.category || ""}`;
   if (asset.category && Object.prototype.hasOwnProperty.call(REAL_PRODUCT_BINDINGS, categoryKey)) {
     return { ...REAL_PRODUCT_BINDINGS[categoryKey] };
+  }
+  if (catalogId && Object.prototype.hasOwnProperty.call(PROCEDURAL_BINDINGS, catalogId)) {
+    return { ...PROCEDURAL_BINDINGS[catalogId] };
   }
   if (catalogId && Object.prototype.hasOwnProperty.call(MODEL_LIBRARY, catalogId)) {
     const binding = MODEL_LIBRARY[catalogId];
@@ -2202,7 +2246,7 @@ export class BlenderWorkbench {
     instance.holder.traverse((child) => {
       if (!child.isMesh) return;
       child.userData = this.inheritLocalizedData(
-        { ...data, asset_source: "gltf", model_id: binding.model_id, real_product: Boolean(binding.real_product) },
+        { ...data, asset_source: "gltf", model_id: binding.model_id, real_product: Boolean(binding.real_product), procedural_asset: Boolean(binding.procedural_asset) },
         data,
       );
       meshes.push(child);

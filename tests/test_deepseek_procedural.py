@@ -321,6 +321,28 @@ async def test_deepseek_generate_real_blender_asset_and_api_download(
             assert design.json()["design"]["primary_color"] == "#8a7f72"
             missing = await client.get("/v1/library/assets/user_missing/model")
             assert missing.status_code == 404
+
+            # Runtime procedural approximations are exposed to the WebGL
+            # workbench with catalog bindings and a lightweight manifest.
+            manifest_response = await client.get("/v1/assets/procedural")
+            assert manifest_response.status_code == 200
+            manifest = manifest_response.json()
+            assert manifest["total"] == 1
+            entry = manifest["assets"][0]
+            assert entry["asset_id"] == asset["id"]
+            assert entry["kind"] == "llm-procedural" and entry["approximate"] is True
+            assert entry["needs_verification"] is True
+            assert entry["bind_catalog_ids"] == ["sofa_3seat_modern"]
+            assert entry["model_url"] == spec["glb_url"]
+            assert entry["preview_url"] == f"/v1/library/assets/{asset['id']}/preview"
+            assert entry["width_mm"] == 2200 and entry["depth_mm"] == 950 and entry["height_mm"] == 800
+            assert "thumbnail_data_url" not in entry
+            preview = await client.get(entry["preview_url"])
+            assert preview.status_code == 200
+            assert preview.headers["content-type"] == "image/jpeg"
+            assert preview.content[:2] == b"\xff\xd8"
+            missing_preview = await client.get("/v1/library/assets/user_missing/preview")
+            assert missing_preview.status_code == 404
     finally:
         for factory in (get_settings, get_agent, get_store, get_plugin_registry):
             factory.cache_clear()
