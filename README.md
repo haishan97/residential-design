@@ -143,6 +143,7 @@ residential-design/
 ```
 
 - 551 pytest cases pass.
+- GitHub Actions runs lint, public-release audit and tests on every push and pull request.
 - `scripts/public_release_audit.py` checks for secrets, runtime data, personal paths and unlicensed brand assets.
 
 ## Documentation
