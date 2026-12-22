@@ -20,6 +20,7 @@
 - 当前目录绑定（按资产类别显式映射，避免误配到茶几/衣柜等）：`sofa_3seat_modern → KIVIK 三人沙发`、`bed_queen_soft → SLATTUM 双人床`、`dining_table_6 → EKEDALEN 餐桌`、`tv_cabinet_1800 → BESTÅ 电视柜`。采用 `contain` 等比适配，保持原始比例并落地。
 - 边界：这些是**近似外观模型**（`approximate=true`、`needs_verification=true`、`license=User-Provided-1.0`、`commercial_use=false`、`redistributable=false`），不是 3DGS、摄影测量或生产级 CAD；加载失败自动保留原程序化几何，不影响场景可用性。
 - **Blender 原生渲染同步接入**：`blender.py` 在渲染 payload 中传入运行时资产路径，`blender_worker.py` 读取 `llm-procedural` 记录并以 `contain` 等比方式导入 GLB；优先级同样是 approved 真实商品 → 运行时程序化资产 → 随包 CC0 → 程序化几何，任一读取/导入失败自动回退，不影响出图。
+- **DeepSeek Flash 实测（2026-12-23）**：使用 `deepseek-flash` 对 4 组参考图实际调用建模（仅用于建模；语义智能体仍走同济平台内置模型），4/4 成功，共 27,750 tokens、估算费用 ¥0.042156、总耗时约 34 s；实测尺寸误差 0，部件 14–18 个、三角面 1,244–3,176。新资产已替换本机运行库中的会话视觉版：`user_801b514974d4`（沙发）、`user_80a39fe327f6`（床）、`user_c04acfdd3f8a`（餐桌）、`user_b7f4f0e6aedf`（电视柜）；记录 `provider=deepseek`、`deepseek_api_used=true`，详见 `docs/qa/deepseek-flash-smoke-v0.4.0.md`（参考图与预览仅本地）。
 - 本地联调（2026-12-22）：示例项目 WebGL 10/10 模型加载成功、0 失败；床（3 处）与餐桌（2 处）实际由运行时程序化 GLB 渲染，主沙发按优先级由 CC-BY Wayfair 真实商品模型覆盖。Blender 原生渲染（EEVEE standard，5 机位，约 50 s）成功；保存的 `.blend` 中确认 `procedural:user_9dacb8588630`（餐桌）2 个网格、`procedural:user_13cdb09ebc5c`（床）3 个网格，全屋鸟瞰可见新餐桌。
 
 ## 定位

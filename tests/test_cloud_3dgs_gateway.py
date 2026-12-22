@@ -780,6 +780,7 @@ async def test_capture_plugin_end_to_end_through_gateway_with_mock_vendor(
     monkeypatch.setattr(capture_to_asset.httpx, "AsyncClient", factory)
     project_settings = ProjectSettings(
         agent_mode="mock",
+        deepseek_api_key=None,
         gaussian_provider_url=f"{PUBLIC_BASE}/v1/reconstructions",
         gaussian_provider_token=SecretStr(TOKEN),
     )
@@ -821,6 +822,7 @@ async def test_capture_plugin_still_rejects_loopback_provider(tmp_path: Path) ->
 
     project_settings = ProjectSettings(
         agent_mode="mock",
+        deepseek_api_key=None,
         gaussian_provider_url="http://127.0.0.1:8080/v1/reconstructions",
         gaussian_provider_token=SecretStr(TOKEN),
     )
@@ -869,6 +871,7 @@ async def test_capture_plugin_rejects_bad_provider_result_without_library_write(
     monkeypatch.setattr(capture_to_asset.httpx, "AsyncClient", factory)
     project_settings = ProjectSettings(
         agent_mode="mock",
+        deepseek_api_key=None,
         gaussian_provider_url=f"{PUBLIC_BASE}/v1/reconstructions",
         gaussian_provider_token=SecretStr(TOKEN),
     )

@@ -280,6 +280,8 @@ async def test_deepseek_generate_real_blender_asset_and_api_download(
     assert any("非真实" in warning or "不是真实" in warning for warning in outcome["warnings"])
     spec = asset["spec"]
     assert spec["kind"] == "llm-procedural"
+    assert spec["deepseek_api_used"] is True
+    assert spec["provider"] == "deepseek" and spec["model"] == "deepseek-flash"
     assert spec["glb_url"] == f"/v1/library/assets/{asset['id']}/model"
     assert spec["usage"]["total_tokens"] == 1850
     assert spec["estimated_cost_cny"] > 0
@@ -331,6 +333,8 @@ async def test_deepseek_generate_real_blender_asset_and_api_download(
             entry = manifest["assets"][0]
             assert entry["asset_id"] == asset["id"]
             assert entry["kind"] == "llm-procedural" and entry["approximate"] is True
+            assert entry["provider"] == "deepseek" and entry["model"] == "deepseek-flash"
+            assert entry["deepseek_api_used"] is True
             assert entry["needs_verification"] is True
             assert entry["bind_catalog_ids"] == ["sofa_3seat_modern"]
             assert entry["model_url"] == spec["glb_url"]
