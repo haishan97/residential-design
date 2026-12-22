@@ -23,6 +23,7 @@ PNG_1PX = (
 def _context(tmp_path: Path) -> PluginContext:
     settings = Settings(
         agent_mode="mock",
+        deepseek_api_key=None,
         user_asset_path=tmp_path / "user_assets.json",
     )
     return PluginContext(

@@ -344,7 +344,7 @@ ative/、cycles/、cycles_final/ 成图与两张对比图已刷新。测试 546 
 - **HCI 双语 + 毛玻璃**：新增零依赖 i18n 运行时与 `zh-CN` / `en-US` 词典（各 1146 key），顶栏 / 设置 / 移动端三处切换入口；`styles.css` 落地四级玻璃材质、圆角令牌与同心规则、降级与可访问性规则；PWA 缓存 `rd-shell-v11 → v12`。验收截图归档 `docs/qa/hci-v1.0/`。
 - **连续方案模型**：界面、对话与过程文案不再显示项目 `v4 / v5`；项目列表仅显示状态，项目记忆与预览显示“自动保存 / 已自动保存”，消息时间显示“HH:MM · 已自动保存”，渲染历史对比改为按时间的“快照”。底层修订序号仅作为不可见的并发检测与归档索引。
 - **启动修复**：`start.bat` 不再强制 `-Mock`；`scripts/start.ps1` 在 `.env` 含有效 `DESIGN_SEMANTIC_AGENT_API_KEY` 时启用外接语义智能体，否则回退离线 mock。实测外接探针 `ok=True`（智能体版本 v1.0.1）。
-- **DeepSeek 程序化建模**：`procedural_modeling.py` + `procedural_blender_worker.py` 实现“参考图 → 白名单参数 → Blender GLB + 预览 + 设计审计记录”；插件页与 API 下载接口打通；未配置 Key 时明确禁用，不伪造调用。
+- **DeepSeek 程序化建模**：`procedural_modeling.py` + `procedural_blender_worker.py` 实现“参考图 → 白名单参数 → Blender GLB + 预览 + 设计审计记录”；插件页与 API 下载接口打通；未配置 Key 时明确禁用，不伪造调用。**DeepSeek Flash 实测（2026-12-23）**：4 组参考图 4/4 成功，共 27,750 tokens、估算 ¥0.042156、总耗时约 34 s；资产写入本机运行库并标注 `provider=deepseek`、`deepseek_api_used=true`，记录见 `docs/qa/deepseek-flash-smoke-v0.4.0.md`（Key 仅用于建模，语义智能体仍用同济平台内置模型）。
 - **运行时程序化资产接入**：资产部 4 件近似资产（KIVIK 沙发、SLATTUM 床、EKEDALEN 餐桌、BESTÅ 电视柜）仅存本机 `data/runtime/`；`GET /v1/assets/procedural` 暴露清单，WebGL 与 Blender 原生渲染均按“approved 真实商品 → 运行时程序化资产 → 随包 CC0 → 程序化几何”优先级加载。Playwright 实测 10/10 加载成功；EEVEE 原生渲染 5 机位约 50 s，`.blend` 中确认餐桌 2 个、床 3 个程序化网格。
 - **云端 3DGS 网关**：`services/cloud_3dgs_gateway/` 交付 FastAPI 服务、AES-256-GCM 加密暂存、签名下载、限流/并发槽、KIRI / 通用厂商适配器与 Docker/systemd 部署模板；明确标注生产未部署、未采购厂商账号，冻结契约（3–8 张 / 120 s 同步）与厂商最低要求不兼容，待评审 v1.1。
 - **发布打包**：`scripts/build_release.py` 源码包补齐 `tools/`、`services/`、双语 README、启动脚本与许可/社区文件；新增打包回归测试。本地重新构建 `dist/rd-source-0.4.0.zip`、`dist/rd-web-0.4.0.zip` 与 `dist/update_manifest.json`（`dist/` 不入公开仓库；GitHub Release 附件与受保护 tag `v0.4.0` 保持原样）。
