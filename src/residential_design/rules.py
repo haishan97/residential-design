@@ -335,7 +335,7 @@ def _floor_layer_gate(spec: ProjectSpec) -> list[Finding]:
 
 
 def _open_kitchen_gas_alarm(spec: ProjectSpec) -> list[Finding]:
-    """开放式厨房连通起居空间：燃气报警+切断是审图必查项。"""
+    """Open kitchen connected to the living space: gas alarm + shutoff is a mandatory plan-review item."""
     if spec.project_context.kitchen_type != "open":
         return []
     return [Finding(
@@ -353,7 +353,7 @@ def _open_kitchen_gas_alarm(spec: ProjectSpec) -> list[Finding]:
 
 
 def _fridge_dedicated_circuit(spec: ProjectSpec) -> list[Finding]:
-    """客户提到冰箱时，提示独立回路建议（最常被漏掉的家装项）。"""
+    """When the client mentions a refrigerator, suggest a dedicated circuit (the most commonly omitted residential electrical item)."""
     has_fridge = any(intent.category == "refrigerator" for intent in spec.object_intents)
     if not has_fridge:
         return []

@@ -1857,7 +1857,7 @@ async function probeAgent() {
   }
 }
 
-/* ---------- v0.4.0：更新提示 · 外接视觉智能体状态 · 资产加载徽标 ---------- */
+/* ---------- v0.4.0: update notice · external vision agent status · asset loading badge ---------- */
 
 function showUpdateNotice() {
   const stack = $("#toast-stack");
@@ -1880,7 +1880,7 @@ function showUpdateNotice() {
 function setupServiceWorkerUpdates() {
   if (!("serviceWorker" in navigator)) return;
   const container = navigator.serviceWorker;
-  // 首次安装：controller 初始为空，随后 clients.claim() 触发的 controllerchange 不是“更新”，不得提示。
+  // First install: the controller starts empty; the controllerchange fired by clients.claim() is not an "update" and must not show a notice.
   let awaitingFirstClaim = !container.controller;
   let registration = null;
   container.addEventListener("controllerchange", () => {
@@ -1956,7 +1956,7 @@ function applyAssetsStatus(detail) {
 }
 
 function initAssetsStatus() {
-  // workbench.js 通过 window 事件上报 GLTF 加载进度；事件未出现时徽标保持隐藏。
+  // workbench.js reports GLTF loading progress through window events; the badge stays hidden until an event arrives.
   window.addEventListener("rd:assets-status", (event) => applyAssetsStatus(event.detail));
 }
 
@@ -1988,7 +1988,7 @@ const visionState = { advertised: null, reachable: false, data: null, probing: f
 let visionAdvertisedPromise = null;
 
 function visionEndpointAdvertised() {
-  // 先读同源 OpenAPI 判断接口是否已上线：未上线时不发必然 404 的请求，避免控制台网络报错。
+  // Probe the same-origin OpenAPI first: skip the request when the endpoint is not live, avoiding guaranteed 404 network errors in the console.
   if (!visionAdvertisedPromise) {
     visionAdvertisedPromise = fetch("/openapi.json", { cache: "no-store", headers: { Accept: "application/json" } })
       .then((response) => (response.ok ? response.json() : null))

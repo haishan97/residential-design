@@ -577,7 +577,7 @@ def build_a3_pdf(
     drawing.restoreState()
     drawing.showPage()
 
-    # ---- Page 2: MEP composite (水电综合图) ----
+    # ---- Page 2: MEP composite (plumbing + electrical) ----
     drawing.setStrokeColor(black)
     drawing.setLineWidth(0.25 * mm)
     drawing.rect(5 * mm, 5 * mm, 410 * mm, 287 * mm, stroke=1, fill=0)

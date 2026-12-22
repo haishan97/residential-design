@@ -17,7 +17,7 @@
   color-scheme:light;
   --safe-top:env(safe-area-inset-top,0px);
   --safe-bottom:env(safe-area-inset-bottom,0px);
-  /* 与主工作台一致的设计令牌：暖中性基底 + 墨黑文字 + 建筑铜单一强调色 */
+  /* Design tokens shared with the main workbench: warm neutral base + ink-black text + single architectural copper accent */
   --bg:#F2EFE9;--bg-deep:#EBE7DE;--panel:#FCFBF8;--panel-2:#F6F3ED;--raise:#FFFFFF;--raise-2:#F1EDE5;
   --hair:#E6E1D7;--hair-soft:#EFEBE3;--hair-2:#D3CCBE;
   --ink:#1D1C19;--ink-2:#4E4A42;--ink-3:#736D62;--ink-4:#A39C8F;
@@ -456,7 +456,7 @@ function toast(text){
   const el=$("#toast"); el.textContent=text; el.dataset.show="1";
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.dataset.show="0",3800);
 }
-/* PWA 更新提示：仅当 Service Worker 更新接管时出现；首次安装的 clients.claim() 不提示 */
+/* PWA update notice: shown only when a Service Worker update takes over; clients.claim() on first install does not show it */
 function showUpdateNotice(){
   if($("#update-toast")) return;
   const btn=document.createElement("button");

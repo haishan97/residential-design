@@ -113,7 +113,7 @@ def _apply_finishes(base: ProjectPreview, definition: VariantDefinition) -> Proj
 
 
 def _axis_emphasis(preview: ProjectPreview) -> dict[str, list[int]]:
-    """新中式: align the dining table's Y with the seating band so the living
+    """New Chinese style: align the dining table's Y with the seating band so the living
     zone reads as one axis (raises the measured alignment share)."""
     coffee = next((asset for asset in preview.render.assets if asset.category == "table" and "coffee" in asset.catalog_id), None)
     dining = next(
@@ -135,7 +135,7 @@ def _axis_emphasis(preview: ProjectPreview) -> dict[str, list[int]]:
 
 
 def _air_emphasis(preview: ProjectPreview) -> dict[str, list[int]]:
-    """奶油风: widen the sofa↔coffee knee room to 500 mm for an airier feel."""
+    """Cream style: widen the sofa↔coffee knee room to 500 mm for an airier feel."""
     coffee = next((asset for asset in preview.render.assets if asset.category == "table" and "coffee" in asset.catalog_id), None)
     sofas = [asset for asset in preview.render.assets if asset.category == "sofa"]
     if coffee is None or not sofas:

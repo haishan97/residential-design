@@ -2487,7 +2487,7 @@ def _camera_anchor_sort_key(asset: RenderAsset) -> tuple:
         specific = 1
         dining = False
     # Dining tables outrank coffee tables even when the coffee table was
-    # user-selected: the "餐区" camera must frame the dining area.
+    # user-selected: the "dining" camera must frame the dining area.
     return (
         asset.provenance != "user_selected" and not dining,
         category_rank,
@@ -3119,9 +3119,9 @@ def _rectangle(identifier: str, name: str, room_type: str, x: int, y: int, width
 def _default_rooms(width: int, height: int, bathroom_count: int) -> list[PreviewRoom]:
     """Generate a compact plan with a light well and split wet zone.
 
-    The wet zone is split into 公卫 / 主卫 when two or more bathrooms are
+    The wet zone is split into shared / master bathrooms when two or more bathrooms are
     requested; the master bath sits next to the east bedroom. A narrow
-    courtyard (天井) separates the living room from the kitchen so the plan
+    courtyard (light well) separates the living room from the kitchen so the plan
     has a real light/vent shaft instead of a blind interior bathroom.
     """
     split_x = max(900, round(width * 0.60))
@@ -3919,11 +3919,14 @@ def _append_fixture_connection_lines(
     routes: list[MepRoute],
     assets: list[RenderAsset],
 ) -> None:
-    """洁具配套管线：为马桶/台盆/水槽生成到就近同系统点位的支管与角阀点位。
+    """Plumbing lines for sanitary fixtures: generate branch pipes and angle-valve points
+    from each toilet/basin/sink to the nearest point on the same system.
 
-    确定性推导：冷/热水接最近的同系统供水点（角阀/分水器/热源），排水接
-    最近的排水点（地漏/立管）。管线与点位进入 CAD 水电视图、3D 视口与
-    管线聚焦模式，ID 以洁具资产 ID 命名保证可追溯。
+    Deterministic derivation: hot/cold water connects to the nearest supply point
+    on the same system (angle valve / manifold / heat source); drainage connects to
+    the nearest drain point (floor drain / stack). Pipes and points feed the CAD MEP
+    view, the 3D viewport and pipe focus mode; IDs are named after fixture asset IDs
+    for traceability.
     """
     for asset in assets:
         fixture_key = _fixture_system(asset)

@@ -71,7 +71,7 @@
 2. **本地 main 没有"领先云端"的提交。** `0 0` 说明已提交的历史与云端缓存一模一样；不是"我有 100 个提交没推"，而是"有约 400 个新文件 + 32 个文件改动没提交"。
 3. **首次公开所需的开源文件也还没提交。** `LICENSE`（Apache License 2.0 全文）、`NOTICE`、`CITATION.cff`、`CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`、`Dockerfile`、`docker-compose.yml` 等目前都是未跟踪的新文件。正确顺序是：**核对红线 → 提交 → 推送 → 再公开仓库**。
 4. **`.gitignore` 本身也被修改了，且尚未提交。** 它现在就在本机生效，所以下面这些目录不会出现在 `git status` 里（`git check-ignore -v` 实测）：`.env`、`.env.*`、`.venv/`、`__pycache__/`、`tmp/`、`output/`、`dist/`、`out/`、`data/runtime/`、`backups/`、`incoming/`、`测试/`、`ops/`、`*.db`、`*.log`、`*.keystore`、`platforms/android/build/`、`platforms/android/debug.keystore` 等。`git ls-files` 确认：红线目录里**当前没有任何已跟踪文件**；真实 `.env` 存在但被忽略；`git stash` 为空。
-5. **三个容易踩的细节。** ① `.env.example` 是早已被跟踪的模板文件（本次只读抽查显示其密钥类字段为占位符样式），虽然匹配 `.env.*`，`.gitignore` 对已跟踪文件无效，所以它仍显示 `M`，提交前要看它的 diff，确保没有真实 Key。② 忽略规则里的 `ops/` 同时匹配到了 `docs/ops/`，该子目录当前也被忽略。③ 根目录的 `原型/` 没被忽略，里面有两个未跟踪 HTML（`Residential Design-住宅设计工作台.html`、`远程家具素材-流式加载.html`），要不要公开提交需负责人拍板，不能闭眼 `git add -A`。
+5. **三个容易踩的细节。** ① `.env.example` 是早已被跟踪的模板文件（本次只读抽查显示其密钥类字段为占位符样式），虽然匹配 `.env.*`，`.gitignore` 对已跟踪文件无效，所以它仍显示 `M`，提交前要看它的 diff，确保没有真实 Key。② 忽略规则里的 `ops/` 同时匹配到了 `docs/ops/`，该子目录当前也被忽略。③ 根目录的 `prototypes/` 没被忽略，里面有两个未跟踪 HTML（`Residential Design-住宅设计工作台.html`、`远程家具素材-流式加载.html`），要不要公开提交需负责人拍板，不能闭眼 `git add -A`。
 6. **另有两条"别的存档线"，不要误操作。** `git worktree list` 显示：除了 `E:/residential-design`（main），本机还有本地分支 `feat/desktop-object-tour`，最新提交 `4fb450e`（2026-12-09 20:51:58 +0800，`feat(desktop): product-image object studio and indoor walkthrough`），检出在 `C:/Users/<用户名>/.zcode/worktrees/6e8d/residential-design`；它比 main 多 1 个提交（相对分叉点 57 个文件 +8437/-65），**没有合并进 main，也没有对应的远程分支**。另有一个分离 HEAD 的 worktree `C:/Users/<用户名>/.zcode/worktrees/cec1/residential-design` 停在 `5f2b9c8`。它们是其他工具/会话建的工作台，不在当前目录的 `git status` 里；不要删除 worktree，也不要擅自合并或推送那个分支，先让维护者确认它是否还要保留。远程跟踪引用里还留着早期 PR 的 `origin/suggest-improvements-44991`（已并入 main）和 `origin/revert-1-suggest-improvements-44991`，属于历史书签，同样以最后一次联网记录为准。
 
 <a id="s3"></a>
@@ -179,7 +179,7 @@ git rev-list --left-right --count origin/main...HEAD
 ```powershell
 cd E:\residential-design
 git status --short
-git add docs/onboarding/零基础Git上手指南.md docs/onboarding/Git速查卡.md
+git add docs/onboarding/git-beginner-guide.zh-CN.md docs/onboarding/git-cheatsheet.zh-CN.md
 git status --short
 git diff --cached --stat
 git commit -m "docs(onboarding): 添加零基础 Git 上手指南和速查卡"
@@ -190,7 +190,7 @@ git status -sb
 
 逐条说明：`status --short`【只读】确认只改/只加了这两个文件；`git add 文件1 文件2`【写入本地·暂存】把它们放进打包盒，再 `status` 会看到绿色的 `A  docs/onboarding/...`；`git diff --cached --stat`【只读】核对打包盒内容；`git commit -m "说明"`【写入本地·存档】生成新存档点并清空暂存区；`git log --oneline -3`【只读】看到最上面多了你的新提交；`git push`【上传云端】把本地新提交传到 GitHub；最后 `status -sb`【只读】应显示 `## main...origin/main` 且不再有 `ahead`，表示已同步。
 
-- **逐个暂存 vs 全部暂存**：`git add README.md docs/onboarding/Git速查卡.md` 只装指定文件；`git add -A`【写入本地】会把整个仓库所有修改、删除和未忽略的新文件全部装盒。**本仓库第一次大提交可以一次性提交基线，但前提是已逐项看完 `git status` 和红线清单；不确定时永远优先逐个 `git add`。** 不要用 `git add -f` 强行添加被忽略的文件。`git restore --staged 文件路径` 只把文件移出暂存区、文件内容不动（撤销暂存，保留改动）。
+- **逐个暂存 vs 全部暂存**：`git add README.md docs/onboarding/git-cheatsheet.zh-CN.md` 只装指定文件；`git add -A`【写入本地】会把整个仓库所有修改、删除和未忽略的新文件全部装盒。**本仓库第一次大提交可以一次性提交基线，但前提是已逐项看完 `git status` 和红线清单；不确定时永远优先逐个 `git add`。** 不要用 `git add -f` 强行添加被忽略的文件。`git restore --staged 文件路径` 只把文件移出暂存区、文件内容不动（撤销暂存，保留改动）。
 - **提交说明怎么写**：推荐 `类型(可选范围): 一句话说清做了什么`。类型用 `feat`（新功能）、`fix`（修问题）、`docs`（文档）、`test`（测试）、`chore`（杂务/发布/配置）、`refactor`（重构）。一句话用动词开头、说结果，不写"update""改了一下"这类空话。现有历史就是这种风格：`fix(store): Python 3.11 compat for merged retry policy`。
 - **当前这次"大提交"的说明示例**（先把身份问题处理好再执行，见 FAQ 第 2 条）：
 
@@ -202,7 +202,7 @@ git log --oneline -3
 git push
 ```
 
-  说明：第一个 `-m` 是标题，第二个 `-m` 是正文；大提交在首次公开前可以接受，因为 v0.3/v0.4 改动已交织在一起，不必强行拆。之后的日常改动请"一件事一个提交"，方便回看和回退。`git add -A` 前务必确认 `原型/`、`docs/` 内全部内容、`.env.example` 都符合公开范围。
+  说明：第一个 `-m` 是标题，第二个 `-m` 是正文；大提交在首次公开前可以接受，因为 v0.3/v0.4 改动已交织在一起，不必强行拆。之后的日常改动请"一件事一个提交"，方便回看和回退。`git add -A` 前务必确认 `prototypes/`、`docs/` 内全部内容、`.env.example` 都符合公开范围。
 
 <a id="s6"></a>
 ## 六、别人改了同一处怎么办（冲突）
@@ -304,7 +304,7 @@ git status -sb                      # ⑩ 只读：确认已同步
 - [ ] 看过 `git status`，能说出每个文件为什么出现；`D` 删除的两个文件确实是有意删除。
 - [ ] 没有 `.env`、真实 Key/Token、密码、私钥；`.env.example` 的 diff 里密钥类字段仍是占位符。
 - [ ] 没有 `data/runtime/`、`tmp/`、`output/`、`out/`、`dist/`、`backups/`、`incoming/`、`测试/` 等红线内容；没有用 `git add -f`。
-- [ ] `原型/` 两个 HTML、`docs/` 里的全部文档与截图、`platforms/`、`scripts/` 等新内容都已确认适合公开。
+- [ ] `prototypes/` 两个 HTML、`docs/` 里的全部文档与截图、`platforms/`、`scripts/` 等新内容都已确认适合公开。
 - [ ] 没有超大文件或无关的个人文件（本次核对未跟踪文件合计约 81 MB，最大单个约 3.1 MB，没有超过 10 MB 的，但提交前仍值得再看一眼）。
 - [ ] 已按 `docs/testing.md` 跑过相关测试且通过；没有把临时调试改动带进去。
 - [ ] 提交说明能让别人看懂做了什么；大提交前已确认作者身份（`git config user.name` / `user.email`）。
@@ -394,4 +394,4 @@ git push                                   # 若刚才出现冲突，先按第�
 | 看某文件历史 / 某行作者 | `git log --oneline -- 文件路径` / `git blame 文件路径` | 只读 |
 | 新建分支并推送 | `git switch -c feature/xxx` → commit → `git push -u origin feature/xxx` | 写入本地 + 上传 |
 
-> 打印版见同目录 [`Git速查卡.md`](./Git速查卡.md)。记住：**拿不准时，先只读、先备份、先问 AI；永远先看 `git status`。**
+> 打印版见同目录 [`git-cheatsheet.zh-CN.md`](./git-cheatsheet.zh-CN.md)。记住：**拿不准时，先只读、先备份、先问 AI；永远先看 `git status`。**

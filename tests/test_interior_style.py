@@ -1,8 +1,8 @@
 """Interior style contract: mature warm-neutral catalog and renderer parity.
 
-Locks the "Warm Quiet Luxury / 暖木静奢" design language so the soft
-furnishing palette cannot regress into high-saturation cartoon colours, and
-keeps the Blender worker and WebGL workbench in lockstep with the catalog.
+Locks the "Warm Quiet Luxury" design language so the soft furnishing palette
+cannot regress into high-saturation cartoon colours, and keeps the Blender worker
+and WebGL workbench in lockstep with the catalog.
 """
 from __future__ import annotations
 

@@ -63,7 +63,7 @@ def test_a3_dxf_and_pdf_have_full_sheet_layout(tmp_path):
 
     pdf_path, pdf_scale = build_a3_pdf(preview, tmp_path / "a3-plan.pdf", "105sqm")
     reader = PdfReader(pdf_path)
-    # Page 1 = architecture plan, page 2 = MEP composite (水电综合图).
+    # # Page 1 = architecture plan, page 2 = MEP composite (plumbing + electrical).
     assert len(reader.pages) == 2
     page = reader.pages[0]
     assert round(float(page.mediabox.width) * 25.4 / 72) == 420

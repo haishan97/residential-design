@@ -37,4 +37,4 @@
 2. **不丢改动，不改共享历史**：不要用 `git reset --hard`、`git clean -fd`；不要 `git push --force` 强推 `main`。`git reset --soft HEAD~1` 只用于"刚提交、还没推送"；已经推送的错误用 `git revert` 正面抵消。当前已推送的 `5f2b9c8` 不要 reset。
 3. **不确定就停手问 AI**：只读命令随便用；写入、撤销、冲突拿不准时，先贴报错原文再动手，**不要贴 `.env` 或密钥**。每次只做一步，做完用 `git status -sb` 确认；已同步应显示 `## main...origin/main` 且无 `ahead`/`behind`。
 
-> 完整解释、每条命令的输出读法、冲突处理、FAQ 见同目录《零基础Git上手指南.md》。**永远先看 `git status`；拿不准就先只读、先备份、先问 AI。**
+> 完整解释、每条命令的输出读法、冲突处理、FAQ 见同目录《git-beginner-guide.zh-CN.md》。**永远先看 `git status`；拿不准就先只读、先备份、先问 AI。**

@@ -1,6 +1,6 @@
-"""真实商品资产入库管线测试（离线，仅用临时目录与合成的最小 glTF/GLB 夹具）。
+"""Real product asset intake pipeline tests (offline; only temporary directories and synthetic minimal glTF/GLB fixtures are used).
 
-不访问网络、不读取或写入仓库里的真实资产目录；所有导入都指向 tmp_path。
+No network access; the repository's real asset directories are never read or written; all imports target tmp_path.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ importer = _load_importer()
 
 
 # ---------------------------------------------------------------------------
-# 合成最小合法 glTF / GLB 夹具（8 顶点长方体 = 12 三角面）
+# Synthetic minimal valid glTF / GLB fixtures (8-vertex box = 12 triangles)
 # ---------------------------------------------------------------------------
 def _box_buffers(width: float, depth: float, height: float, origin: tuple[float, float, float]):
     ox, oy, oz = origin
@@ -213,7 +213,7 @@ def write_glb(
 
 
 def make_meta(asset_id: str = "taobao_sofa_cloud_01", **overrides) -> dict:
-    """测试夹具元数据（店铺/标题/SKU/链接均为合成占位，只存在于 tmp_path，不是真实商品数据）。"""
+    """Fixture metadata for tests (shop/title/SKU/link are synthetic placeholders that exist only in tmp_path, not real product data)."""
     meta = {
         "asset_id": asset_id,
         "source_type": "taobao_real_product",
@@ -286,7 +286,7 @@ def _mutate_json(path: Path, mutate) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 1. 仓库初始清单：诚实状态、不冒充淘宝来源、校验通过
+# 1. Initial repository manifest: honest state, no fake Taobao provenance, validation passes
 # ---------------------------------------------------------------------------
 def test_repo_manifest_has_approved_cc_by_sofa_and_never_claims_taobao(capsys):
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -398,7 +398,7 @@ def test_repo_manifest_has_approved_cc_by_sofa_and_never_claims_taobao(capsys):
 
 
 # ---------------------------------------------------------------------------
-# 2. 规范文档：授权声明 + 全部字段 + 转换流程
+# 2. Specification document: authorization declaration + all fields + conversion workflow
 # ---------------------------------------------------------------------------
 def test_spec_documents_authorization_fields_and_conversion_flow():
     text = SPEC_PATH.read_text(encoding="utf-8")
@@ -499,7 +499,7 @@ def test_spec_documents_authorization_fields_and_conversion_flow():
 
 
 # ---------------------------------------------------------------------------
-# 3. 最小 glTF（外部 .bin + 外部贴图）导入与全量校验
+# 3. Minimal glTF (external .bin + external textures) import and full validation
 # ---------------------------------------------------------------------------
 def test_import_minimal_gltf_with_external_buffer_and_texture(tmp_path, capsys):
     p = env_paths(tmp_path / "env")
@@ -592,7 +592,7 @@ def test_import_minimal_gltf_with_external_buffer_and_texture(tmp_path, capsys):
     assert manifest["counts"]["assets"] == 1 and manifest["counts"]["auto_validated"] == 1
     assert manifest["counts"]["by_source_type"] == {"taobao_real_product": 1}
     assert manifest["assets"]["taobao_sofa_cloud_01"]["sku_code"] == "SKU-TEST-0001"
-    # 占位引用保持不变，仍不是淘宝来源
+    # Placeholder references stay unchanged and are still not Taobao-sourced
     assert len(manifest["cc0_placeholders"]) == 7
     assert all(
         ph["source_type"] == "cc0_scan" and ph["is_taobao"] is False
@@ -604,12 +604,12 @@ def test_import_minimal_gltf_with_external_buffer_and_texture(tmp_path, capsys):
 
 
 # ---------------------------------------------------------------------------
-# 4. GLB（内嵌 BIN + 内嵌贴图）与自动模式：sidecar / 草稿
+# 4. GLB (embedded BIN + embedded textures) and auto mode: sidecar / draft
 # ---------------------------------------------------------------------------
 def test_glb_embedded_texture_and_auto_mode_sidecar_and_draft(tmp_path, capsys):
     p = env_paths(tmp_path / "env")
     incoming = p["library"] / "_incoming"
-    # 抬高 50 mm：authored 模式仍可入库，但应告警未落地并给出 authored 锚点
+    # Raise by 50 mm: authored mode can still import, but should warn about not being grounded and record the authored anchor
     write_glb(
         incoming,
         "velvet_lamp",
@@ -708,7 +708,7 @@ def test_glb_embedded_texture_and_auto_mode_sidecar_and_draft(tmp_path, capsys):
 
 
 def test_auto_mode_reads_embedded_extras_and_never_admits_pending(tmp_path, capsys):
-    # (a) glTF asset.extras.residential_design 携带完整且已确认授权的元数据 → 自动入库
+    # (a) glTF asset.extras.residential_design carries complete, confirmed authorization metadata -> auto import
     p = env_paths(tmp_path / "embedded")
     incoming = tmp_path / "embedded_in"
     meta = make_meta(asset_id="taobao_embedded_sofa_01")
@@ -720,7 +720,7 @@ def test_auto_mode_reads_embedded_extras_and_never_admits_pending(tmp_path, caps
     assert asset["asset_id"] == "taobao_embedded_sofa_01" and asset["sku_code"] == "SKU-TEST-0001"
     assert asset["texture_resolution"] is None and asset["textures"] == []
 
-    # (b) sidecar 声明授权 pending → 只生成草稿，不写入清单、不复制文件
+    # (b) sidecar declares authorization pending -> draft only, no manifest write, no file copy
     p2 = env_paths(tmp_path / "pending")
     incoming2 = tmp_path / "pending_in"
     write_glb(incoming2, "pending_sofa", texture=False)
@@ -741,7 +741,7 @@ def test_auto_mode_reads_embedded_extras_and_never_admits_pending(tmp_path, caps
         and template["source_type"] == "taobao_real_product"
     )
 
-    # (c) --auto 的 dry-run 不写草稿也不写清单
+    # (c) --auto dry-run writes neither drafts nor the manifest
     p3 = env_paths(tmp_path / "dry")
     code, payload, _ = run_cli(capsys, "--auto", "--input", incoming2, "--dry-run", *env_args(p3))
     assert (
@@ -753,7 +753,7 @@ def test_auto_mode_reads_embedded_extras_and_never_admits_pending(tmp_path, caps
 
 
 # ---------------------------------------------------------------------------
-# 5. 来源/授权/元数据规则：未授权或伪造的淘宝信息一律拒绝
+# 5. Provenance / authorization / metadata rules: unauthorized or fabricated Taobao information is always rejected
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
     ("override", "needle"),
@@ -952,7 +952,7 @@ def test_cc_by_model_import_approval_and_revocation_sync_requirements(tmp_path, 
 
 
 # ---------------------------------------------------------------------------
-# 6. 非法/损坏/空模型/退化包围盒/危险 URI/不支持的扩展
+# 6. Invalid/corrupt/empty models, degenerate bounding boxes, dangerous URIs, unsupported extensions
 # ---------------------------------------------------------------------------
 def _case_missing(tmp_path):
     return tmp_path / "in" / "missing.glb"
@@ -1136,7 +1136,7 @@ def test_rejects_invalid_or_empty_models(tmp_path, capsys, factory, needle):
 
 
 # ---------------------------------------------------------------------------
-# 7. 上限：文件大小 / 包总大小 / 三角面预算 / 单轴尺寸 / 单张贴图
+# 7. Limits: file size / total package size / triangle budget / single-axis dimension / single texture
 # ---------------------------------------------------------------------------
 def test_rejects_oversize_model_package_triangles_texture_and_axis(tmp_path, capsys):
     src = tmp_path / "in"
@@ -1159,7 +1159,7 @@ def test_rejects_oversize_model_package_triangles_texture_and_axis(tmp_path, cap
         assert needle in payload["error"], (name, payload["error"])
         assert not p["manifest"].exists() and not p["library"].exists(), name
 
-    # 刚超过默认三角面预算的清单同样会被 --validate-only 拒绝
+    # A manifest just over the default triangle budget is also rejected by --validate-only
     assert importer.DEFAULT_LIMITS["max_triangles"] == 500_000
     assert importer.DEFAULT_LIMITS["max_model_bytes"] == 64 * 1024 * 1024
     assert importer.DEFAULT_LIMITS["max_package_bytes"] == 128 * 1024 * 1024
@@ -1167,13 +1167,13 @@ def test_rejects_oversize_model_package_triangles_texture_and_axis(tmp_path, cap
 
 
 # ---------------------------------------------------------------------------
-# 8. 尺寸一致性 + pivot 落地/居中
+# 8. Dimension consistency + pivot grounding/centering
 # ---------------------------------------------------------------------------
 def test_dimension_and_pivot_consistency_checks(tmp_path, capsys):
     src = tmp_path / "in"
     gltf = write_gltf(src, "sofa", width=1.0, depth=0.6, height=0.8)
 
-    # 声明尺寸与实测差太多（例如把 1.0 m 写成 2800 mm）→ 拒绝
+    # Declared dimensions far from measured (e.g. writing 1.0 m as 2800 mm) -> reject
     p = env_paths(tmp_path / "dims_bad")
     meta_path = write_meta(
         tmp_path / "m_bad.json",
@@ -1183,7 +1183,7 @@ def test_dimension_and_pivot_consistency_checks(tmp_path, capsys):
     assert code == 1 and "声明尺寸与实测包围盒不一致" in payload["error"], payload
     assert not p["manifest"].exists()
 
-    # 在容差内（宽度差 40 mm ≤ max(50 mm, 15%)）→ 接受并记录差值
+    # Within tolerance (width diff 40 mm <= max(50 mm, 15%)) -> accept and record the delta
     p = env_paths(tmp_path / "dims_ok")
     meta_path = write_meta(
         tmp_path / "m_ok.json",
@@ -1194,7 +1194,7 @@ def test_dimension_and_pivot_consistency_checks(tmp_path, capsys):
     assert payload["asset"]["dimension_delta_mm"] == {"width": 40.0, "depth": 20.0, "height": 0.0}
     assert payload["asset"]["dimensions_source"] == "declared"
 
-    # 悬浮且偏心的模型声明 bottom_center → 拒绝
+    # Floating and off-center model declaring bottom_center -> reject
     shifted = write_gltf(tmp_path / "shifted", "sofa", origin=(0.25, 0.1, 0.0))
     p = env_paths(tmp_path / "pivot_bad")
     meta_path = write_meta(tmp_path / "m_pivot.json", make_meta(pivot={"mode": "bottom_center"}))
@@ -1202,7 +1202,7 @@ def test_dimension_and_pivot_consistency_checks(tmp_path, capsys):
     assert code == 1 and "pivot 校验失败" in payload["error"], payload
     assert not p["manifest"].exists()
 
-    # 同一模型声明 authored → 接受，但记录未落地并给出 workbench 提示
+    # Same model declaring authored -> accept, but record not grounded and provide a workbench hint
     p = env_paths(tmp_path / "pivot_authored")
     meta_path = write_meta(tmp_path / "m_authored.json", make_meta(pivot={"mode": "authored"}))
     code, payload, err = run_cli(capsys, "--input", shifted, "--meta", meta_path, *env_args(p))
@@ -1219,7 +1219,7 @@ def test_dimension_and_pivot_consistency_checks(tmp_path, capsys):
 
 
 # ---------------------------------------------------------------------------
-# 9. dry-run：完整校验但不落盘
+# 9. dry-run: full validation without writing anything
 # ---------------------------------------------------------------------------
 def test_dry_run_validates_without_copying_or_writing(tmp_path, capsys):
     p = env_paths(tmp_path / "env")
@@ -1235,7 +1235,7 @@ def test_dry_run_validates_without_copying_or_writing(tmp_path, capsys):
     assert payload["asset"]["sha256"] == hashlib.sha256(gltf.read_bytes()).hexdigest()
     assert not p["manifest"].exists() and not p["library"].exists() and not p["drafts"].exists()
 
-    # dry-run 同样执行授权/模型校验
+    # dry-run also performs authorization/model validation
     bad_meta = write_meta(tmp_path / "bad.json", make_meta(authorization_status="pending"))
     code, payload, _ = run_cli(
         capsys, "--input", gltf, "--meta", bad_meta, "--dry-run", *env_args(p)
@@ -1243,7 +1243,7 @@ def test_dry_run_validates_without_copying_or_writing(tmp_path, capsys):
     assert code == 1 and "user_supplied_authorized" in payload["error"]
     assert not p["manifest"].exists()
 
-    # 不带导入参数的 --dry-run 等价于只读复核现有清单
+    # --dry-run without import arguments is equivalent to read-only review of the existing manifest
     code, payload, _ = run_cli(
         capsys,
         "--dry-run",
@@ -1257,7 +1257,7 @@ def test_dry_run_validates_without_copying_or_writing(tmp_path, capsys):
 
 
 # ---------------------------------------------------------------------------
-# 10. 幂等 / 不覆盖未审核与已审核资产
+# 10. Idempotency / never overwrite unreviewed or reviewed assets
 # ---------------------------------------------------------------------------
 def test_idempotent_reimport_refuses_overwrite_and_protects_approved_assets(tmp_path, capsys):
     p = env_paths(tmp_path / "env")
@@ -1269,19 +1269,19 @@ def test_idempotent_reimport_refuses_overwrite_and_protects_approved_assets(tmp_
     assert code == 0 and first["action"] == "added", (first, err)
     manifest_bytes = p["manifest"].read_bytes()
 
-    # 相同输入重复导入 → unchanged，清单字节级不变
+    # Re-importing identical input -> unchanged, manifest is byte-identical
     code, second, _ = run_cli(capsys, "--input", gltf, "--meta", meta_path, *env_args(p))
     assert code == 0 and second["action"] == "unchanged" and second["asset"] == first["asset"]
     assert p["manifest"].read_bytes() == manifest_bytes
 
-    # 元数据变化但未 --force → 拒绝覆盖，清单不变
+    # Metadata changed without --force -> refuse overwrite, manifest unchanged
     meta2 = make_meta(notes="补充：用户补充了面料与尺寸来源说明")
     meta2_path = write_meta(tmp_path / "m2.json", meta2)
     code, refused, _ = run_cli(capsys, "--input", gltf, "--meta", meta2_path, *env_args(p))
     assert code == 1 and "已存在" in refused["error"], refused
     assert p["manifest"].read_bytes() == manifest_bytes
 
-    # --force 只能更新未审核（auto_validated）条目
+    # --force can only update unreviewed (auto_validated) entries
     code, updated, err = run_cli(
         capsys, "--input", gltf, "--meta", meta2_path, "--force", *env_args(p)
     )
@@ -1291,7 +1291,7 @@ def test_idempotent_reimport_refuses_overwrite_and_protects_approved_assets(tmp_
         and updated["asset"]["review_status"] == "auto_validated"
     )
 
-    # 人工审核通过
+    # Manual review approved
     code, approved, err = run_cli(
         capsys, "--approve", "taobao_sofa_cloud_01", "--reviewer", "设计负责人", *env_args(p)
     )
@@ -1313,7 +1313,7 @@ def test_idempotent_reimport_refuses_overwrite_and_protects_approved_assets(tmp_
     asset_file = p["library"] / "taobao_sofa_cloud_01" / "sofa.gltf"
     approved_gltf = asset_file.read_bytes()
 
-    # 已审核后：元数据变化 + --force → 拒绝，清单与文件都不变
+    # After approval: metadata changed + --force -> reject, manifest and files unchanged
     meta3_path = write_meta(tmp_path / "m3.json", make_meta(notes="再次修改，试图覆盖已审核资产"))
     code, refused2, _ = run_cli(
         capsys, "--input", gltf, "--meta", meta3_path, "--force", *env_args(p)
@@ -1323,7 +1323,7 @@ def test_idempotent_reimport_refuses_overwrite_and_protects_approved_assets(tmp_
         p["manifest"].read_bytes() == approved_manifest and asset_file.read_bytes() == approved_gltf
     )
 
-    # 已审核后：相同内容重导 → unchanged，不清除审核状态，不重写清单
+    # After approval: identical content re-imported -> unchanged, review state kept, manifest not rewritten
     code, same_again, _ = run_cli(
         capsys, "--input", gltf, "--meta", meta2_path, "--force", *env_args(p)
     )
@@ -1334,7 +1334,7 @@ def test_idempotent_reimport_refuses_overwrite_and_protects_approved_assets(tmp_
     )
     assert p["manifest"].read_bytes() == approved_manifest
 
-    # 已审核后：模型内容变化（宽度 1.1 m，声明尺寸同步更新）+ --force → 仍拒绝，原文件与清单不变
+    # After approval: model content changed (width 1.1 m, declared size updated accordingly) + --force -> still rejected, original file and manifest unchanged
     gltf2 = write_gltf(src, "sofa", width=1.1)
     meta4_path = write_meta(
         tmp_path / "m4.json",
@@ -1348,7 +1348,7 @@ def test_idempotent_reimport_refuses_overwrite_and_protects_approved_assets(tmp_
         p["manifest"].read_bytes() == approved_manifest and asset_file.read_bytes() == approved_gltf
     )
 
-    # 换个 asset_id 登记新版本则允许
+    # Registering a new version under a different asset_id is allowed
     meta5 = make_meta(
         asset_id="taobao_sofa_cloud_01_v2",
         notes="v2 修订版",
@@ -1366,7 +1366,7 @@ def test_idempotent_reimport_refuses_overwrite_and_protects_approved_assets(tmp_
 
 
 # ---------------------------------------------------------------------------
-# 11. --validate-only 发现篡改、伪造淘宝来源、状态不一致
+# 11. --validate-only detects tampering, fake Taobao provenance and inconsistent state
 # ---------------------------------------------------------------------------
 def _fresh_import(base: Path, capsys) -> tuple[dict, Path]:
     p = env_paths(base)
@@ -1379,7 +1379,7 @@ def _fresh_import(base: Path, capsys) -> tuple[dict, Path]:
 
 
 def test_validate_only_detects_tampering_and_forged_sources(tmp_path, capsys):
-    # (a) 资产文件被改动 → 哈希/字节数错误
+    # (a) Asset file modified -> hash/byte-size mismatch
     p, dest = _fresh_import(tmp_path / "a", capsys)
     original = (dest / "sofa.bin").read_bytes()
     (dest / "sofa.bin").write_bytes(original + b"\x00")
@@ -1390,14 +1390,14 @@ def test_validate_only_detects_tampering_and_forged_sources(tmp_path, capsys):
     code, payload, _ = run_cli(capsys, "--validate-only", *env_args(p))
     assert code == 0 and payload["ok"] is True
 
-    # (b) 清单三角面被改大 → 与实测不符
+    # (b) Manifest triangle count inflated -> mismatch with measured value
     manifest = json.loads(p["manifest"].read_text(encoding="utf-8"))
     manifest["assets"]["taobao_sofa_cloud_01"]["triangle_count"] = 999
     p["manifest"].write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     code, payload, _ = run_cli(capsys, "--validate-only", *env_args(p))
     assert code == 1 and any("triangle_count" in e for e in payload["errors"]), payload["errors"]
 
-    # (c) 淘宝来源条目授权被改成 pending → 拒绝
+    # (c) Authorization of a Taobao-sourced entry changed to pending -> reject
     p, _ = _fresh_import(tmp_path / "c", capsys)
     manifest = json.loads(p["manifest"].read_text(encoding="utf-8"))
     manifest["assets"]["taobao_sofa_cloud_01"]["authorization_status"] = "pending"
@@ -1407,7 +1407,7 @@ def test_validate_only_detects_tampering_and_forged_sources(tmp_path, capsys):
         "errors"
     ]
 
-    # (d) 把 CC0 占位标成淘宝来源 / 或把条目授权改成 cc0 → 拒绝
+    # (d) Marking a CC0 placeholder as Taobao-sourced / or changing an entry's authorization to cc0 -> reject
     p, _ = _fresh_import(tmp_path / "d", capsys)
     manifest = json.loads(p["manifest"].read_text(encoding="utf-8"))
     manifest["assets"]["taobao_sofa_cloud_01"]["authorization_status"] = "cc0"
@@ -1421,7 +1421,7 @@ def test_validate_only_detects_tampering_and_forged_sources(tmp_path, capsys):
     assert "is_taobao 必须为 false" in joined
     assert "source_type 必须为 cc0_scan" in joined
 
-    # (e) 状态/计数与 assets 不一致 → 拒绝
+    # (e) Status/counts inconsistent with assets -> reject
     p, _ = _fresh_import(tmp_path / "e", capsys)
     manifest = json.loads(p["manifest"].read_text(encoding="utf-8"))
     manifest["status"] = "awaiting_user_assets"
@@ -1434,7 +1434,7 @@ def test_validate_only_detects_tampering_and_forged_sources(tmp_path, capsys):
         and any("counts.assets" in e for e in payload["errors"])
     )
 
-    # (f) 清单不存在 / 非本 schema → 拒绝
+    # (f) Manifest missing / wrong schema -> reject
     code, payload, _ = run_cli(
         capsys, "--validate-only", *env_args(env_paths(tmp_path / "missing"))
     )
@@ -1447,10 +1447,10 @@ def test_validate_only_detects_tampering_and_forged_sources(tmp_path, capsys):
 
 
 # ---------------------------------------------------------------------------
-# 12. 目录输入 / 内联 --meta / --init-manifest / --approve 复核
+# 12. Directory input / inline --meta / --init-manifest / --approve review
 # ---------------------------------------------------------------------------
 def test_directory_input_inline_meta_and_init_manifest(tmp_path, capsys):
-    # 单模型目录 + 内联 JSON 元数据
+    # Single-model directory + inline JSON metadata
     p = env_paths(tmp_path / "one")
     src = tmp_path / "one_in"
     write_gltf(src, "sofa")
@@ -1459,7 +1459,7 @@ def test_directory_input_inline_meta_and_init_manifest(tmp_path, capsys):
     )
     assert code == 0 and payload["action"] == "added", (payload, err)
 
-    # 多模型目录 + 单个显式 meta → 拒绝并提示 --auto
+    # Multi-model directory + one explicit meta -> reject and suggest --auto
     src2 = tmp_path / "two_in"
     write_gltf(src2, "a")
     write_gltf(src2, "b")
@@ -1475,7 +1475,7 @@ def test_directory_input_inline_meta_and_init_manifest(tmp_path, capsys):
     assert code == 1 and "--auto" in payload["error"]
     assert not p2["manifest"].exists()
 
-    # --meta 指向不存在的文件 → 明确报错
+    # --meta points to a missing file -> explicit error
     code, payload, _ = run_cli(
         capsys,
         "--input",
@@ -1486,7 +1486,7 @@ def test_directory_input_inline_meta_and_init_manifest(tmp_path, capsys):
     )
     assert code == 1 and "--meta" in payload["error"]
 
-    # --init-manifest 只初始化一次，已存在则拒绝覆盖
+    # --init-manifest initializes only once; refuse to overwrite an existing manifest
     p3 = env_paths(tmp_path / "init")
     code, payload, _ = run_cli(capsys, "--init-manifest", *env_args(p3))
     assert (
@@ -1508,15 +1508,15 @@ def test_directory_input_inline_meta_and_init_manifest(tmp_path, capsys):
 
 def test_approve_requires_reviewer_and_valid_asset(tmp_path, capsys):
     p, dest = _fresh_import(tmp_path / "env", capsys)
-    # 缺少审核人 → 拒绝
+    # Missing reviewer -> reject
     code, payload, _ = run_cli(capsys, "--approve", "taobao_sofa_cloud_01", *env_args(p))
     assert code == 1 and "reviewer" in payload["error"]
-    # 不存在的资产 → 拒绝
+    # Non-existent asset -> reject
     code, payload, _ = run_cli(
         capsys, "--approve", "no_such_asset", "--reviewer", "qa", *env_args(p)
     )
     assert code == 1 and "没有资产" in payload["error"]
-    # 文件被篡改后不能标记为已审核
+    # A tampered file cannot be marked as reviewed
     (dest / "sofa.bin").write_bytes((dest / "sofa.bin").read_bytes() + b"\x01")
     code, payload, _ = run_cli(
         capsys, "--approve", "taobao_sofa_cloud_01", "--reviewer", "qa", *env_args(p)
@@ -1527,7 +1527,7 @@ def test_approve_requires_reviewer_and_valid_asset(tmp_path, capsys):
 
 
 # ---------------------------------------------------------------------------
-# 13. LOD 文件：一并校验、打包；自动模式跳过被 sidecar 引用的 LOD 文件
+# 13. LOD files: validated and packaged together; auto mode skips LOD files referenced by a sidecar
 # ---------------------------------------------------------------------------
 def test_lod_files_are_validated_packaged_and_skipped_in_auto_scan(tmp_path, capsys):
     p = env_paths(tmp_path / "env")
@@ -1554,11 +1554,11 @@ def test_lod_files_are_validated_packaged_and_skipped_in_auto_scan(tmp_path, cap
     lod_files = [f for f in asset["files"] if f["lod_level"] == 1]
     assert [f["path"] for f in lod_files] == ["sofa_lod1.glb"] and lod_files[0]["kind"] == "model"
     assert (p["library"] / "taobao_sofa_cloud_01" / "sofa_lod1.glb").is_file()
-    assert asset["triangle_count"] == 12  # 主模型三角面预算只统计 LOD0
+    assert asset["triangle_count"] == 12  # The main-model triangle budget only counts LOD0
     code, vp, _ = run_cli(capsys, "--validate-only", *env_args(p))
     assert code == 0 and vp["ok"] is True, vp
 
-    # 缺失的 LOD 文件 → 拒绝
+    # Missing LOD file -> reject
     p2 = env_paths(tmp_path / "missing_lod")
     meta_bad = make_meta(lod_levels=[{"level": 1, "file": "missing_lod.glb"}])
     code, payload, _ = run_cli(
@@ -1567,7 +1567,7 @@ def test_lod_files_are_validated_packaged_and_skipped_in_auto_scan(tmp_path, cap
     assert code == 1 and "LOD 文件不存在" in payload["error"]
     assert not p2["manifest"].exists()
 
-    # 自动模式：sidecar 引用的 sofa_lod1.glb 作为 LOD 随主模型导入，不单独当商品
+    # Auto mode: sofa_lod1.glb referenced by the sidecar is imported as a LOD of the main model, not as a separate product
     p3 = env_paths(tmp_path / "auto")
     write_meta(
         src / "sofa.meta.json", make_meta(lod_levels=[{"level": 1, "file": "sofa_lod1.glb"}])
@@ -1601,7 +1601,7 @@ def test_importer_module_is_stdlib_only_with_optional_pillow():
 
 
 # ---------------------------------------------------------------------------
-# 14. 授权材料包（P0）：证据 / 许可范围 / 授权人 / 有效期 / 渲染门禁
+# 14. Authorization package (P0): evidence / license scope / authorizer / expiry / render gate
 # ---------------------------------------------------------------------------
 def _jpeg_bytes(width: int, height: int, color=(120, 140, 160)) -> bytes:
     buf = io.BytesIO()
@@ -1665,12 +1665,12 @@ def test_authorization_evidence_file_hash_aliases_and_license_scope_normalizatio
     assert asset["authorized_by"] == "测试夹具店铺负责人（合成占位）"
     assert asset["authorized_at"] == "2026-12-20"
     assert asset["product_images"] == []
-    # 证据文件不复制进 web 静态目录（避免把授权书公开到 /assets）
+    # Evidence files are not copied into the web static directory (avoids publishing authorization letters under /assets)
     assert not (p["library"] / "taobao_sofa_cloud_01" / "auth_letter.txt").exists()
     code, vp, _ = run_cli(capsys, "--validate-only", *env_args(p))
     assert code == 0 and vp["ok"] is True, vp
 
-    # 证据文件存在时，声明哈希不符 → 拒绝
+    # When the evidence file exists, a declared hash mismatch -> reject
     bad = make_meta(
         authorization_evidence=[
             {"path": "auth_letter.txt", "sha256": "0" * 64, "description": "哈希不符"}
@@ -1682,7 +1682,7 @@ def test_authorization_evidence_file_hash_aliases_and_license_scope_normalizatio
     )
     assert code == 1 and "哈希不符" in payload["error"], payload
 
-    # 证据文件不在本机但提供 sha256（离线归档）→ 仍可作为文件证据入库
+    # Evidence file not on this machine but sha256 provided (offline archive) -> still accepted as file evidence
     offline = make_meta(
         authorization_evidence=[
             {
@@ -1843,7 +1843,7 @@ def test_approved_requires_complete_authorization_package_and_downgrades_to_pend
         code, vp, _ = run_cli(capsys, "--validate-only", *env_args(p))
         assert code == 0 and vp["ok"] is True, (name, vp)
 
-    # 已 approved 的条目被篡改（删掉 license_scope）：validate 失败；--refresh-status 降级 pending；之后 validate 通过
+    # An approved entry is tampered with (license_scope removed): validate fails; --refresh-status downgrades to pending; validate then passes
     p, _ = _fresh_import(tmp_path / "approved_tamper", capsys)
     code, approved, err = run_cli(
         capsys, "--approve", "taobao_sofa_cloud_01", "--reviewer", "qa", *env_args(p)
@@ -1864,7 +1864,7 @@ def test_approved_requires_complete_authorization_package_and_downgrades_to_pend
     assert "reviewed_by" not in entry and "reviewed_at" not in entry
     code, vp, _ = run_cli(capsys, "--validate-only", *env_args(p))
     assert code == 0 and vp["ok"] is True, vp
-    # 再次 --refresh-status 无变化，不重写清单
+    # Running --refresh-status again makes no change and does not rewrite the manifest
     before = p["manifest"].read_bytes()
     code, payload, _ = run_cli(capsys, "--refresh-status", *env_args(p))
     assert code == 0 and payload["changed"] is False and payload["action"] == "unchanged"
@@ -1881,7 +1881,7 @@ def test_expired_license_refused_and_approved_downgraded_to_expired(tmp_path, ca
         "territory": "CN",
         "expires_at": "2020-01-01",
     }
-    # 导入即已过期 → 拒绝
+    # Already expired at import time -> reject
     p0 = env_paths(tmp_path / "expired_import")
     code, payload, _ = run_cli(
         capsys,
@@ -1894,13 +1894,13 @@ def test_expired_license_refused_and_approved_downgraded_to_expired(tmp_path, ca
     assert code == 1 and "到期" in payload["error"], payload
     assert not p0["manifest"].exists()
 
-    # 有效期内导入并 approved → eligible
+    # Imported and approved within validity period -> eligible
     p, _ = _fresh_import(tmp_path / "env", capsys)
     code, approved, err = run_cli(
         capsys, "--approve", "taobao_sofa_cloud_01", "--reviewer", "qa", *env_args(p)
     )
     assert code == 0 and approved["asset"]["render_gate"]["eligible"] is True, (approved, err)
-    # 模拟时间流逝：许可到期
+    # Simulate time passing: license expires
     manifest = _read_manifest(p)
     manifest["assets"]["taobao_sofa_cloud_01"]["license_scope"]["expires_at"] = "2020-01-01"
     _write_manifest(p, manifest)
@@ -1917,14 +1917,14 @@ def test_expired_license_refused_and_approved_downgraded_to_expired(tmp_path, ca
     assert entry["render_gate"]["eligible"] is False and entry["render_gate"]["state"] == "expired"
     code, vp, _ = run_cli(capsys, "--validate-only", *env_args(p))
     assert code == 0 and vp["ok"] is True, vp
-    # 过期条目不能再 --approve
+    # Expired entries cannot be --approve'd again
     code, payload, _ = run_cli(
         capsys, "--approve", "taobao_sofa_cloud_01", "--reviewer", "qa", *env_args(p)
     )
     assert code == 1 and "expired" in payload["error"] and "到期" in payload["error"], payload
     entry = _read_manifest(p)["assets"]["taobao_sofa_cloud_01"]
     assert entry["status"] == "expired" and entry["render_gate"]["eligible"] is False
-    # 续期后重新导入（需 --force，因为内容已变）→ auto_validated → 可再次审核
+    # Re-import after renewal (needs --force because content changed) -> auto_validated -> can be reviewed again
     renewed = write_meta(tmp_path / "renewed.json", make_meta())
     code, payload, _ = run_cli(capsys, "--input", gltf, "--meta", renewed, *env_args(p))
     assert code == 1 and "已存在" in payload["error"]
@@ -1947,12 +1947,12 @@ def test_revoke_excludes_asset_from_approved_render_and_keeps_audit(tmp_path, ca
     )
     assert code == 0 and approved["asset"]["render_gate"]["eligible"] is True, (approved, err)
 
-    # 缺 --reason → 拒绝，状态不变
+    # Missing --reason -> reject, state unchanged
     code, payload, _ = run_cli(capsys, "--revoke", "taobao_sofa_cloud_01", *env_args(p))
     assert code == 1 and "--reason" in payload["error"]
     assert _read_manifest(p)["assets"]["taobao_sofa_cloud_01"]["status"] == "approved"
 
-    # 撤回：status/review_status/authorization_status=revoked，保留审计记录，render_gate.eligible=false
+    # Revocation: status/review_status/authorization_status=revoked, audit record kept, render_gate.eligible=false
     code, payload, err = run_cli(
         capsys,
         "--revoke",
@@ -1969,7 +1969,7 @@ def test_revoke_excludes_asset_from_approved_render_and_keeps_audit(tmp_path, ca
     assert "不得进入渲染" in entry["render_gate"]["reasons"][0]
     assert entry["revocation"]["reason"] == "商家撤回授权，停止使用"
     assert entry["revocation"]["revoked_by"] == "operator" and entry["revocation"]["revoked_at"]
-    # 审计记录保留：原审核人/时间、授权证据与许可范围仍在
+    # Audit record kept: original reviewer/time, authorization evidence and license scope remain
     assert entry["reviewed_by"] == "qa" and entry["reviewed_at"] == approved["asset"]["reviewed_at"]
     assert entry["authorization_evidence"] == approved["asset"]["authorization_evidence"]
     assert entry["license_scope"] == approved["asset"]["license_scope"]
@@ -1977,13 +1977,13 @@ def test_revoke_excludes_asset_from_approved_render_and_keeps_audit(tmp_path, ca
     assert manifest["counts"]["approved"] == 0 and manifest["counts"]["revoked"] == 1
     assert manifest["counts"]["render_eligible"] == 0
     assert manifest["status"] == "user_assets_registered"
-    # 资产文件保留供审计，但不再 eligible
+    # Asset files are kept for audit but are no longer eligible
     assert (p["library"] / "taobao_sofa_cloud_01" / "sofa.gltf").is_file()
     code, vp, _ = run_cli(capsys, "--validate-only", *env_args(p))
     assert code == 0 and vp["ok"] is True, vp
     revoked_bytes = p["manifest"].read_bytes()
 
-    # 重复撤回 → 幂等 unchanged
+    # Repeated revocation -> idempotent unchanged
     code, again, _ = run_cli(
         capsys,
         "--revoke",
@@ -1997,7 +1997,7 @@ def test_revoke_excludes_asset_from_approved_render_and_keeps_audit(tmp_path, ca
     assert code == 0 and again["action"] == "unchanged"
     assert p["manifest"].read_bytes() == revoked_bytes
 
-    # 撤回后不能 --approve
+    # Revoked entries cannot be --approve'd
     code, refused, _ = run_cli(
         capsys, "--approve", "taobao_sofa_cloud_01", "--reviewer", "qa", *env_args(p)
     )
@@ -2005,7 +2005,7 @@ def test_revoke_excludes_asset_from_approved_render_and_keeps_audit(tmp_path, ca
     assert p["manifest"].read_bytes() == revoked_bytes
     assert _read_manifest(p)["assets"]["taobao_sofa_cloud_01"]["status"] == "revoked"
 
-    # 撤回后相同内容重导：默认拒绝覆盖；--force 可用新授权材料重新入库（auto_validated），须重新审核
+    # Re-importing identical content after revocation: overwrite refused by default; --force may re-import with new authorization material (auto_validated) and requires a new review
     src = tmp_path / "env" / "in"
     gltf = src / "sofa.gltf"
     meta_path = tmp_path / "env" / "meta.json"
@@ -2028,7 +2028,7 @@ def test_revoke_excludes_asset_from_approved_render_and_keeps_audit(tmp_path, ca
     code, vp, _ = run_cli(capsys, "--validate-only", *env_args(p))
     assert code == 0 and vp["ok"] is True
 
-    # 撤回一个尚未审核的条目同样生效；占位 id 不可撤回
+    # Revoking a not-yet-reviewed entry also works; placeholder IDs cannot be revoked
     p2, _ = _fresh_import(tmp_path / "auto_revoke", capsys)
     code, payload, _ = run_cli(
         capsys,
@@ -2105,7 +2105,7 @@ def test_product_images_require_copyright_and_license_scope(tmp_path, capsys):
     assert detail["license_scope"]["allowed_commercial_use"] is True
     assert detail["license_scope"]["allowed_derivative"] is False
     assert detail["mime_type"] == "image/jpeg" and (detail["width"], detail["height"]) == (32, 24)
-    # 图片随资产复制并计入 files(kind=image) 与 package_bytes
+    # Images are copied with the asset and counted in files(kind=image) and package_bytes
     image_files = [f for f in asset["files"] if f["kind"] == "image"]
     assert {f["path"] for f in image_files} == {
         "product_images/images/thumb.png",
@@ -2120,7 +2120,7 @@ def test_product_images_require_copyright_and_license_scope(tmp_path, capsys):
     code, vp, _ = run_cli(capsys, "--validate-only", *env_args(p))
     assert code == 0 and vp["ok"] is True, vp
 
-    # 篡改标注：copyright 清空 / 从 product_images 删除一条 → validate-only 失败
+    # Tampered annotations: copyright cleared / one product_images entry removed -> validate-only fails
     manifest = _read_manifest(p)
     manifest["assets"]["taobao_sofa_cloud_01"]["product_images"][0]["copyright"] = "  "
     _write_manifest(p, manifest)
@@ -2135,7 +2135,7 @@ def test_product_images_require_copyright_and_license_scope(tmp_path, capsys):
         "errors"
     ]
 
-    # 非法图片标注矩阵
+    # Invalid image annotation matrix
     def img(**over):
         base = {
             "file": "images/thumb.png",
@@ -2229,7 +2229,7 @@ def test_cc0_placeholders_cannot_be_approved_or_laundered_into_real_assets(tmp_p
         payload
     )
     assert MANIFEST_PATH.read_bytes() == repo_manifest_before
-    # 只读复核仓库清单不写任何文件
+    # Read-only review of the repository manifest writes no files
     code, payload, _ = run_cli(
         capsys,
         "--refresh-status",
@@ -2242,7 +2242,7 @@ def test_cc0_placeholders_cannot_be_approved_or_laundered_into_real_assets(tmp_p
     assert payload["counts"]["render_eligible"] == 1 and payload["counts"]["approved"] == 1
     assert MANIFEST_PATH.read_bytes() == repo_manifest_before
 
-    # 把 CC0 占位复制进 assets 冒充真实资产 → 不能 approved，validate 报错
+    # Copying a CC0 placeholder into assets to impersonate a real asset -> cannot be approved, validate reports errors
     p = env_paths(tmp_path / "env")
     code, payload, _ = run_cli(capsys, "--init-manifest", *env_args(p))
     assert code == 0
@@ -2261,7 +2261,7 @@ def test_cc0_placeholders_cannot_be_approved_or_laundered_into_real_assets(tmp_p
     joined = "\n".join(vp["errors"])
     assert "同时出现在 cc0_placeholders 与 assets 中" in joined
     assert "placeholder_scan" in joined or "缺少字段" in joined
-    # 占位被标成 approved 也会被 validate 发现
+    # A placeholder marked approved is also detected by validate
     manifest["cc0_placeholders"]["side_table_01"]["review_status"] = "approved"
     manifest["assets"].pop("modern_arm_chair_01")
     _write_manifest(p, manifest)
@@ -2329,7 +2329,7 @@ def test_license_scope_alias_forms_normalize_to_canonical_booleans(tmp_path, cap
         assert payload["asset"]["license_scope"] == expected, idx
         code, vp, _ = run_cli(capsys, "--validate-only", *env_args(p))
         assert code == 0 and vp["ok"] is True, (idx, vp)
-    # 别名对象里出现非布尔值 → 拒绝
+    # Non-boolean value in an alias object -> reject
     bad = make_meta(
         asset_id="taobao_alias_bad",
         license_scope={"allowed": {"commercial_use": "yes", "derivative": True}, "territory": "CN"},

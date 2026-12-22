@@ -151,7 +151,7 @@ residential-design/
 - [Asset library](docs/assets/README.md)
 - [Real-product asset specification](docs/assets/real-product-asset-spec.md)
 - [Public release compliance](docs/legal/public-release-compliance.md)
-- [Git guide (Chinese)](docs/onboarding/零基础Git上手指南.md)
+- [Git guide (Chinese)](docs/onboarding/git-beginner-guide.zh-CN.md)
 - [Development manual](docs/development-manual.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
 
