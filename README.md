@@ -41,9 +41,9 @@ Natural-language residential design workbench. One brief becomes a reviewable fl
 2. Double-click `start.bat`.
 3. Open <http://127.0.0.1:8000/>.
 
-The launcher starts in offline mode with the deterministic mock adapter.
+The launcher uses the external semantic agent when `.env` provides `DESIGN_SEMANTIC_AGENT_API_KEY`; otherwise it falls back to the offline deterministic mock adapter.
 
-External semantic agent: copy `.env.example` to `.env`, fill `DESIGN_SEMANTIC_AGENT_*`, then run:
+External semantic agent: copy `.env.example` to `.env`, fill `DESIGN_SEMANTIC_AGENT_*`, then double-click `start.bat` or run:
 
 ```powershell
 .\scripts\start.ps1

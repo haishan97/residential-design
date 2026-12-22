@@ -41,9 +41,9 @@
 2. 双击 `start.bat`。
 3. 打开 <http://127.0.0.1:8000/>。
 
-启动脚本默认使用离线模式与确定性 mock 适配器。
+启动脚本检测到 `.env` 中配置了 `DESIGN_SEMANTIC_AGENT_API_KEY` 时使用外接语义智能体；否则自动回退到离线确定性 mock 适配器。
 
-接入外接语义智能体：复制 `.env.example` 为 `.env`，填写 `DESIGN_SEMANTIC_AGENT_*`，然后运行：
+接入外接语义智能体：复制 `.env.example` 为 `.env`，填写 `DESIGN_SEMANTIC_AGENT_*`，然后双击 `start.bat` 或运行：
 
 ```powershell
 .\scripts\start.ps1
