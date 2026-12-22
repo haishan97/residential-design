@@ -357,3 +357,10 @@ ative/、cycles/、cycles_final/ 成图与两张对比图已刷新。测试 546 
 - `workbench.js` 在画布 `pointerdown` 期间暂停 `renderer.shadowMap.autoUpdate`，在 `pointerup` / `pointercancel` / `blur` 时恢复并刷新一次阴影；`destroy()` 移除监听。阴影只依赖静态灯光与几何，静止画质不变。
 - 实测（Playwright + ANGLE D3D11，GTX 1070，1440×900）：同起点连续拖拽由 44.9 fps 提升到 60.1 fps；预热后连续三次 59.3 / 60.1 / 60.2 fps，达到 ≥50 fps 目标；首次拖拽预热期仍约 30 fps，待真实设备 QA 复核。静止 CAD / Blender 仍为 60.2 fps。
 - 新增 `tests/test_workbench_interaction.py` 锁定暂停/恢复/销毁契约；`ruff` PASS、全量 **609 passed**、公开审计 PASS；记录见 `docs/qa/hci-v1.0/performance.md`。
+
+---
+
+## 24. DeepSeek Flash 资产 Cycles 渲染对比（2026-12-23）
+
+- 使用新运行库资产对示例项目执行 Cycles standard 渲染：5 机位、97.9 s、`ok=true`；保存的 `.blend` 950 对象，含 DeepSeek 餐桌 2 网格、床 3 网格，与 EEVEE standard（50.6 s）资产组成一致。
+- 成图仅本地留存 `handoff/assets/deepseek_flash_cycles_*.png`；程序化近似资产仍为低多边形（1,244–3,176 三角面），不宣称达到 3DGS/摄影测量写实等级。热管理：渲染后 CPU 56.3°C，串行执行。
