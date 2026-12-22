@@ -129,9 +129,8 @@ class SemanticAgent(ABC):
         return heuristic_furniture_extraction(width_mm, depth_mm, height_mm)
 
     async def compose_reply(self, user_text: str, context: dict[str, object]) -> str:
-        version = context.get("spec_version", "-")
         changes = context.get("changes") or "本轮没有可安全落地的确定参数"
-        return f"我已结合你的问题检查当前项目。规格为 v{version}；{changes}。需要精确坐标的部分仍由规则引擎生成并校验。"
+        return f"我已结合你的问题检查当前项目。{changes}。需要精确坐标的部分仍由规则引擎生成并校验。"
 
 
 def _reply_schema() -> dict[str, Any]:
