@@ -255,7 +255,7 @@ enderBlenderEffects 把 engine 加入请求体，状态栏与完成提示显示�
 
 ### 15.2 外部协作对接单（Handoff Pack）
 
-- 新增 docs/handoff/：
+- 新增 handoff/资产部/：
   - 0.4.0-真实资产与外部接口对接单.docx（8 页，ZX-RD-HO-001 v1.0，可编辑可签字）+ 同名 .pdf（Word 导出，只读转发用）+ .md 源稿；
   - 	emplates/real_product_meta.template.json（H1 每件商品元数据模板，含全部必填字段与填写说明）、	emplates/flooring_pbr_intake_template.csv（H2 地板 PBR 登记表）、	emplates/delivery_manifest_template.csv（每批交付清单/SHA-256）；
   - uild_handoff_docx.py（python-docx 生成脚本）、README.md（目录说明与回传流程）。

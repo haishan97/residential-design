@@ -1,7 +1,7 @@
 # 关键代码导读：工具是怎么"融合"起来的
 
 > 面向展示、评审与二次开发。每一段都摘自仓库当前代码（v0.4.0），并标注文件与行号；完整实现请直接打开对应文件。
-> 配套架构图：[architecture.svg](architecture.svg)（[PNG 版](architecture.png)）。
+> 配套架构图：[architecture.zh.svg](architecture.zh.svg)（[PNG 版](architecture.zh.png)）；英文版 [architecture.en.svg](architecture.en.svg)（[PNG 版](architecture.en.png)）。
 
 ## 0. 一句话的融合逻辑
 

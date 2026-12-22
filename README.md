@@ -20,7 +20,7 @@ Natural-language residential design workbench. One brief becomes a reviewable fl
 
 ## Architecture
 
-![Architecture](docs/showcase/assets/08_architecture.png)
+![Architecture](docs/showcase/assets/architecture.en.png)
 
 | Layer | Responsibility | Key modules |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ residential-design/
 │   └── data/                     Asset, flooring, brand and product manifests
 ├── scripts/                      Import, audit, release, smoke, benchmarks
 ├── tests/                        pytest suite
-├── docs/                         Architecture, QA, guides, compliance, handoff
+├── docs/                         Architecture, QA, guides, compliance
 ├── platforms/                    Desktop and mobile shells
 └── LICENSE · NOTICE · THIRD_PARTY_NOTICES.md · CITATION.cff
 ```
@@ -142,7 +142,7 @@ residential-design/
 .\.venv\Scripts\python.exe scripts\public_release_audit.py
 ```
 
-- 551 pytest cases pass.
+- 547 pytest cases pass.
 - GitHub Actions runs lint, public-release audit and tests on every push and pull request.
 - `scripts/public_release_audit.py` checks for secrets, runtime data, personal paths and unlicensed brand assets.
 
@@ -155,7 +155,6 @@ residential-design/
 - [Asset library](docs/assets/README.md)
 - [Real-product asset specification](docs/assets/real-product-asset-spec.md)
 - [Public release compliance](docs/legal/public-release-compliance.md)
-- [External asset and interface handoff](docs/handoff/README.md)
 - [Git guide (Chinese)](docs/onboarding/零基础Git上手指南.md)
 - [Development manual](docs/development-manual.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)

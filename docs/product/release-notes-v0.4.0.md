@@ -305,7 +305,7 @@ ay_tracing_options（resolution_scale/quality/trace_max_roughness/denoise）、u
 ## 17. 渲染引擎 UI 选择器与外部协作对接单（2026-12-22 10:35）
 
 - **引擎 UI**：渲染环境弹层新增「引擎」下拉（EEVEE Next 实时 / Cycles 路径追踪）；请求体带 engine，状态栏显示当前引擎；Playwright 验证请求体 "engine":"cycles"、0 pageerror、截图 docs/qa/v0.4.0/07_render_engine_selector_1440.png；修复标签换行。
-- **对接单**：docs/handoff/ 提供 8 页 Word/PDF/Markdown《v0.4.0 真实资产与外部接口对接单》（ZX-RD-HO-001 v1.0）+ 3 个填写模板（真实商品 meta JSON、地板 PBR 登记 CSV、交付清单 CSV）+ 生成脚本与目录说明；覆盖 H1 真实商品、H2 地板 PBR、H3 3DGS/摄影测量、H4 外部搜索、H5 视觉端点，含规格、授权、退回原因、流程与签字栏。
+- **对接单**：handoff/资产部/ 提供 8 页 Word/PDF/Markdown《v0.4.0 真实资产与外部接口对接单》（ZX-RD-HO-001 v1.0）+ 3 个填写模板（真实商品 meta JSON、地板 PBR 登记 CSV、交付清单 CSV）+ 生成脚本与目录说明；覆盖 H1 真实商品、H2 地板 PBR、H3 3DGS/摄影测量、H4 外部搜索、H5 视觉端点，含规格、授权、退回原因、流程与签字栏。
 - 验证：ruff PASS；全量 **541 passed / 0 failed（15.08 s）**。
 
 ---
