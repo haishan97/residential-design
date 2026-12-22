@@ -12,10 +12,13 @@ Natural-language residential design workbench. One brief becomes a reviewable fl
 
 - **Three inputs.** Text brief, floor-plan image, or product model / category.
 - **One scene graph.** CAD drawings, WebGL preview and native Blender renders consume the same Scene IR.
-- **Deterministic core.** Rule checks, input guardrails, layout compilation and versioned storage in Python.
+- **Deterministic core.** Rule checks, input guardrails, layout compilation and continuously autosaved plans in Python.
 - **Optional AI adapters.** External semantic agent for intent extraction; pluggable vision and search connectors.
 - **Native rendering.** EEVEE Next for fast previews; Cycles GPU path tracing for final frames.
 - **Asset pipeline.** CC0 furniture and PBR floors, license-gated real-product import, automated clipping audit.
+- **Bilingual glass UI.** zh-CN / en-US switching across the workbench, plugins and remote assets; frosted-glass design system with unified radius tokens; projects behave as living plans with autosave and timestamped snapshots.
+- **Procedural furniture.** Optional DeepSeek vision to whitelisted parametric spec to local Blender GLB and preview, stored in the runtime library and rendered by both WebGL and native Blender (clearly labelled approximations).
+- **Cloud 3DGS gateway.** Self-hosted provider adapter with encrypted staging, signed downloads and vendor templates for future photogrammetry services.
 - **Local first.** Offline demo with the mock adapter. No API key required.
 
 ## Architecture
@@ -138,7 +141,7 @@ residential-design/
 .\.venv\Scripts\python.exe scripts\public_release_audit.py
 ```
 
-- 547 pytest cases pass.
+- 608 pytest cases pass.
 - GitHub Actions runs lint, public-release audit and tests on every push and pull request.
 - `scripts/public_release_audit.py` checks for secrets, runtime data, personal paths and unlicensed brand assets.
 
