@@ -10,6 +10,17 @@
 - 对齐：`bind_catalog_ids=["sofa_3seat_modern"]`，`requirements.sofa_main` 已为 `supplied`；WebGL 工作台与 Blender 原生渲染均优先加载该 GLB，失败/撤回/过期仍回退 CC0 或程序化几何。
 - 边界：该资产是 **Wayfair 真实商品模型，不是淘宝/天猫商品**；其余 13 项需求仍待授权素材，不伪造任何品牌/店铺数据。
 
+## 运行时程序化近似资产（`llm-procedural`，本地运行库）
+
+除随仓库分发的 CC0 / 真实商品资产外，工作台还支持**运行时程序化近似资产**：由 DeepSeek 视觉或会话内视觉分析输出白名单参数，再经本机 Blender 程序化生成 GLB 与预览图，登记到本地家具库。它们与随包资产分层存放：
+
+- 记录：`data/runtime/user_assets.json`；模型 / 预览 / 设计记录：`data/runtime/procedural_models/`。均属于运行时数据，不进入公开仓库与发布包。
+- 接口：`GET /v1/assets/procedural`（WebGL 绑定清单）、`GET /v1/library/assets/{asset_id}/model`（GLB）、`/preview`（JPEG）、`/design`（参数与用量审计）。
+- WebGL 绑定优先级：**approved 真实商品绑定 → 运行时程序化资产 → 随包 CC0 `MODEL_LIBRARY` → 程序化基础几何回退**。
+- 当前目录绑定（按资产类别显式映射，避免误配到茶几/衣柜等）：`sofa_3seat_modern → KIVIK 三人沙发`、`bed_queen_soft → SLATTUM 双人床`、`dining_table_6 → EKEDALEN 餐桌`、`tv_cabinet_1800 → BESTÅ 电视柜`。采用 `contain` 等比适配，保持原始比例并落地。
+- 边界：这些是**近似外观模型**（`approximate=true`、`needs_verification=true`、`license=User-Provided-1.0`、`commercial_use=false`、`redistributable=false`），不是 3DGS、摄影测量或生产级 CAD；加载失败自动保留原程序化几何，不影响场景可用性。
+- 本地联调（2026-12-22）：示例项目 10/10 模型加载成功、0 失败；床（3 处）与餐桌（2 处）实际由运行时程序化 GLB 渲染，主沙发按优先级由 CC-BY Wayfair 真实商品模型覆盖。
+
 ## 定位
 
 Residential Design v0.4.0 采用 **hybrid 渲染策略**：

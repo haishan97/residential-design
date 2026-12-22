@@ -695,6 +695,81 @@ async def real_product_assets() -> dict[str, object]:
     return await asyncio.to_thread(public_real_product_manifest)
 
 
+# Runtime procedural approximations are local user assets. They are bound to
+# catalog entries that match the same furniture class so the main WebGL
+# workbench can display them without touching the bundled CC0 model library.
+_PROCEDURAL_CATALOG_BINDINGS: dict[str, list[str]] = {
+    "sofa": ["sofa_3seat_modern"],
+    "bed": ["bed_queen_soft"],
+    "table": ["dining_table_6"],
+    "cabinet": ["tv_cabinet_1800"],
+}
+
+
+@app.get("/v1/assets/procedural")
+async def procedural_asset_manifest() -> dict[str, object]:
+    """Expose local llm-procedural GLB approximations for WebGL bindings.
+
+    Only assets that have a valid model file on disk and complete dimensions
+    are listed. Thumbnail data URLs stay out of this manifest; the workbench
+    loads the model itself and optional preview from the dedicated endpoints.
+    """
+    settings = get_settings()
+    library = UserAssetLibrary(settings.user_asset_path)
+    result: list[dict[str, object]] = []
+    for asset in await library.list():
+        if not isinstance(asset, dict):
+            continue
+        spec = asset.get("spec")
+        if not isinstance(spec, dict) or spec.get("kind") != "llm-procedural":
+            continue
+        asset_id = str(asset.get("id") or "")
+        if not asset_id or _procedural_asset_file(asset, "model_file") is None:
+            continue
+        dims: dict[str, float] = {}
+        for key in ("width_mm", "depth_mm", "height_mm"):
+            try:
+                dims[key] = float(asset.get(key) or 0)
+            except (TypeError, ValueError):
+                dims[key] = 0.0
+        if not all(value > 0 for value in dims.values()):
+            continue
+        category = str(asset.get("category") or "")
+        raw_bindings = spec.get("bind_catalog_ids")
+        bindings = (
+            [str(item) for item in raw_bindings if isinstance(item, str) and item]
+            if isinstance(raw_bindings, list)
+            else list(_PROCEDURAL_CATALOG_BINDINGS.get(category, []))
+        )
+        result.append(
+            {
+                "asset_id": asset_id,
+                "name": str(asset.get("name") or asset_id),
+                "category": category,
+                "kind": "llm-procedural",
+                "approximate": True,
+                "needs_verification": bool(asset.get("needs_verification", True)),
+                "width_mm": dims["width_mm"],
+                "depth_mm": dims["depth_mm"],
+                "height_mm": dims["height_mm"],
+                "model_url": f"/v1/library/assets/{asset_id}/model",
+                "preview_url": (
+                    f"/v1/library/assets/{asset_id}/preview"
+                    if _procedural_asset_file(asset, "preview_file") is not None
+                    else None
+                ),
+                "bind_catalog_ids": bindings,
+                "license": str(asset.get("license") or ""),
+                "commercial_use": bool(asset.get("commercial_use", False)),
+                "redistributable": bool(asset.get("redistributable", False)),
+                "triangle_count": spec.get("triangle_count"),
+                "measured_dimensions_mm": spec.get("measured_dimensions_mm"),
+                "model_sha256": spec.get("model_sha256"),
+            }
+        )
+    return {"assets": result, "total": len(result)}
+
+
 @app.get("/v1/cases")
 async def case_library() -> dict[str, object]:
     return await asyncio.to_thread(load_case_library)
@@ -801,6 +876,16 @@ async def library_asset_model(asset_id: str) -> FileResponse:
     if path is None:
         raise HTTPException(status_code=404, detail="该资产没有可下载的程序化 GLB 模型。")
     return FileResponse(path, media_type="model/gltf-binary", filename=f"{asset_id}.glb")
+
+
+@app.get("/v1/library/assets/{asset_id}/preview")
+async def library_asset_preview(asset_id: str) -> FileResponse:
+    settings = get_settings()
+    asset = await UserAssetLibrary(settings.user_asset_path).get(asset_id)
+    path = _procedural_asset_file(asset, "preview_file")
+    if path is None:
+        raise HTTPException(status_code=404, detail="该资产没有程序化预览图。")
+    return FileResponse(path, media_type="image/jpeg", filename=f"{asset_id}.jpg")
 
 
 @app.get("/v1/library/assets/{asset_id}/design")
