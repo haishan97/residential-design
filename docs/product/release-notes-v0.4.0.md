@@ -348,4 +348,12 @@ ative/、cycles/、cycles_final/ 成图与两张对比图已刷新。测试 546 
 - **运行时程序化资产接入**：资产部 4 件近似资产（KIVIK 沙发、SLATTUM 床、EKEDALEN 餐桌、BESTÅ 电视柜）仅存本机 `data/runtime/`；`GET /v1/assets/procedural` 暴露清单，WebGL 与 Blender 原生渲染均按“approved 真实商品 → 运行时程序化资产 → 随包 CC0 → 程序化几何”优先级加载。Playwright 实测 10/10 加载成功；EEVEE 原生渲染 5 机位约 50 s，`.blend` 中确认餐桌 2 个、床 3 个程序化网格。
 - **云端 3DGS 网关**：`services/cloud_3dgs_gateway/` 交付 FastAPI 服务、AES-256-GCM 加密暂存、签名下载、限流/并发槽、KIRI / 通用厂商适配器与 Docker/systemd 部署模板；明确标注生产未部署、未采购厂商账号，冻结契约（3–8 张 / 120 s 同步）与厂商最低要求不兼容，待评审 v1.1。
 - **发布打包**：`scripts/build_release.py` 源码包补齐 `tools/`、`services/`、双语 README、启动脚本与许可/社区文件；新增打包回归测试。本地重新构建 `dist/rd-source-0.4.0.zip`、`dist/rd-web-0.4.0.zip` 与 `dist/update_manifest.json`（`dist/` 不入公开仓库；GitHub Release 附件与受保护 tag `v0.4.0` 保持原样）。
-- **验证**：`ruff check src tests scripts services` PASS；全量 **608 passed**；`public_release_audit.py` PASS；GitHub Actions（PR 与 main）绿灯。重任务串行执行，EEVEE 渲染后 CPU 峰值约 57.8°C，低于 70°C 阈值。
+- **验证**：`ruff check src tests scripts services` PASS；全量 **609 passed**；`public_release_audit.py` PASS；GitHub Actions（PR 与 main）绿灯。重任务串行执行，EEVEE 渲染后 CPU 峰值约 57.8°C，低于 70°C 阈值。
+
+---
+
+## 23. WebGL 交互性能优化（2026-12-23）
+
+- `workbench.js` 在画布 `pointerdown` 期间暂停 `renderer.shadowMap.autoUpdate`，在 `pointerup` / `pointercancel` / `blur` 时恢复并刷新一次阴影；`destroy()` 移除监听。阴影只依赖静态灯光与几何，静止画质不变。
+- 实测（Playwright + ANGLE D3D11，GTX 1070，1440×900）：同起点连续拖拽由 44.9 fps 提升到 60.1 fps；预热后连续三次 59.3 / 60.1 / 60.2 fps，达到 ≥50 fps 目标；首次拖拽预热期仍约 30 fps，待真实设备 QA 复核。静止 CAD / Blender 仍为 60.2 fps。
+- 新增 `tests/test_workbench_interaction.py` 锁定暂停/恢复/销毁契约；`ruff` PASS、全量 **609 passed**、公开审计 PASS；记录见 `docs/qa/hci-v1.0/performance.md`。
