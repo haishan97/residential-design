@@ -47,3 +47,14 @@
 - `.env` 中 `DESIGN_DEEPSEEK_API_KEY` 仅保存在本机、已被 `.gitignore` 忽略；未写入任何跟踪文件、日志或文档。
 - 外接语义智能体配置保持 `DESIGN_AGENT_MODE=external` 与 `DESIGN_SEMANTIC_AGENT_*`（同济平台内置模型），本次未修改。
 - 复现脚本：按 `procedural_modeling.generate_deepseek_procedural_asset` 读取每组 5 张参考图，依次串行调用（未并行），总耗时约 34 s。
+
+## 5. Cycles 渲染对比（2026-12-23）
+
+| 引擎 / 质量 | 机位 | 耗时 | 结果 | 保存的 `.blend` 资产核对 |
+| --- | ---: | ---: | --- | --- |
+| EEVEE / standard | 5 | 50.6 s | `ok=true` | 950 对象；DeepSeek 餐桌 2 网格、床 3 网格、Wayfair 沙发 9 网格、CC0 单椅 2 网格 |
+| Cycles / standard | 5 | 97.9 s | `ok=true` | 950 对象；资产组成与 EEVEE 一致（`procedural:user_c04acfdd3f8a` ×2、`procedural:user_80a39fe327f6` ×3） |
+
+- Cycles 成图（仅本地留存，不随公开仓库分发）：`handoff/assets/deepseek_flash_cycles_overview.png`、`deepseek_flash_cycles_living.png`、`deepseek_flash_cycles_dining.png`。
+- 观感：Cycles 下木地板反射、墙面软阴影与空间光感更接近路径追踪成图；新餐桌、床与 Wayfair 沙发均正常入镜。但 4 件程序化资产本身为低多边形近似（1,244–3,176 三角面、无真实布艺/木纹贴图），与相机高斯重建或摄影测量扫描的真实商品仍有明显差距，**不宣称达到 3DGS 写实等级**。
+- 热管理：EEVEE 后 CPU 56.3°C；Cycles standard 后 CPU 56.3°C，均低于 70°C，重任务全程串行。
