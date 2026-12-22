@@ -1006,6 +1006,8 @@ function renderForm(p){
       '<input class="sr" id="capture-images" type="file" accept="image/png,image/jpeg,image/webp" multiple>'+
       '<div class="file-preview" id="capture-preview"></div>'+
       '<label for="capture-name" data-i18n="plugins.plg.form.capture.nameLabel">'+esc(t("plugins.plg.form.capture.nameLabel"))+'</label><input id="capture-name" type="text" placeholder="'+esc(t("plugins.plg.form.capture.namePlaceholder"))+'" data-i18n-attr="placeholder:plugins.plg.form.capture.namePlaceholder">'+
+      '<label for="capture-brief" data-i18n="plugins.plg.form.capture.briefLabel">'+esc(t("plugins.plg.form.capture.briefLabel"))+'</label><textarea id="capture-brief" rows="3" placeholder="'+esc(t("plugins.plg.form.capture.briefPlaceholder"))+'" data-i18n-attr="placeholder:plugins.plg.form.capture.briefPlaceholder"></textarea>'+
+      '<p class="hint" data-i18n="plugins.plg.form.capture.briefHint">'+esc(t("plugins.plg.form.capture.briefHint"))+'</p>'+
       '<div class="row-3"><label><span data-i18n="plugins.plg.form.dim.width">'+esc(t("plugins.plg.form.dim.width"))+'</span><input id="capture-w" type="number" min="10" max="10000" value="2000"></label><label><span data-i18n="plugins.plg.form.dim.depth">'+esc(t("plugins.plg.form.dim.depth"))+'</span><input id="capture-d" type="number" min="10" max="10000" value="900"></label><label><span data-i18n="plugins.plg.form.dim.height">'+esc(t("plugins.plg.form.dim.height"))+'</span><input id="capture-h" type="number" min="10" max="10000" value="780"></label></div>'+
       '<p class="hint" data-i18n="plugins.plg.form.capture.hint">'+esc(t("plugins.plg.form.capture.hint"))+'</p>'+
       '<div class="actions"><button class="btn btn-primary" type="button" id="run-capture"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-i18n="plugins.plg.form.capture.submit">'+esc(t("plugins.plg.form.capture.submit"))+'</span></button></div>';
@@ -1208,12 +1210,14 @@ function renderAssetResult(result){
         '<div class="prop"><span>'+esc(t("plugins.plg.asset.localLibrary"))+'</span><b>'+(saved?esc(t("plugins.plg.asset.saved")):esc(t("plugins.plg.asset.notSaved")))+'</b></div>'+
       '</div>'+
       (asset.needs_verification?'<div class="warn-box">'+esc(verificationNote(asset))+'</div>':'')+
-      '<div class="actions"><button class="btn" type="button" id="open-library">'+esc(t("plugins.plg.asset.openLibrary"))+'</button></div>'+
+      (function(){const spec=asset.spec||{};const usage=spec.usage;return usage?'<p class="hint">'+esc(t("plugins.plg.asset.usageHint",{tokens:String(usage.total_tokens||0),cost:Number(spec.estimated_cost_cny||0).toFixed(4),model:String(spec.model||"")}))+'</p>':"";})()+
+      '<div class="actions">'+(asset.spec&&asset.spec.glb_url?'<a class="btn btn-primary" href="'+esc(asset.spec.glb_url)+'" download>'+esc(t("plugins.plg.asset.downloadModel"))+'</a>':'')+'<button class="btn" type="button" id="open-library">'+esc(t("plugins.plg.asset.openLibrary"))+'</button></div>'+
     '</div></div>'+
     ((result.warnings||[]).length?'<div class="warn-box">'+result.warnings.map(esc).join("<br>")+'</div>':'');
   $("#open-library").onclick=()=>{ toast(t("plugins.plg.asset.libraryToast",{path:output.library_path||"data/runtime/user_assets.json"})); };
 }
 function verificationNote(asset){
+  if(asset.mode==="llm-procedural") return t("plugins.plg.asset.verifyProcedural");
   if(asset.mode==="gaussian-splat") return t("plugins.plg.asset.verifyGaussian");
   if(asset.mode==="placeholder-capture") return t("plugins.plg.asset.verifyPlaceholder");
   return t("plugins.plg.asset.verifyGeneric");
@@ -1582,8 +1586,8 @@ function bind(){
     }else if(b.id==="run-capture"){
       const input=$("#capture-images"); if(!input.files.length){ toast(t("plugins.plg.toast.needCapturePhotos")); return; }
       try{
-        const photos=[]; for(const f of Array.from(input.files).slice(0,8)) photos.push(await readDataUrl(f));
-        runPlugin("capture-to-asset",{photos,name:$("#capture-name").value.trim()||t("plugins.plg.form.capture.defaultName"),width_mm:Number($("#capture-w").value)||2000,depth_mm:Number($("#capture-d").value)||900,height_mm:Number($("#capture-h").value)||780});
+        const photos=[]; for(const f of Array.from(input.files).slice(0,5)) photos.push(await readDataUrl(f));
+        runPlugin("capture-to-asset",{photos,name:$("#capture-name").value.trim()||t("plugins.plg.form.capture.defaultName"),brief:($("#capture-brief")&&$("#capture-brief").value.trim())||"",width_mm:Number($("#capture-w").value)||2000,depth_mm:Number($("#capture-d").value)||900,height_mm:Number($("#capture-h").value)||780});
       }catch(err){ toast(err.message); }
     }else if(b.id==="run-assets"){
       loadRemote($("#asset-query").value.trim(),$("#asset-category").value);
