@@ -151,7 +151,7 @@ residential-design/
 - [资产库](docs/assets/README.md)
 - [真实商品资产规范](docs/assets/real-product-asset-spec.md)
 - [公开合规评估](docs/legal/public-release-compliance.md)
-- [Git 上手指南](docs/onboarding/零基础Git上手指南.md)
+- [Git 上手指南](docs/onboarding/git-beginner-guide.zh-CN.md)
 - [开发手册](docs/development-manual.md)
 - [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [行为准则](CODE_OF_CONDUCT.md)
 

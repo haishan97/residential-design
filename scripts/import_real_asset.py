@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Real product asset importer for Residential Design v0.4.0.
+r"""Real product asset importer for Residential Design v0.4.0.
 
-把用户自己提供并确认有权使用的真实商品模型（淘宝/天猫商家 GLB、用户自采摄影测量/3D 扫描、
-CC0 开放扫描等）校验后登记到 ``real_product_library.json``。本工具 **不联网、不访问淘宝/天猫、
-不下载任何商品素材**，技术字段（三角面、包围盒、贴图、SHA-256）全部由本地模型文件实测得出。
+Validates and registers real product models that users provide and confirm they
+have the right to use (Taobao/Tmall merchant GLBs, user-captured photogrammetry /
+3D scans, CC0 open scans, etc.) into ``real_product_library.json``. This tool
+**never accesses the network, never visits Taobao/Tmall and never downloads any
+product material**; all technical fields (triangles, bounding box, textures,
+SHA-256) are measured locally from the model files.
 
-用法（仓库根目录）::
+Usage (from the repository root)::
 
-    .venv\\Scripts\\python.exe scripts/import_real_asset.py --init-manifest
-    .venv\\Scripts\\python.exe scripts/import_real_asset.py --input sofa.glb --meta sofa.meta.json
-    .venv\\Scripts\\python.exe scripts/import_real_asset.py --input sofa.glb --meta sofa.meta.json --dry-run
-    .venv\\Scripts\\python.exe scripts/import_real_asset.py --auto --input incoming_dir
-    .venv\\Scripts\\python.exe scripts/import_real_asset.py --validate-only
-    .venv\\Scripts\\python.exe scripts/import_real_asset.py --approve taobao_sofa_cloud_01 --reviewer "设计负责人"
+    .venv\Scripts\python.exe scripts/import_real_asset.py --init-manifest
+    .venv\Scripts\python.exe scripts/import_real_asset.py --input sofa.glb --meta sofa.meta.json
+    .venv\Scripts\python.exe scripts/import_real_asset.py --input sofa.glb --meta sofa.meta.json --dry-run
+    .venv\Scripts\python.exe scripts/import_real_asset.py --auto --input incoming_dir
+    .venv\Scripts\python.exe scripts/import_real_asset.py --validate-only
+    .venv\Scripts\python.exe scripts/import_real_asset.py --approve taobao_sofa_cloud_01 --reviewer "Design Lead"
 
-依赖：仅标准库；Pillow 可选（用于读取贴图像素尺寸，缺失时 texture_resolution 可能为 null）。
+Dependencies: standard library only; Pillow is optional (used to read texture pixel
+dimensions; when missing, texture_resolution may be null).
 """
 
 from __future__ import annotations
@@ -36,7 +40,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-try:  # Pillow 是项目已有依赖；没有它时导入器仍可工作，只是读不到贴图像素尺寸。
+try:  # Pillow is an existing project dependency; without it the importer still works, but cannot read texture pixel dimensions.
     from PIL import Image
 except Exception:  # pragma: no cover - optional dependency
     Image = None
@@ -73,14 +77,14 @@ PIVOT_MODES = ("bottom_center", "center", "authored")
 REVIEW_STATUSES = ("auto_validated", "pending", "approved", "expired", "revoked")
 MODEL_EXTENSIONS = (".glb", ".gltf")
 
-# 许可范围（license_scope）：规范字段为三个布尔开关 + territory + expires_at（null 表示永久）。
+# License scope (license_scope): canonical fields are three boolean flags + territory + expires_at (null means perpetual).
 LICENSE_SCOPE_FLAGS = ("allowed_commercial_use", "allowed_derivative", "allowed_redistribution")
 LICENSE_SCOPE_ALIASES = {
     "commercial_use": "allowed_commercial_use",
     "derivative": "allowed_derivative",
     "redistribution": "allowed_redistribution",
 }
-# 进入本项目工作台渲染/缩放/组合至少需要商业使用 + 衍生使用；redistribution 仅随产品分发模型时需要。
+# Rendering/scaling/compositing in the workbench requires at least commercial use + derivative use; redistribution is only needed when shipping the model with the product.
 RENDER_REQUIRED_FLAGS = ("allowed_commercial_use", "allowed_derivative")
 CC0_REQUIRED_FLAGS = ("allowed_commercial_use", "allowed_derivative", "allowed_redistribution")
 CC_BY_REQUIRED_FLAGS = CC0_REQUIRED_FLAGS
@@ -115,7 +119,7 @@ UNSUPPORTED_REQUIRED_EXTENSIONS = {
     "KHR_texture_basisu": "KTX2/Basis 贴图（workbench 未内置 KTX2Loader）",
 }
 
-# 入库默认上限（写入 manifest.limits 作为策略基线；CLI 只能收紧/临时覆盖本次校验）。
+# Default intake limits (written to manifest.limits as the policy baseline; the CLI may only tighten or temporarily override them for one validation).
 DEFAULT_LIMITS = {
     "max_model_bytes": 64 * 1024 * 1024,
     "max_package_bytes": 128 * 1024 * 1024,
@@ -207,11 +211,11 @@ VOLATILE_ENTRY_KEYS = (
 
 
 class AssetError(ValueError):
-    """校验/入库失败，message 为面向用户的中文说明。"""
+    """Validation/intake failed; message is a user-facing explanation."""
 
 
 # ---------------------------------------------------------------------------
-# 基础工具
+# Basic utilities
 # ---------------------------------------------------------------------------
 def _now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -266,7 +270,7 @@ def _is_safe_rel(rel: object) -> bool:
 
 
 def _package_digest(files: list[dict]) -> str:
-    """对包内全部文件的 (相对路径, SHA-256) 做确定性摘要。"""
+    """Deterministic digest over (relative path, SHA-256) of every file in the package."""
     digest = hashlib.sha256()
     for rec in sorted(files, key=lambda r: str(r.get("path", ""))):
         digest.update(f"{rec.get('path')}\0{rec.get('sha256')}\n".encode())
@@ -274,7 +278,7 @@ def _package_digest(files: list[dict]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# glTF / GLB 解析
+# glTF / GLB parsing
 # ---------------------------------------------------------------------------
 def _parse_glb(data: bytes, name: str) -> tuple[dict, bytes | None]:
     if len(data) < 12:
@@ -432,7 +436,7 @@ def _load_buffers(
 def _read_position_bounds(
     doc: dict, buffers: list[memoryview], accessor_index: object
 ) -> tuple[tuple[float, float, float], tuple[float, float, float], int] | None:
-    """直接读取 FLOAT VEC3 POSITION 缓冲求包围盒；不可直接读取时返回 None（回退 accessor.min/max）。"""
+    """Read the FLOAT VEC3 POSITION buffer directly to compute the bounding box; return None if not directly readable (fallback to accessor.min/max)."""
     if isinstance(accessor_index, bool) or not isinstance(accessor_index, int):
         return None
     accessors = doc.get("accessors") or []
@@ -819,7 +823,7 @@ def _collect_material_texture_refs(
     usage: dict[int, list[str]],
     tex_refs: dict[str, int],
 ) -> None:
-    """递归收集材质里所有 *Texture.index 引用（含 sheen/specular/clearcoat 等扩展槽位）。"""
+    """Recursively collect all *Texture.index references in materials (including extension slots such as sheen/specular/clearcoat)."""
     if isinstance(obj, dict):
         for key, value in obj.items():
             if key.endswith("Texture") and isinstance(value, dict) and "index" in value:
@@ -978,7 +982,7 @@ def _analyze_materials(
             try:
                 with Image.open(io.BytesIO(data)) as im:
                     width, height = int(im.width), int(im.height)
-            except Exception as exc:  # 无法解码的贴图只告警，不阻断（可能是 KTX2 等）
+            except Exception as exc:  # Undecodable textures only raise a warning and do not block (e.g. KTX2).
                 warnings.append(
                     f"贴图 images[{ii}] 无法用 Pillow 解析尺寸（{type(exc).__name__}），不计入 texture_resolution"
                 )
@@ -1006,7 +1010,7 @@ def _analyze_materials(
 
 
 def analyze_model(path: Path, limits: dict, rel_root: Path | None = None) -> dict:
-    """解析单个 .glb/.gltf，返回实测技术指标与包内文件清单。"""
+    """Parse a single .glb/.gltf and return measured technical metrics plus the package file inventory."""
     path = Path(path).resolve()
     ext = path.suffix.lower()
     if ext not in MODEL_EXTENSIONS:
@@ -1077,7 +1081,7 @@ def analyze_model(path: Path, limits: dict, rel_root: Path | None = None) -> dic
 
 
 # ---------------------------------------------------------------------------
-# 元数据规范化与来源/授权规则
+# Metadata normalization and provenance/authorization rules
 # ---------------------------------------------------------------------------
 def _is_http_url(url: object) -> bool:
     if not isinstance(url, str) or not url or any(ch.isspace() for ch in url):
@@ -1139,12 +1143,12 @@ def _opt_text(m: dict, key: str) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# 授权材料：证据、许可范围、授权人；渲染门禁（render_gate）与状态
+# Authorization package: evidence, license scope, authorizer; render gate (render_gate) and status
 # ---------------------------------------------------------------------------
 def _license_scope_issues(
     scope: object, *, where: str, required_flags: tuple[str, ...], today: str
 ) -> tuple[list[str], list[str], bool]:
-    """复核规范化后的 license_scope；返回 (缺失字段, 不满足原因, 是否已过期)。"""
+    """Re-check the normalized license_scope; return (missing fields, unmet reasons, expired flag)."""
     missing: list[str] = []
     reasons: list[str] = []
     expired = False
@@ -1175,7 +1179,7 @@ def _license_scope_issues(
 def _normalize_license_scope(
     raw: object, *, where: str, required_flags: tuple[str, ...], today: str
 ) -> dict:
-    """把元数据中的许可范围规范化为 {allowed_*, territory, expires_at}；不合规抛 AssetError。"""
+    """Normalize the license scope in metadata to {allowed_*, territory, expires_at}; raise AssetError when non-compliant."""
     if not isinstance(raw, dict):
         raise AssetError(
             f"元数据缺少必填字段 {where}（对象：allowed_commercial_use / allowed_derivative / allowed_redistribution / territory / expires_at）"
@@ -1185,8 +1189,8 @@ def _normalize_license_scope(
     if not any(key in raw for key in LICENSE_SCOPE_FLAGS) and (
         "allowed" in raw or any(key in raw for key in short_keys)
     ):
-        # 别名写法：allowed 为列表 ["commercial_use", ...] 或对象 {"commercial_use": true, ...}，
-        # 或直接写顶层布尔键 commercial_use / derivative / redistribution；规范化后统一为 allowed_* 三布尔键。
+        # Alias forms: allowed may be a list ["commercial_use", ...] or an object {"commercial_use": true, ...},
+        # or top-level boolean keys commercial_use / derivative / redistribution; normalized to the three allowed_* booleans.
         allowed = raw.get("allowed", {key: raw[key] for key in short_keys if key in raw})
         mapped: set[str] = set()
         if isinstance(allowed, list):
@@ -1243,7 +1247,7 @@ def _normalize_license_scope(
 
 
 def _normalize_evidence(raw: object, meta_dir: Path | None) -> list[dict]:
-    """规范化授权证据：授权书/聊天记录/购买凭证的文件路径（+ SHA-256）或文字说明。"""
+    """Normalize authorization evidence: file paths (+ SHA-256) of authorization letters, chat logs or purchase receipts, or a written statement."""
     if raw is None:
         raise AssetError(
             "元数据缺少必填字段 authorization_evidence（授权书/聊天记录/购买凭证的文件路径或说明）"
@@ -1374,7 +1378,7 @@ def _evidence_issues(evidence: object) -> list[str]:
 
 
 def _authorization_package_issues(entry: dict, today: str) -> tuple[list[str], list[str], bool]:
-    """检查授权材料包（证据 + 许可范围 + 授权人）；返回 (缺失字段, 原因, 是否过期)。"""
+    """Check the authorization package (evidence + license scope + authorizer); return (missing fields, reasons, expired)."""
     missing: list[str] = []
     reasons: list[str] = []
     missing += _evidence_issues(entry.get("authorization_evidence"))
@@ -1397,7 +1401,7 @@ def _authorization_package_issues(entry: dict, today: str) -> tuple[list[str], l
 
 
 def _render_gate(entry: dict, today: str) -> dict:
-    """渲染门禁：只有 approved 且授权材料完整、未过期、未撤回的条目才 eligible。"""
+    """Render gate: only entries that are approved, have complete authorization material, are unexpired and not revoked are eligible."""
     rs = entry.get("review_status")
     auth = entry.get("authorization_status")
     if rs == "revoked" or auth == "revoked":
@@ -1441,7 +1445,7 @@ def _render_gate(entry: dict, today: str) -> dict:
 def _normalize_product_images(
     raw: object, *, meta_dir: Path | None, limits: dict, today: str
 ) -> tuple[list[dict], dict[str, Path]]:
-    """商品缩略图/图片：每张必须标注 copyright 与 license_scope；随资产复制到 product_images/。"""
+    """Product thumbnails/images: each must declare copyright and license_scope; copied with the asset into product_images/."""
     if raw is None:
         return [], {}
     if not isinstance(raw, list):
@@ -1547,7 +1551,7 @@ def _normalize_meta(
     meta_dir: Path | None = None,
     limits: dict | None = None,
 ) -> dict:
-    """把用户元数据规范化为条目字段；不合规时抛 AssetError（自动模式下转为草稿）。"""
+    """Normalize user metadata into entry fields; raise AssetError when non-compliant (auto mode turns it into a draft)."""
     if not isinstance(meta, dict):
         raise AssetError("元数据必须是 JSON 对象")
     m = dict(meta)
@@ -1670,7 +1674,7 @@ def _normalize_meta(
     if source_type == "cc_by_model" and not _is_cc_by_license(license_text):
         raise AssetError("cc_by_model 的 license 必须明确写出 CC-BY / Creative Commons Attribution")
 
-    # ---- 授权材料包：证据 + 许可范围 + 授权人（所有入库资产都必须完整，approved 另需人工复核）----
+    # ---- Authorization package: evidence + license scope + authorizer (required for all assets; approved additionally needs manual review) ----
     evidence = _normalize_evidence(m.get("authorization_evidence"), meta_dir)
     license_scope = _normalize_license_scope(
         m.get("license_scope"),
@@ -1904,7 +1908,7 @@ def _normalize_meta(
 
 
 def _validate_source_fields(n: dict) -> None:
-    """对规范化字段（或 manifest 条目）复核来源与授权规则；不合规抛 AssetError。"""
+    """Re-check provenance and authorization rules on normalized fields (or a manifest entry); raise AssetError when non-compliant."""
     st = n.get("source_type")
     auth = n.get("authorization_status")
     if st not in SOURCE_TYPES:
@@ -1943,7 +1947,7 @@ def _validate_source_fields(n: dict) -> None:
         ):
             raise AssetError(f"dimensions_mm.{key} 必须为正数")
     if auth == "revoked":
-        # 已撤回的审计条目保留在清单中，但不再要求授权声明有效，也不得进入渲染。
+        # Revoked audit entries stay in the manifest, but their authorization declarations are no longer required to be valid and they must never render.
         return
     if st == "taobao_real_product":
         if auth != "user_supplied_authorized":
@@ -2006,7 +2010,7 @@ def _validate_source_fields(n: dict) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 几何/尺寸/pivot 校验
+# Geometry / dimension / pivot validation
 # ---------------------------------------------------------------------------
 def _validate_geometry(analysis: dict, declared: dict | None, limits: dict) -> list[str]:
     warnings: list[str] = []
@@ -2092,7 +2096,7 @@ def _pivot_check(analysis: dict, pivot: dict, limits: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 清单初始化与读写
+# Manifest initialization, reading and writing
 # ---------------------------------------------------------------------------
 NEEDED_METADATA = [
     "platform",
@@ -2486,18 +2490,18 @@ def _initial_manifest(now: str) -> dict:
 
 
 def _refresh_manifest(manifest: dict, now: str) -> None:
-    """重算授权状态与渲染门禁、计数。
+    """Recompute authorization status, render gate and counts.
 
-    降级规则：approved 条目若缺少授权材料 → pending；若 license_scope.expires_at 已到期 → expired；
-    已撤回（revoked）条目保持 revoked，不参与重新批准，只保留审计记录。pending/expired/revoked 的
-    render_gate.eligible 恒为 false。
+    Downgrade rules: an approved entry missing authorization material -> pending; if license_scope.expires_at has passed -> expired;
+    revoked entries stay revoked, are not re-approved and only remain as audit records. pending/expired/revoked always have
+    render_gate.eligible = false.
     """
     today = now[:10]
     assets = manifest.get("assets") or {}
     for entry in assets.values():
         if not isinstance(entry, dict):
             continue
-        # 补齐被删掉的授权字段键，使降级后的 pending/expired 条目仍是结构完整的审计记录。
+        # Restore deleted authorization field keys so downgraded pending/expired entries remain structurally complete audit records.
         for key, default in (
             ("authorization_evidence", None),
             ("license_scope", None),
@@ -2611,7 +2615,7 @@ def _write_manifest(path: Path, manifest: dict) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 草稿模板（自动模式：缺少来源/授权确认时只写草稿，不入库）
+# Draft template (auto mode: when provenance/authorization confirmation is missing, write a draft only and do not register it)
 # ---------------------------------------------------------------------------
 def _draft_template(merged: dict, stem: str, analysis: dict, issue: str, today: str) -> dict:
     measured = {
@@ -2671,7 +2675,7 @@ def _write_draft(
 
 
 # ---------------------------------------------------------------------------
-# 导入主流程
+# Main import pipeline
 # ---------------------------------------------------------------------------
 def _rotation_offset(front_axis: str) -> int:
     return FRONT_ROTATION_DEG.get(front_axis, 0)
@@ -2762,7 +2766,7 @@ def _import_single(
             f"pivot.mode=authored 且模型未落地/未居中（min_y={pivot_check['min_y_mm']} mm）；workbench 绑定时需设置 y_offset_m，或重新归一 pivot=bottom_center"
         )
 
-    # ---- 文件清单与 LOD ----
+    # ---- File inventory and LOD ----
     files_map: dict[str, dict] = {}
 
     def _add_files(an: dict, level: int) -> None:
@@ -3056,7 +3060,7 @@ def _find_sidecar(path: Path) -> tuple[dict | None, Path | None]:
 
 
 def _load_meta_arg(value: str) -> tuple[dict, Path | None]:
-    """返回 (元数据对象, 元数据文件所在目录)；内联 JSON 的目录为 None（相对路径按模型目录解析）。"""
+    """Return (metadata object, directory containing the metadata file); for inline JSON the directory is None (relative paths resolve against the model directory)."""
     text = value.strip()
     base_dir: Path | None = None
     if text.startswith("{"):
@@ -3078,7 +3082,7 @@ def _load_meta_arg(value: str) -> tuple[dict, Path | None]:
 
 
 def _lod_referenced_files(models: list[Path]) -> set[Path]:
-    """自动扫描目录时，跳过已被某个 sidecar 声明为 lod_levels[].file 的文件。"""
+    """When auto-scanning a directory, skip files already declared as lod_levels[].file by some sidecar."""
     skip: set[Path] = set()
     for model in models:
         try:
@@ -3231,7 +3235,7 @@ def run_import(args: argparse.Namespace, limits: dict, now: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 清单校验（--validate-only）与人工审核（--approve）
+# Manifest validation (--validate-only) and manual review (--approve)
 # ---------------------------------------------------------------------------
 def _validate_entry(
     asset_id: str, entry: object, library_dir: Path, limits: dict, today: str
@@ -3740,7 +3744,7 @@ def approve_asset(
         )
     missing, reasons, expired = _authorization_package_issues(entry, today)
     if expired or missing or reasons:
-        # 缺任一授权材料 / 许可范围不足 / 已过期：拒绝 approved，并降级（pending 或 expired），清空审核签署。
+        # Missing authorization material / insufficient license scope / expired: reject approved and downgrade (pending or expired), clearing the review signature.
         if expired:
             entry["review_status"] = "expired"
             entry["status"] = "expired"
@@ -3784,7 +3788,7 @@ def revoke_asset(
     limits: dict,
     now: str,
 ) -> dict:
-    """撤回授权：status/review_status/authorization_status → revoked，保留审计记录，render_gate.eligible=false。"""
+    """Revoke authorization: status/review_status/authorization_status -> revoked, keep the audit record, render_gate.eligible=false."""
     if not isinstance(reason, str) or not reason.strip():
         raise AssetError("--revoke 需要同时提供 --reason <撤回原因>")
     manifest = _load_manifest(manifest_path)
@@ -3823,7 +3827,7 @@ def revoke_asset(
 
 
 def refresh_status(manifest_path: Path, now: str) -> dict:
-    """按当前日期重新评估授权有效期与渲染门禁：到期的 approved → expired，材料缺失 → pending。"""
+    """Re-evaluate authorization validity and render gate against the current date: expired approved -> expired, missing material -> pending."""
     manifest = _load_manifest(manifest_path)
     if manifest is None:
         raise AssetError(f"清单不存在：{manifest_path}")
@@ -3999,7 +4003,7 @@ def main(argv: list[str] | None = None) -> int:
     limits = _runtime_limits(args)
     now = _now_iso()
     try:
-        # --dry-run 不带任何导入/审核参数时，等价于只读复核现有清单（不写任何文件）。
+        # When --dry-run is called without any import/review arguments, it is equivalent to a read-only review of the existing manifest (no files written).
         dry_validate = bool(args.dry_run) and not (
             args.input
             or args.meta

@@ -610,7 +610,7 @@ def _convert_axis(value: str, unit: str | None, default_unit: str | None) -> int
 def extract_dimensions_mm(text: str) -> DimensionsMM | None:
     """Extract W×D×H in millimetres.
 
-    A unit (mm/cm/m/毫米/厘米/米) must be present somewhere in the triple; a
+    A unit (mm/cm/m or Chinese unit words) must be present somewhere in the triple; a
     trailing unit applies to the whole triple.  Unit-less triples are returned
     as ``None`` instead of guessing millimetres versus centimetres.
     """

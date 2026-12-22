@@ -1126,7 +1126,7 @@ async def set_wall_finish(
 
 
 # ---------------------------------------------------------------- quality --
-# 确定性美学评分、生活动线体检、渲染-评审-修订闭环、方案候选。
+# Deterministic aesthetic scoring, circulation checks, render-review-revise loop and design variants.
 
 
 def _project_preview_or_404(store: SpecStore, project_id: str) -> ProjectPreview:
@@ -1157,7 +1157,7 @@ async def refine_project_layout(
     request: RefineRequest = RefineRequest(),
     store: SpecStore = Depends(get_store),
 ) -> RefineReport:
-    """评审-修订闭环：生活动线发现 → 碰撞安全的一键修正 → 重评分。"""
+    """Review-revision loop: circulation findings -> collision-safe one-click fix -> re-scoring."""
     try:
         spec = store.get(project_id).spec
     except ProjectNotFoundError as exc:

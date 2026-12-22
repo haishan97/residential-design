@@ -4,7 +4,7 @@ import { GLTFLoader } from "/assets/vendor/GLTFLoader.js";
 import { realProductBindings } from "./real-products-gate.js";
 
 // ---------------------------------------------------------------------------
-// Warm Quiet Luxury / 暖木静奢 — material & presentation language
+// Warm Quiet Luxury — material & presentation language
 // ---------------------------------------------------------------------------
 
 const SYSTEM_COLORS = {
@@ -1076,7 +1076,7 @@ export class BlenderWorkbench {
     this.preview = null;
     this.selectables = [];
     this.selected = null;
-    // 剖切模式：人眼机位保留实体墙，仅隐藏遮挡前景墙；外观机位为半透明模型。
+    // Cutaway mode: eye-level cameras keep solid walls and hide only blocking foreground walls; exterior cameras show a translucent model.
     this.transparentWalls = true;
     this.floorSlabVisible = true;
     this.mepVisible = false;
@@ -2401,7 +2401,7 @@ export class BlenderWorkbench {
   }
 
   setSystemFocus(system) {
-    // 管线聚焦：选中系统全亮（含墙上点位），其余管线与构件淡化。
+    // Pipe focus: the selected system is fully lit (including wall points); other pipes and components are dimmed.
     this.systemFocus = system || null;
     const focus = this.systemFocus;
     this.mepGroup?.traverse((child) => {
@@ -2451,7 +2451,7 @@ export class BlenderWorkbench {
       if (!group) continue;
       group.traverse((child) => {
         if (!child.material) return;
-        // 聚焦系统的墙上点位保持原样，不参与淡化。
+        // Wall points of the focused system stay unchanged and are not dimmed.
         if (system && child.userData?.system === system) return;
         const materials = Array.isArray(child.material) ? child.material : [child.material];
         for (const mat of materials) {
@@ -2474,7 +2474,7 @@ export class BlenderWorkbench {
   }
 
   snapAgainstNearestWall(root) {
-    // 家具背贴最近墙面：吸附半径 450mm，法向偏移半件深 + 2mm 缝。
+    // Furniture back snaps to the nearest wall: snap radius 450 mm, normal offset half the item depth + 2 mm gap.
     const SNAP_RADIUS = 0.45;
     const meta = this.moveables.find((item) => root.userData.id === item.id);
     if (!meta || !this.walls.length) return;
@@ -2507,7 +2507,7 @@ export class BlenderWorkbench {
     const offset = meta.d / 2 + 0.02;
     root.position.x = best.closest.x + normalX * offset;
     root.position.z = best.closest.z + normalZ * offset;
-    // 家具正面（local -z）朝向房间内 = 内法线方向。
+    // Furniture front (local -z) faces into the room = inward normal direction.
     const theta = Math.atan2(-normalX, -normalZ);
     root.rotation.y = theta;
   }
@@ -3119,7 +3119,7 @@ export class BlenderWorkbench {
   // -- presentation: walls, ceilings, studio ground --------------------------
 
   setWallsTransparent(value) {
-    // "剖切/透明墙体" toggle. true = presentation cutaway: interior views keep
+    // "Cutaway / translucent walls" toggle. true = presentation cutaway: interior views keep
     // solid walls and hide only blocking foreground walls; exterior views show
     // a translucent architectural model. false = every wall fully solid.
     this.transparentWalls = Boolean(value);

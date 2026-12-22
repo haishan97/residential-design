@@ -111,7 +111,7 @@ def test_wall_mounted_assets_are_not_floor_assets():
 
 
 def test_open_kitchen_gas_alarm_and_fridge_circuit_rules():
-    """水电规则：开放式厨房须燃气报警；冰箱建议独立回路。"""
+    """MEP rules: an open kitchen requires a gas alarm; a refrigerator should have a dedicated circuit."""
     from residential_design.models import ObjectIntent
     from residential_design.rules import validate_spec
 
@@ -141,7 +141,7 @@ def test_open_kitchen_gas_alarm_and_fridge_circuit_rules():
 
 
 def test_wet_fixtures_have_connection_pipes_and_valve_points():
-    """马桶/台盆/水槽都有配套给排水支管与角阀点位（洁具 ID 可追溯）。"""
+    """Toilets, basins and sinks all have matching supply/drain branch pipes and angle-valve points (fixture IDs are traceable)."""
     preview = build_preview(_spec())
     routes = {route.id: route for route in preview.mep.routes}
     points = {point.id: point for point in preview.mep.points}
@@ -167,7 +167,7 @@ def test_wet_fixtures_have_connection_pipes_and_valve_points():
 
 
 def test_focus_ready_mep_systems_cover_data_network():
-    """弱电系统（网线）有点位与走线，支持界面聚焦排查。"""
+    """The low-voltage system (network cable) has points and routing, supporting focus-mode inspection in the UI."""
     preview = build_preview(_spec())
     weak_points = [p for p in preview.mep.points if p.system == "weak_current"]
     weak_routes = [r for r in preview.mep.routes if r.system == "weak_current"]
