@@ -1,4 +1,7 @@
-﻿import { BlenderWorkbench } from "/assets/workbench.js";
+import { BlenderWorkbench } from "/assets/workbench.js";
+import { t, initI18n, onLocaleChange, formatNumber, formatDate } from "/assets/i18n/index.js";
+
+initI18n();
 
 const state = {
   projects: [], activeId: null, project: null, preview: null,
@@ -11,6 +14,12 @@ const state = {
   cases: [], caseStyle: "all",
   processTask: null, processEvents: [], processPollTimer: null,
   drawingFiles: [], drawingExports: [], cadIngestions: [], selectedCadIngestion: null, autocadInfo: null,
+  // Last rendered data, reused when the locale changes without refetching anything.
+  messages: [], memories: [], clarifyQuestions: [], findings: [], workflowShown: null,
+  qualityReport: null, variants: null, sceneObjects: null, sceneStats: null, blenderSelected: null,
+  // App-owned Blender status line (environment preset, render progress, MEP focus). Survives
+  // workbench.js replaying onSceneChange during its locale refresh; cleared on a real scene rebuild.
+  blenderOverride: null,
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -27,34 +36,105 @@ const api = async (path, options = {}) => {
     throw new Error(
       typeof body.detail === "string"
         ? body.detail
-        : body.detail?.message || body.detail?.code || `请求失败 (${response.status})`,
+        : body.detail?.message || body.detail?.code || t("errors.app.requestFailed", { status: response.status }),
     );
   }
   return response.json();
 };
 
+/* ---------- Locale-aware text registry ----------
+ * Persistent nodes written by this module remember how their text was produced so a
+ * language switch can re-render them in place. Raw backend messages use setRawText(),
+ * which drops the entry and leaves the verbatim text alone.
+ */
+const localizedText = new Map();
+
+function resolveElement(target) {
+  return typeof target === "string" ? $(target) : target;
+}
+
+// App-owned dynamic nodes drop the static data-i18n fallback so i18n's applyStatic() never
+// overwrites live values (even when setLocale() is called with the already active locale).
+function claimElement(el) {
+  if (!el || typeof el.removeAttribute !== "function") return;
+  el.removeAttribute("data-i18n");
+  el.removeAttribute("data-i18n-attr");
+}
+
+function setText(target, key, params) {
+  const el = resolveElement(target);
+  if (!el) return "";
+  claimElement(el);
+  const text = t(key, params);
+  el.textContent = text;
+  localizedText.set(el, { key, params, text });
+  return text;
+}
+
+function setTextFn(target, render) {
+  const el = resolveElement(target);
+  if (!el) return "";
+  claimElement(el);
+  const text = render();
+  el.textContent = text;
+  localizedText.set(el, { render, text });
+  return text;
+}
+
+function setRawText(target, text) {
+  const el = resolveElement(target);
+  if (!el) return;
+  claimElement(el);
+  el.textContent = text;
+  localizedText.delete(el);
+}
+
+function refreshLocalizedText() {
+  for (const [el, view] of localizedText) {
+    if (!el.isConnected) {
+      localizedText.delete(el);
+      continue;
+    }
+    // App-owned nodes stay authoritative even though i18n's applyStatic() rewrites static
+    // [data-i18n] fallbacks (for example #cad-status) before listeners run.
+    const next = view.key ? t(view.key, view.params) : view.render();
+    if (next !== view.text) {
+      el.textContent = next;
+      view.text = next;
+    }
+  }
+}
+
+// Nodes written through textContent/innerHTML renderers rather than the setters above.
+for (const id of ["findings-count", "memory-version", "reference-count", "clarify-count", "message-count", "drawing-file-count", "drawing-export-count", "workflow-status", "workflow-next", "process-summary", "process-model", "vision-status-text", "trace-toggle"]) {
+  claimElement(document.getElementById(id));
+}
+
 initAssetsStatus();
 const blender = new BlenderWorkbench($("#blender-canvas"), {
   onSelect: renderBlenderProperties,
   onAssetMove: commitAssetTransform,
-  onAssetBlocked: () => showToast("目标位置与其他家具重叠，已放回原位。", "error", 2600),
+  onAssetBlocked: () => showToast(t("workbench.app.toast.assetBlocked"), "error", 2600),
   onSceneChange: (objects, stats) => {
+    state.sceneObjects = objects;
+    state.sceneStats = stats;
     renderSceneOutliner(objects);
     $("#scene-count").textContent = objects.length;
-    $("#scene-stats").textContent = `Objects ${stats.objects} · Tris ${stats.triangles.toLocaleString("zh-CN")}`;
+    setText("#scene-stats", "workbench.app.scene.stats", { objects: formatNumber(stats.objects), triangles: formatNumber(stats.triangles) });
     const openings = state.preview?.construction.openings || [];
     const eligible = openings.filter((opening) => opening.eligible_for_blender !== false).length;
-    $("#blender-status").textContent = `场景就绪 · 门窗校核 ${eligible}/${openings.length} · ${state.preview?.render.wall_height_mm || 0} mm 层高`;
+    if (state.blenderOverride) setTextFn("#blender-status", state.blenderOverride);
+    else setText("#blender-status", "workbench.app.status.sceneReady", { eligible: formatNumber(eligible), total: formatNumber(openings.length), height: state.preview?.render.wall_height_mm || 0 });
   },
 });
 
 const FALLBACK_FINISHES = ["#8f8f8b", "#6e4326", "#1f2124", "#d9cbb4", "#b0664a", "#60766b"];
 const WALL_PALETTE = [
-  ["#E8E2D6", "暖白"], ["#B4BFA8", "豆绿"], ["#CFB3A5", "陶土粉"],
-  ["#D6D6D2", "浅灰"], ["#B8C8D4", "雾蓝"], ["#EFE6D4", "奶油"],
+  ["#E8E2D6", () => t("workbench.app.wall.warmWhite")], ["#B4BFA8", () => t("workbench.app.wall.sageGreen")], ["#CFB3A5", () => t("workbench.app.wall.terracottaPink")],
+  ["#D6D6D2", () => t("workbench.app.wall.lightGray")], ["#B8C8D4", () => t("workbench.app.wall.mistBlue")], ["#EFE6D4", () => t("workbench.app.wall.cream")],
 ];
 const MOVABLE_FURNITURE = new Set([
-  "sofa", "bed", "table", "chair", "table_lamp", "cabinet", "tv", "tv_cabinet", "ac", "案例库家具",
+  "sofa", "bed", "table", "chair", "table_lamp", "cabinet", "tv", "tv_cabinet", "ac", "catalogFurniture",
 ]);
 
 async function commitAssetTransform(assetId, xMm, yMm, rotationDeg) {
@@ -68,7 +148,7 @@ async function commitAssetTransform(assetId, xMm, yMm, rotationDeg) {
       method: "PATCH",
       body: JSON.stringify(body),
     });
-    showToast("家具位置已更新。", "success", 2000);
+    showToast(t("workbench.app.toast.assetMoved"), "success", 2000);
     await refreshPreviewOnly();
   } catch (error) {
     showError(error);
@@ -96,7 +176,7 @@ function finishOptionsFor(data) {
 function finishLabel(identifier) {
   const material = (state.catalog?.materials || []).find((item) => item.id === identifier);
   if (material) return material.name;
-  return identifier.startsWith("#") ? `自定义色 ${identifier}` : identifier;
+  return identifier.startsWith("#") ? t("workbench.app.finish.customColor", { identifier }) : identifier;
 }
 
 function colorChipStyle(identifier) {
@@ -107,67 +187,84 @@ function colorChipStyle(identifier) {
 }
 
 const RULE_TITLES = {
-  "INPUT.REQUIRED": "必填需求项核对",
-  "INPUT.BATHROOM.COUNT_MATCH": "卫生间数量与位置条目一致性",
-  "MEP.FRIDGE.DEDICATED_CIRCUIT": "冰箱独立回路建议",
-  "MEP.GAS.OPEN_KITCHEN.ALARM": "开放式厨房燃气报警校核",
-  "LAYOUT.SOFA.VIEWING_DISTANCE": "客厅视距与朝向",
-  "LAYOUT.CIRCULATION.WALKWAY": "客厅通行净宽校核",
-  "LAYOUT.BED.SIDE_CLEARANCE": "卧室床边通行净距",
-  "LAYOUT.DINING.KITCHEN_DISTANCE": "餐厨动线距离",
-  "GUARD.TEXT.HIGH_RISK": "高风险表述复核",
-  "GUARD.TEXT.PROMPT_INJECTION": "输入内容安全校验",
-  "GUARD.TEXT.AREA.CONFLICT": "面积信息一致性",
-  "GUARD.TEXT.AREA.RANGE": "面积取值合理性",
-  "GUARD.TEXT.FLOOR_HEIGHT.CONFLICT": "层高信息一致性",
-  "GUARD.TEXT.FLOOR_HEIGHT.RANGE": "层高取值合理性",
-  "GUARD.TEXT.DOOR_WIDTH.RANGE": "门洞宽度取值合理性",
-  "GUARD.CONTEXT.STRUCTURE.UNGROUNDED": "结构形式依据不足",
-  "GUARD.CONTEXT.BUILDING_CONDITION.UNGROUNDED": "房屋状态依据不足",
-  "GUARD.CONTEXT.AREA.ORDER": "面积区间顺序",
-  "GEO.ROOM.MIN_VERTICES": "房间边界几何有效性",
-  "GEO.ROOM.VALID_POLYGON": "房间边界几何有效性",
-  "GEO.ROOM.MIN_DIMENSION": "房间最小尺度",
-  "GEO.ROOM.ASPECT_RATIO": "房间长宽比",
-  "GEO.DOOR.WITHIN_HOST": "门洞与宿主墙段匹配",
-  "PROCESS.RENOVATION.SOURCE_DRAWING": "存量房现状图纸依据",
-  "PROCESS.FLOOR.FINISH_SLAB_SEPARATION": "地面构造分层完整性",
-  "CN.RES.CLEAR_HEIGHT.LIVING": "起居室净高校核",
-  "CN.RES.CLEAR_HEIGHT.WET": "湿区净高校核",
-  "CN.RES.DOOR.OPENING.MIN": "门洞净宽候选值校核",
-  "CN.RES.WINDOW.SILL.GUARD": "外窗窗台防护高度",
-  "CN.WATER.DRAIN.DN110.SLOPE": "排水横管坡度校核",
-  "CN.WATER.DRAIN.DN50.SLOPE": "排水支管坡度校核",
-  "CN.WATER.TRAP.SEAL": "存水弯水封深度",
-  "CN.ELECTRIC.CIRCUIT.KITCHEN": "厨房回路配置校核",
-  "CN.GAS.OPEN_KITCHEN.ALARM": "开放式厨房燃气报警校核",
-  "CANDIDATE.CN.RES.CLEAR_HEIGHT": "净高候选阈值复核",
-  "CANDIDATE.CN.RES.DOOR.DEFAULT_HEIGHT": "默认门洞高度复核",
-  "CANDIDATE.CN.RES.ENTRY_DOOR": "入户门洞尺寸复核",
-  "CANDIDATE.CN.RES.WINDOW.SILL": "窗台高度候选阈值复核",
-  "CANDIDATE.CN.RES.WINDOW.SILL_GUARD": "窗台防护候选阈值复核",
-  "CANDIDATE.CN.RES.DOOR.DIMENSIONS": "门洞尺寸复核",
-  "CANDIDATE.CN.RES.DOOR.DRAFT_MIN": "门洞尺寸候选最小值复核",
-  "CANDIDATE.CN.RES.ENTRY_DOOR.INVALID_DIMENSION": "入户门洞尺寸有效性",
-  "CANDIDATE.CN.RES.ENTRY_DOOR.MIN": "入户门洞净开尺寸复核",
-  "PRACTICE.MEP.ROUTE_COORDINATION": "管线综合避让校核",
-  "PRACTICE.WATER.MANIFOLD": "给水分水器设置建议",
+  "INPUT.REQUIRED": () => t("rules.app.title.INPUT_REQUIRED"),
+  "INPUT.BATHROOM.COUNT_MATCH": () => t("rules.app.title.INPUT_BATHROOM_COUNT_MATCH"),
+  "MEP.FRIDGE.DEDICATED_CIRCUIT": () => t("rules.app.title.MEP_FRIDGE_DEDICATED_CIRCUIT"),
+  "MEP.GAS.OPEN_KITCHEN.ALARM": () => t("rules.app.title.MEP_GAS_OPEN_KITCHEN_ALARM"),
+  "LAYOUT.SOFA.VIEWING_DISTANCE": () => t("rules.app.title.LAYOUT_SOFA_VIEWING_DISTANCE"),
+  "LAYOUT.CIRCULATION.WALKWAY": () => t("rules.app.title.LAYOUT_CIRCULATION_WALKWAY"),
+  "LAYOUT.BED.SIDE_CLEARANCE": () => t("rules.app.title.LAYOUT_BED_SIDE_CLEARANCE"),
+  "LAYOUT.DINING.KITCHEN_DISTANCE": () => t("rules.app.title.LAYOUT_DINING_KITCHEN_DISTANCE"),
+  "GUARD.TEXT.HIGH_RISK": () => t("rules.app.title.GUARD_TEXT_HIGH_RISK"),
+  "GUARD.TEXT.PROMPT_INJECTION": () => t("rules.app.title.GUARD_TEXT_PROMPT_INJECTION"),
+  "GUARD.TEXT.AREA.CONFLICT": () => t("rules.app.title.GUARD_TEXT_AREA_CONFLICT"),
+  "GUARD.TEXT.AREA.RANGE": () => t("rules.app.title.GUARD_TEXT_AREA_RANGE"),
+  "GUARD.TEXT.FLOOR_HEIGHT.CONFLICT": () => t("rules.app.title.GUARD_TEXT_FLOOR_HEIGHT_CONFLICT"),
+  "GUARD.TEXT.FLOOR_HEIGHT.RANGE": () => t("rules.app.title.GUARD_TEXT_FLOOR_HEIGHT_RANGE"),
+  "GUARD.TEXT.DOOR_WIDTH.RANGE": () => t("rules.app.title.GUARD_TEXT_DOOR_WIDTH_RANGE"),
+  "GUARD.CONTEXT.STRUCTURE.UNGROUNDED": () => t("rules.app.title.GUARD_CONTEXT_STRUCTURE_UNGROUNDED"),
+  "GUARD.CONTEXT.BUILDING_CONDITION.UNGROUNDED": () => t("rules.app.title.GUARD_CONTEXT_BUILDING_CONDITION_UNGROUNDED"),
+  "GUARD.CONTEXT.AREA.ORDER": () => t("rules.app.title.GUARD_CONTEXT_AREA_ORDER"),
+  "GEO.ROOM.MIN_VERTICES": () => t("rules.app.title.GEO_ROOM_MIN_VERTICES"),
+  "GEO.ROOM.VALID_POLYGON": () => t("rules.app.title.GEO_ROOM_VALID_POLYGON"),
+  "GEO.ROOM.MIN_DIMENSION": () => t("rules.app.title.GEO_ROOM_MIN_DIMENSION"),
+  "GEO.ROOM.ASPECT_RATIO": () => t("rules.app.title.GEO_ROOM_ASPECT_RATIO"),
+  "GEO.DOOR.WITHIN_HOST": () => t("rules.app.title.GEO_DOOR_WITHIN_HOST"),
+  "PROCESS.RENOVATION.SOURCE_DRAWING": () => t("rules.app.title.PROCESS_RENOVATION_SOURCE_DRAWING"),
+  "PROCESS.FLOOR.FINISH_SLAB_SEPARATION": () => t("rules.app.title.PROCESS_FLOOR_FINISH_SLAB_SEPARATION"),
+  "CN.RES.CLEAR_HEIGHT.LIVING": () => t("rules.app.title.CN_RES_CLEAR_HEIGHT_LIVING"),
+  "CN.RES.CLEAR_HEIGHT.WET": () => t("rules.app.title.CN_RES_CLEAR_HEIGHT_WET"),
+  "CN.RES.DOOR.OPENING.MIN": () => t("rules.app.title.CN_RES_DOOR_OPENING_MIN"),
+  "CN.RES.WINDOW.SILL.GUARD": () => t("rules.app.title.CN_RES_WINDOW_SILL_GUARD"),
+  "CN.WATER.DRAIN.DN110.SLOPE": () => t("rules.app.title.CN_WATER_DRAIN_DN110_SLOPE"),
+  "CN.WATER.DRAIN.DN50.SLOPE": () => t("rules.app.title.CN_WATER_DRAIN_DN50_SLOPE"),
+  "CN.WATER.TRAP.SEAL": () => t("rules.app.title.CN_WATER_TRAP_SEAL"),
+  "CN.ELECTRIC.CIRCUIT.KITCHEN": () => t("rules.app.title.CN_ELECTRIC_CIRCUIT_KITCHEN"),
+  "CN.GAS.OPEN_KITCHEN.ALARM": () => t("rules.app.title.CN_GAS_OPEN_KITCHEN_ALARM"),
+  "CANDIDATE.CN.RES.CLEAR_HEIGHT": () => t("rules.app.title.CANDIDATE_CN_RES_CLEAR_HEIGHT"),
+  "CANDIDATE.CN.RES.DOOR.DEFAULT_HEIGHT": () => t("rules.app.title.CANDIDATE_CN_RES_DOOR_DEFAULT_HEIGHT"),
+  "CANDIDATE.CN.RES.ENTRY_DOOR": () => t("rules.app.title.CANDIDATE_CN_RES_ENTRY_DOOR"),
+  "CANDIDATE.CN.RES.WINDOW.SILL": () => t("rules.app.title.CANDIDATE_CN_RES_WINDOW_SILL"),
+  "CANDIDATE.CN.RES.WINDOW.SILL_GUARD": () => t("rules.app.title.CANDIDATE_CN_RES_WINDOW_SILL_GUARD"),
+  "CANDIDATE.CN.RES.DOOR.DIMENSIONS": () => t("rules.app.title.CANDIDATE_CN_RES_DOOR_DIMENSIONS"),
+  "CANDIDATE.CN.RES.DOOR.DRAFT_MIN": () => t("rules.app.title.CANDIDATE_CN_RES_DOOR_DRAFT_MIN"),
+  "CANDIDATE.CN.RES.ENTRY_DOOR.INVALID_DIMENSION": () => t("rules.app.title.CANDIDATE_CN_RES_ENTRY_DOOR_INVALID_DIMENSION"),
+  "CANDIDATE.CN.RES.ENTRY_DOOR.MIN": () => t("rules.app.title.CANDIDATE_CN_RES_ENTRY_DOOR_MIN"),
+  "PRACTICE.MEP.ROUTE_COORDINATION": () => t("rules.app.title.PRACTICE_MEP_ROUTE_COORDINATION"),
+  "PRACTICE.WATER.MANIFOLD": () => t("rules.app.title.PRACTICE_WATER_MANIFOLD"),
 };
 const EVIDENCE_LABELS = {
-  locations: "位置条目", count: "数量", refrigerator_intent: "冰箱需求", breaker_a: "建议回路电流 A",
-  distance_mm: "视距 mm", facing: "朝向电视墙", min_mm: "下限 mm", max_mm: "上限 mm",
-  locations_count: "位置条目数", location_count: "位置条目数", required_count: "应填条目数",
-  phrase: "命中表述", professional_review: "需专业复核", required_fields: "必填信息", reason: "原因", missing: "缺失项",
+  locations: () => t("rules.app.evidence.locations"), count: () => t("rules.app.evidence.count"), refrigerator_intent: () => t("rules.app.evidence.refrigeratorIntent"), breaker_a: () => t("rules.app.evidence.breakerA"),
+  distance_mm: () => t("rules.app.evidence.distanceMm"), facing: () => t("rules.app.evidence.facing"), min_mm: () => t("rules.app.evidence.minMm"), max_mm: () => t("rules.app.evidence.maxMm"),
+  locations_count: () => t("rules.app.evidence.locationsCount"), location_count: () => t("rules.app.evidence.locationCount"), required_count: () => t("rules.app.evidence.requiredCount"),
+  phrase: () => t("rules.app.evidence.phrase"), professional_review: () => t("rules.app.evidence.professionalReview"), required_fields: () => t("rules.app.evidence.requiredFields"), reason: () => t("rules.app.evidence.reason"), missing: () => t("rules.app.evidence.missing"),
 };
-const SEVERITY_LABELS = { warning: "警告", must: "必须", suggestion: "建议", info: "提示" };
+const SEVERITY_LABELS = {
+  warning: () => t("rules.app.severity.warning"), must: () => t("rules.app.severity.must"),
+  suggestion: () => t("rules.app.severity.suggestion"), info: () => t("rules.app.severity.info"),
+};
+
+function severityLabel(severity) {
+  const label = SEVERITY_LABELS[severity];
+  return label ? label() : severity;
+}
 
 function ruleTitle(ruleId) {
-  if (RULE_TITLES[ruleId]) return RULE_TITLES[ruleId];
+  const title = RULE_TITLES[ruleId];
+  if (title) return title();
   const prefix = String(ruleId || "").split(".")[0];
-  return {
-    GUARD: "输入校核", CANDIDATE: "候选规范复核", CN: "规范校核", GEO: "几何有效性",
-    LAYOUT: "布局体检", MEP: "机电校核", INPUT: "需求完整性", PROCESS: "流程依据校核", PRACTICE: "工程实践校核",
-  }[prefix] || ruleId;
+  switch (prefix) {
+    case "GUARD": return t("rules.app.prefix.guard");
+    case "CANDIDATE": return t("rules.app.prefix.candidate");
+    case "CN": return t("rules.app.prefix.cn");
+    case "GEO": return t("rules.app.prefix.geo");
+    case "LAYOUT": return t("rules.app.prefix.layout");
+    case "MEP": return t("rules.app.prefix.mep");
+    case "INPUT": return t("rules.app.prefix.input");
+    case "PROCESS": return t("rules.app.prefix.process");
+    case "PRACTICE": return t("rules.app.prefix.practice");
+    default: return ruleId;
+  }
 }
 
 function findingTone(finding) {
@@ -178,20 +275,20 @@ function findingTone(finding) {
 }
 
 function findingBadge(finding, tone) {
-  if (tone === "pass") return "已通过";
-  if (finding.outcome === "ask") return "待确认";
-  if (finding.severity === "warning") return "建议复核";
-  if (finding.severity === "suggestion" || finding.severity === "info") return "提示";
-  return "必须复核";
+  if (tone === "pass") return t("rules.app.badge.passed");
+  if (finding.outcome === "ask") return t("rules.app.badge.ask");
+  if (finding.severity === "warning") return t("rules.app.badge.review");
+  if (finding.severity === "suggestion" || finding.severity === "info") return t("rules.app.badge.info");
+  return t("rules.app.badge.must");
 }
 
 function evidenceText(values) {
   return Object.entries(values || {}).map(([key, value]) => {
-    const label = EVIDENCE_LABELS[key] || key;
-    if (typeof value === "boolean") return `${label}：${value ? "是" : "否"}`;
-    if (Array.isArray(value)) return `${label}：${value.join("、")}`;
-    return `${label}：${value}`;
-  }).join(" · ");
+    const label = EVIDENCE_LABELS[key] ? EVIDENCE_LABELS[key]() : key;
+    if (typeof value === "boolean") return t("rules.app.evidence.entry", { label, value: value ? t("rules.app.common.yes") : t("rules.app.common.no") });
+    if (Array.isArray(value)) return t("rules.app.evidence.entry", { label, value: value.join(t("rules.app.evidence.listSeparator")) });
+    return t("rules.app.evidence.entry", { label, value });
+  }).join(t("rules.app.evidence.separator"));
 }
 
 function findingMarkup(finding) {
@@ -200,12 +297,12 @@ function findingMarkup(finding) {
   const actual = evidenceText(finding.actual);
   const expected = evidenceText(finding.expected);
   const evidence = tone !== "pass" && (actual || expected)
-    ? `<div class="finding-evidence">${actual ? `<span class="evidence-chip">实际 · ${escapeHtml(actual)}</span>` : ""}${expected ? `<span class="evidence-chip">期望 · ${escapeHtml(expected)}</span>` : ""}</div>`
+    ? `<div class="finding-evidence">${actual ? `<span class="evidence-chip">${escapeHtml(t("rules.app.evidence.actual", { value: actual }))}</span>` : ""}${expected ? `<span class="evidence-chip">${escapeHtml(t("rules.app.evidence.expected", { value: expected }))}</span>` : ""}</div>`
     : "";
   return `<article class="finding-row ${tone}">
     <span class="finding-icon"><i data-lucide="${icon}"></i></span>
     <div class="finding-body">
-      <header class="finding-head"><b>${escapeHtml(ruleTitle(finding.rule_id))}</b><span class="finding-badge">${findingBadge(finding, tone)}</span></header>
+      <header class="finding-head"><b>${escapeHtml(ruleTitle(finding.rule_id))}</b><span class="finding-badge">${escapeHtml(findingBadge(finding, tone))}</span></header>
       <p>${escapeHtml(finding.message)}</p>
       ${evidence}
       <small class="finding-rule">${escapeHtml(finding.rule_id)}</small>
@@ -217,22 +314,23 @@ function renderFindings(findings) {
   const band = $("#findings-band");
   const list = $("#findings-list");
   if (!band || !list) return;
+  state.findings = findings || [];
   const visible = [...(findings || [])].sort((left, right) => Number(left.outcome === "pass") - Number(right.outcome === "pass"));
   band.hidden = visible.length === 0;
   const pending = visible.filter((finding) => finding.outcome === "ask").length;
   const review = visible.filter((finding) => finding.outcome !== "pass" && finding.outcome !== "ask").length;
   const passed = visible.length - pending - review;
-  const summary = [review ? `${review} 项需复核` : "", pending ? `${pending} 项待确认` : ""].filter(Boolean).join(" · ") || `${passed} 项已通过`;
+  const summary = [review ? t("rules.app.summary.review", { count: review }) : "", pending ? t("rules.app.summary.pending", { count: pending }) : ""].filter(Boolean).join(t("app.app.dotSeparator")) || t("rules.app.summary.passed", { count: passed });
   $("#findings-count").textContent = summary;
   const overview = $("#findings-overview");
   if (overview) {
     const checked = state.project?.validation?.checked_rule_count;
     const parts = [];
-    if (checked) parts.push(`共校验 ${checked} 条规则`);
-    parts.push(review ? `${review} 项需复核` : pending ? `${pending} 项待确认` : "无需复核项");
-    if (review && pending) parts.push(`${pending} 项待确认`);
-    if (passed) parts.push(`${passed} 项建议已通过`);
-    overview.textContent = `${parts.join(" · ")}。`;
+    if (checked) parts.push(t("rules.app.overview.checked", { count: checked }));
+    parts.push(review ? t("rules.app.summary.review", { count: review }) : pending ? t("rules.app.summary.pending", { count: pending }) : t("rules.app.overview.none"));
+    if (review && pending) parts.push(t("rules.app.summary.pending", { count: pending }));
+    if (passed) parts.push(t("rules.app.overview.passedSuggestions", { count: passed }));
+    overview.textContent = t("rules.app.overview.line", { parts: parts.join(t("app.app.dotSeparator")) });
   }
   list.innerHTML = visible.map(findingMarkup).join("");
   refreshIcons();
@@ -253,12 +351,13 @@ async function loadQuality() {
 function renderQuality(report) {
   const band = $("#quality-band");
   if (!band || !report) return;
+  state.qualityReport = report;
   band.hidden = false;
   const score = Number(report.aesthetic?.score ?? 0);
   const scoreEl = $("#quality-score");
-  const level = score >= 80 ? "优秀" : score >= 60 ? "良好" : "待优化";
+  const level = score >= 80 ? t("rules.app.quality.level.excellent") : score >= 60 ? t("rules.app.quality.level.good") : t("rules.app.quality.level.needsWork");
   scoreEl.className = score >= 80 ? "score-good" : score >= 60 ? "score-mid" : "score-low";
-  scoreEl.innerHTML = `<strong>${score.toFixed(0)}</strong><span class="score-unit">/ 100</span><em class="score-level">${level}</em>`;
+  scoreEl.innerHTML = `<strong>${score.toFixed(0)}</strong><span class="score-unit">${escapeHtml(t("rules.app.quality.scoreUnit"))}</span><em class="score-level">${escapeHtml(level)}</em>`;
   $("#quality-components").innerHTML = (report.aesthetic?.components || []).map((component) => `
     <div class="component-row">
       <span class="component-label">${escapeHtml(component.label)}</span>
@@ -269,7 +368,7 @@ function renderQuality(report) {
   const findings = report.findings || [];
   $("#quality-findings").innerHTML = findings.length
     ? findings.map(findingMarkup).join("")
-    : `<p class="quality-ok"><i data-lucide="circle-check"></i><span>动线与视距检查全部通过。</span></p>`;
+    : `<p class="quality-ok"><i data-lucide="circle-check"></i><span>${escapeHtml(t("rules.app.quality.allPassed"))}</span></p>`;
   refreshIcons();
 }
 
@@ -284,9 +383,9 @@ async function refineLayout() {
     });
     const moved = report.iterations.reduce((sum, item) => sum + (item.changes?.length || 0), 0);
     if (!moved) {
-      showToast("未发现需要修正的布局问题。", "info");
+      showToast(t("rules.app.quality.toast.none"), "info");
     } else {
-      showToast(`已自动修正 ${moved} 处布局，评分 ${report.final_score.toFixed(0)} 分。`, "success");
+      showToast(t("rules.app.quality.toast.refined", { count: moved, score: report.final_score.toFixed(0) }), "success");
     }
     state.preview = await api(`/v1/projects/${state.activeId}/preview`);
     compileWorkbenches();
@@ -306,6 +405,7 @@ async function loadVariants() {
     const variants = await api(`/v1/projects/${state.activeId}/variants`);
     renderVariants(variants);
   } catch {
+    state.variants = null;
     band.hidden = false;
     $("#variants-list").innerHTML = "";
     $("#variants-count").textContent = "";
@@ -316,22 +416,23 @@ function renderVariants(variants) {
   const band = $("#variants-band");
   const list = $("#variants-list");
   if (!band || !list) return;
+  state.variants = variants || [];
   band.hidden = false;
-  $("#variants-count").textContent = variants?.length ? `${variants.length} 套` : "";
+  $("#variants-count").textContent = variants?.length ? t("workbench.app.variants.count", { count: variants.length }) : "";
   list.innerHTML = variants?.length
     ? variants.map((variant) => `
     <div class="variant-row">
       <div class="variant-head">
         <b>${escapeHtml(variant.label)}</b>
-        <span class="variant-score">${variant.score.toFixed(1)} 分</span>
+        <span class="variant-score">${escapeHtml(t("workbench.app.variants.score", { score: variant.score.toFixed(1) }))}</span>
       </div>
       <p class="variant-desc">${escapeHtml(variant.description)}</p>
       <div class="variant-actions">
-        <span class="variant-wall" style="background:${escapeHtml(variant.wall_color_hex)}" title="墙面色"></span>
-        <button type="button" class="variant-apply" data-apply-variant="${escapeHtml(variant.variant_id)}">采用此方案</button>
+        <span class="variant-wall" style="background:${escapeHtml(variant.wall_color_hex)}" title="${escapeHtml(t("workbench.app.variants.wallColor"))}"></span>
+        <button type="button" class="variant-apply" data-apply-variant="${escapeHtml(variant.variant_id)}">${escapeHtml(t("workbench.app.variants.apply"))}</button>
       </div>
     </div>`).join("")
-    : `<p class="variants-empty">尚未生成候选方案。系统会基于当前户型给出三种风格与配色方向，并按构图评分排序。</p>`;
+    : `<p class="variants-empty">${escapeHtml(t("workbench.app.variants.empty"))}</p>`;
   list.querySelectorAll("[data-apply-variant]").forEach((button) =>
     button.addEventListener("click", () => applyVariant(button.dataset.applyVariant)));
 }
@@ -343,7 +444,7 @@ async function generateVariants() {
   try {
     const variants = await api(`/v1/projects/${state.activeId}/variants`, { method: "POST" });
     renderVariants(variants);
-    showToast("已生成风格候选，评分排序完成。", "success");
+    showToast(t("workbench.app.variants.toast.generated"), "success");
   } catch (error) {
     showError(error);
   } finally {
@@ -355,7 +456,7 @@ async function applyVariant(variantId) {
   if (!state.activeId) return;
   try {
     await api(`/v1/projects/${state.activeId}/variants/${encodeURIComponent(variantId)}/apply`, { method: "POST" });
-    showToast("方案已应用，配色与布局已生效。", "success");
+    showToast(t("workbench.app.variants.toast.applied"), "success");
     state.preview = await api(`/v1/projects/${state.activeId}/preview`);
     compileWorkbenches();
     loadQuality();
@@ -368,9 +469,10 @@ function renderClarifications(questions) {
   const band = $("#clarify-band");
   const list = $("#clarify-list");
   if (!band || !list) return;
+  state.clarifyQuestions = questions || [];
   const open = (questions || []).filter((q) => q.category === "required");
   band.hidden = open.length === 0;
-  $("#clarify-count").textContent = `${open.length} 项`;
+  $("#clarify-count").textContent = t("chat.app.clarify.count", { count: open.length });
   if (!open.length) {
     list.innerHTML = "";
     return;
@@ -384,25 +486,25 @@ function renderClarifications(questions) {
       ).join("")}</div>`;
     } else if (question.id === "required.area_range") {
       body = `<div class="clarify-inputs">
-        <label>最小 ㎡<input type="number" min="5" max="2000" step="1" id="area-min" placeholder="85"></label>
-        <label>最大 ㎡<input type="number" min="5" max="2000" step="1" id="area-max" placeholder="95"></label>
-        <button type="button" class="primary clarify-submit" data-question="${escapeHtml(question.id)}" data-kind="area_range">确认</button>
+        <label>${escapeHtml(t("chat.app.clarify.areaMin"))}<input type="number" min="5" max="2000" step="1" id="area-min" placeholder="85"></label>
+        <label>${escapeHtml(t("chat.app.clarify.areaMax"))}<input type="number" min="5" max="2000" step="1" id="area-max" placeholder="95"></label>
+        <button type="button" class="primary clarify-submit" data-question="${escapeHtml(question.id)}" data-kind="area_range">${escapeHtml(t("chat.app.clarify.confirm"))}</button>
       </div>`;
     } else if (question.id === "required.floor_height") {
       body = `<div class="clarify-inputs">
-        <label>层高<input type="number" min="2" max="6" step="0.01" id="floor-height-value" placeholder="2.8"></label>
-        <label>单位<select id="floor-height-unit"><option value="m">米</option><option value="mm">毫米</option></select></label>
-        <button type="button" class="primary clarify-submit" data-question="${escapeHtml(question.id)}" data-kind="floor_height">确认</button>
+        <label>${escapeHtml(t("chat.app.clarify.floorHeight"))}<input type="number" min="2" max="6" step="0.01" id="floor-height-value" placeholder="2.8"></label>
+        <label>${escapeHtml(t("chat.app.clarify.unit"))}<select id="floor-height-unit"><option value="m">${escapeHtml(t("chat.app.clarify.unitMeter"))}</option><option value="mm">${escapeHtml(t("chat.app.clarify.unitMillimeter"))}</option></select></label>
+        <button type="button" class="primary clarify-submit" data-question="${escapeHtml(question.id)}" data-kind="floor_height">${escapeHtml(t("chat.app.clarify.confirm"))}</button>
       </div>`;
     } else if (question.id === "required.bathrooms") {
       body = `<div class="clarify-inputs">
-        <label>数量<input type="number" min="0" max="10" step="1" id="bath-count" value="1"></label>
-        <label>位置（顿号分隔）<input type="text" id="bath-locations" placeholder="主卫：主卧；公卫：公区"></label>
-        <button type="button" class="primary clarify-submit" data-question="${escapeHtml(question.id)}" data-kind="bathrooms">确认</button>
+        <label>${escapeHtml(t("chat.app.clarify.count"))}<input type="number" min="0" max="10" step="1" id="bath-count" value="1"></label>
+        <label>${escapeHtml(t("chat.app.clarify.locationsLabel"))}<input type="text" id="bath-locations" placeholder="${escapeHtml(t("chat.app.clarify.locationsPlaceholder"))}"></label>
+        <button type="button" class="primary clarify-submit" data-question="${escapeHtml(question.id)}" data-kind="bathrooms">${escapeHtml(t("chat.app.clarify.confirm"))}</button>
       </div>`;
     }
     return `<article class="clarify-card" data-question-id="${escapeHtml(question.id)}">
-      <header><b>${escapeHtml(question.prompt)}</b><span class="clarify-blocking">必答</span></header>
+      <header><b>${escapeHtml(question.prompt)}</b><span class="clarify-blocking">${escapeHtml(t("chat.app.clarify.required"))}</span></header>
       ${why}${body}
     </article>`;
   }).join("");
@@ -425,7 +527,7 @@ async function submitClarification(questionId, value) {
         answers: [{ question_id: questionId, value }],
       }),
     });
-    showToast("已确认，规格已更新。", "success", 2400);
+    showToast(t("chat.app.clarify.toast.confirmed"), "success", 2400);
     await loadProjects();
     await selectProject(state.activeId);
   } catch (error) {
@@ -438,7 +540,7 @@ function submitClarificationInput(questionId, kind) {
     const minValue = Number($("#area-min").value);
     const maxValue = Number($("#area-max").value);
     if (!(minValue >= 5 && maxValue >= minValue && maxValue <= 2000)) {
-      showToast("面积范围无效：需要 5–2000 ㎡，且最小 ≤ 最大。", "error");
+      showToast(t("chat.app.clarify.error.areaRange"), "error");
       return;
     }
     submitClarification(questionId, { min_m2: minValue, max_m2: maxValue });
@@ -447,20 +549,20 @@ function submitClarificationInput(questionId, kind) {
     const unit = $("#floor-height-unit").value;
     const valid = unit === "m" ? value >= 2 && value <= 6 : value >= 2000 && value <= 6000;
     if (!valid) {
-      showToast("层高无效：2–6 米（或 2000–6000 毫米）。", "error");
+      showToast(t("chat.app.clarify.error.floorHeight"), "error");
       return;
     }
     submitClarification(questionId, { value, unit });
   } else if (kind === "bathrooms") {
     const count = Number($("#bath-count").value);
     const locations = $("#bath-locations").value
-      .split(/[、,，;；\s]+/).map((item) => item.trim()).filter(Boolean);
+      .split(/[\u3001,\uFF0C;\uFF1B\s]+/).map((item) => item.trim()).filter(Boolean);
     if (!(count >= 0 && count <= 10)) {
-      showToast("卫生间数量无效（0–10）。", "error");
+      showToast(t("chat.app.clarify.error.bathroomCount"), "error");
       return;
     }
     if (count > 0 && !locations.length) {
-      showToast("请填写卫生间位置（如：主卧、公区）。", "error");
+      showToast(t("chat.app.clarify.error.bathroomLocations"), "error");
       return;
     }
     submitClarification(questionId, { count, locations });
@@ -481,7 +583,7 @@ function showToast(message, kind = "info", duration = 4200) {
 }
 
 function showError(error) {
-  showToast(`操作未完成：${error.message}`, "error", 6000);
+  showToast(t("errors.app.operationFailed", { message: error.message }), "error", 6000);
 }
 
 const ENV_PRESETS = {
@@ -490,6 +592,16 @@ const ENV_PRESETS = {
   night: { weather: "night", daylight: false, ceiling_lights: true, accent_lights: true },
   studio: { weather: "cloudy", daylight: true, ceiling_lights: true, accent_lights: false },
 };
+
+function environmentPresetLabel(preset) {
+  switch (preset) {
+    case "daylight": return t("workbench.app.env.daylight");
+    case "golden": return t("workbench.app.env.golden");
+    case "night": return t("workbench.app.env.night");
+    case "studio": return t("workbench.app.env.studio");
+    default: return preset;
+  }
+}
 
 function applyEnvironmentPreset(preset) {
   const options = ENV_PRESETS[preset];
@@ -505,15 +617,16 @@ function applyEnvironmentPreset(preset) {
     accent_lights: options.accent_lights,
   });
   $$('[data-env-preset]').forEach((button) => button.classList.toggle("active", button.dataset.envPreset === preset));
-  $("#blender-status").textContent = `实时视口环境已切换：${{ daylight: "日光", golden: "黄昏", night: "夜景", studio: "工程查看" }[preset]}`;
+  state.blenderOverride = () => t("workbench.app.status.envPreset", { preset: environmentPresetLabel(preset) });
+  setTextFn("#blender-status", state.blenderOverride);
 }
 
 function projectLabel(project) {
   const status = project.status === "ready"
-    ? { text: "已通过", tone: "ok" }
+    ? { text: t("project.app.status.ready"), tone: "ok" }
     : project.status === "attention"
-      ? { text: "需复核", tone: "warn" }
-      : { text: project.open_question_count ? `待完善 · ${project.open_question_count} 项待澄清` : "待完善", tone: "info" };
+      ? { text: t("project.app.status.review"), tone: "warn" }
+      : { text: project.open_question_count ? t("project.app.status.openWithQuestions", { count: project.open_question_count }) : t("project.app.status.open"), tone: "info" };
   return `<span class="project-icon"><i data-lucide="house"></i></span><span><b>${escapeHtml(project.name)}</b><small><i class="state-dot ${status.tone}"></i><span>v${project.latest_spec_version} · ${escapeHtml(status.text)}</span></small></span>`;
 }
 
@@ -523,13 +636,13 @@ function renderProjects() {
   if (count) count.textContent = state.projects.length ? String(state.projects.length).padStart(2, "0") : "";
   list.innerHTML = state.projects.length
     ? state.projects.map((project) => `<button class="project-item ${project.project_id === state.activeId ? "active" : ""}" data-project="${project.project_id}"${project.project_id === state.activeId ? ' aria-current="true"' : ""}>${projectLabel(project)}</button>`).join("")
-    : `<div class="project-empty"><b>尚无项目</b>点击上方「新建项目」，用一段需求描述开始。</div>`;
+    : `<div class="project-empty"><b>${escapeHtml(t("project.app.empty.title"))}</b>${escapeHtml(t("project.app.empty.hint"))}</div>`;
   list.querySelectorAll("[data-project]").forEach((button) => button.addEventListener("click", () => selectProject(button.dataset.project)));
   refreshIcons();
 }
 
 async function loadProjects(selectNewest = false) {
-  setProjectStatus("连接中…", "neutral");
+  setProjectStatus("project.app.status.connecting", "neutral");
   state.projects = await api("/v1/projects");
   if (state.activeId && !state.projects.some((item) => item.project_id === state.activeId)) {
     state.activeId = null;
@@ -539,15 +652,18 @@ async function loadProjects(selectNewest = false) {
   if (!state.activeId && state.projects[0]) {
     await selectProject(state.projects[0].project_id);
   } else if (!state.activeId) {
-    $("#project-title").textContent = "尚未创建项目";
-    setProjectStatus("待创建", "neutral");
+    setText("#project-title", "project.app.noProjectTitle");
+    setProjectStatus("project.app.status.toBeCreated", "neutral");
     const engine = $("#engine-state");
-    engine.textContent = "规则引擎";
+    setText(engine, "project.app.engine.title");
     delete engine.dataset.tone;
-    $("#preview-updated").textContent = "待生成";
+    setText("#preview-updated", "project.app.preview.pending");
     $("#workflow-panel").hidden = true;
+    state.workflowShown = null;
     $("#quality-band").hidden = true;
+    state.qualityReport = null;
     $("#variants-band").hidden = true;
+    state.variants = null;
     renderMemory([]);
     renderMessages([]);
     renderClarifications([]);
@@ -557,19 +673,20 @@ async function loadProjects(selectNewest = false) {
 
 async function addCatalogAssetToScene(assetId, assetName) {
   if (!state.project) {
-    showToast("请先创建或选择项目。", "error");
+    showToast(t("project.app.toast.projectRequired"), "error");
     return;
   }
   try {
     const result = await api(`/v1/projects/${state.activeId}/message-tasks`, {
       method: "POST",
-      body: JSON.stringify({ text: `增加${assetName}`, base_spec_version: state.project.spec.spec_version }),
+      // The instruction sent to the backend stays verbatim (Unicode escapes keep the payload bytes identical); only the toast copy is localized.
+      body: JSON.stringify({ text: `\u589e\u52a0${assetName}`, base_spec_version: state.project.spec.spec_version }),
     });
     state.processTask = result.task;
     state.processEvents = result.events;
     renderProcessTrace();
     scheduleProcessPoll(result.task.id);
-    showToast(`已提交「增加${assetName}」，确定性引擎编译中…`, "info");
+    showToast(t("chat.app.toast.assetSubmitted", { name: assetName }), "info");
   } catch (error) {
     showError(error);
   }
@@ -582,12 +699,12 @@ async function submitCustomFurniture(event) {
   const height = Number($("#custom-furniture-height").value);
   const name = $("#custom-furniture-name").value.trim();
   if (!(width >= 300 && width <= 5000) || !(depth >= 200 && depth <= 3000) || !(height >= 200 && height <= 2600)) {
-    showToast("尺寸无效：宽 300–5000、深 200–3000、高 200–2600 mm。", "error");
+    showToast(t("chat.app.custom.error.size"), "error");
     return;
   }
   const submit = $("#custom-furniture-form .primary");
   submit.disabled = true;
-  submit.textContent = "解析参考图…";
+  setText(submit, "chat.app.custom.analysing");
   try {
     const body = new FormData();
     body.append("width_mm", String(width));
@@ -598,13 +715,13 @@ async function submitCustomFurniture(event) {
     if (imageFile) body.append("image", imageFile);
     const record = await api(`/v1/projects/${state.activeId}/furniture/custom`, { method: "POST", body });
     $("#custom-furniture-dialog").close();
-    showToast(`已生成「${record.name}」（${record.extraction.category}），可在场景中拖拽调整。`, "success", 5000);
+    showToast(t("chat.app.custom.created", { name: record.name, category: record.extraction.category }), "success", 5000);
     await selectProject(state.activeId);
   } catch (error) {
     showError(error);
   } finally {
     submit.disabled = false;
-    submit.textContent = "生成并放入场景";
+    setText(submit, "chat.app.custom.submit");
   }
 }
 
@@ -628,7 +745,7 @@ async function selectProject(id) {
   $(".project-rail").classList.remove("open");
   document.body.classList.remove("rail-open");
   try {
-    setProjectStatus("加载中…", "neutral");
+    setProjectStatus("project.app.status.loading", "neutral");
     const project = await api(`/v1/projects/${id}`);
     if (state.activeId !== id) return;
     state.project = project;
@@ -696,43 +813,48 @@ async function selectProject(id) {
   }
 }
 
-function setProjectStatus(text, tone = "neutral") {
+function setProjectStatus(key, tone = "neutral", params) {
   const el = $("#project-status");
   if (!el) return;
-  el.textContent = text;
+  setText(el, key, params);
   el.dataset.tone = tone;
 }
 
 function renderProjectHeader() {
   const summary = state.projects.find((item) => item.project_id === state.activeId);
-  $("#project-title").textContent = summary?.name || "住宅设计项目";
+  if (summary?.name) setRawText("#project-title", summary.name);
+  else setText("#project-title", "project.app.untitled");
   const validation = state.project.validation;
-  if (validation.outcome === "pass") setProjectStatus("已通过", "ok");
-  else if (validation.outcome === "fail") setProjectStatus("需复核", "warn");
-  else setProjectStatus("待完善", "neutral");
-  $("#memory-version").textContent = `规格 v${state.project.spec.spec_version}`;
+  if (validation.outcome === "pass") setProjectStatus("project.app.status.ready", "ok");
+  else if (validation.outcome === "fail") setProjectStatus("project.app.status.review", "warn");
+  else setProjectStatus("project.app.status.open", "neutral");
+  setText("#memory-version", "project.app.memory.version", { version: state.project.spec.spec_version });
   const findings = validation.findings || [];
   const pending = findings.filter((finding) => finding.outcome === "ask").length;
   const review = findings.filter((finding) => finding.outcome !== "pass" && finding.outcome !== "ask").length;
   const engine = $("#engine-state");
-  const engineSummary = [review ? `${review} 项需复核` : "", pending ? `${pending} 项待确认` : ""].filter(Boolean).join(" · ");
-  engine.textContent = `${validation.checked_rule_count} 条规则 · ${engineSummary || "全部通过"}`;
   engine.dataset.tone = review ? "warn" : pending ? "accent" : "ok";
+  setTextFn(engine, () => {
+    const rulesText = t("project.app.engine.rulesCount", { count: validation.checked_rule_count });
+    const engineSummary = [review ? t("rules.app.summary.review", { count: review }) : "", pending ? t("rules.app.summary.pending", { count: pending }) : ""].filter(Boolean).join(t("app.app.dotSeparator"));
+    return t("project.app.engine.summary", { rules: rulesText, status: engineSummary || t("project.app.engine.allPassed") });
+  });
 }
 
 function renderMessages(messages) {
-  $("#message-count").textContent = `${messages.length} 条记录`;
-  $("#messages").innerHTML = messages.length
-    ? messages.map((message) => `<article class="message ${message.role}"><div class="bubble">${escapeHtml(message.content)}</div><div class="message-meta"><span class="message-role">${message.role === "user" ? "需求方" : "设计助手"}</span><time>规格 v${message.spec_version || "—"} · ${formatTime(message.created_at)}</time></div></article>`).join("")
-    : `<div class="empty-state">本项目还没有对话，可在下方描述设计需求开始。</div>`;
+  state.messages = messages || [];
+  $("#message-count").textContent = t("chat.app.message.count", { count: state.messages.length });
+  $("#messages").innerHTML = state.messages.length
+    ? state.messages.map((message) => `<article class="message ${message.role}"><div class="bubble">${escapeHtml(message.content)}</div><div class="message-meta"><span class="message-role">${escapeHtml(message.role === "user" ? t("chat.app.message.role.user") : t("chat.app.message.role.assistant"))}</span><time>${escapeHtml(t("chat.app.message.meta", { version: message.spec_version || "—", time: formatTime(message.created_at) }))}</time></div></article>`).join("")
+    : `<div class="empty-state">${escapeHtml(t("chat.app.message.empty"))}</div>`;
   $("#messages").scrollTop = $("#messages").scrollHeight;
 }
 
 function processStatusText(task) {
-  if (task.status === "complete") return `已完成 · 规格 v${task.result_spec_version}`;
-  if (task.status === "failed") return "本轮未提交";
-  if (task.status === "running") return "正在完善建筑设计";
-  return "等待执行";
+  if (task.status === "complete") return t("chat.app.process.status.complete", { version: task.result_spec_version });
+  if (task.status === "failed") return t("chat.app.process.status.failed");
+  if (task.status === "running") return t("chat.app.process.status.running");
+  return t("chat.app.process.status.queued");
 }
 
 function renderProcessTrace() {
@@ -747,20 +869,23 @@ function renderProcessTrace() {
     && currentVersion
     && task.result_spec_version < currentVersion;
   $("#process-summary").textContent = hasDeterministicRevision
-    ? `已完成 · 当前规格 v${currentVersion}`
+    ? t("chat.app.process.status.completeCurrent", { version: currentVersion })
     : processStatusText(task);
   $("#process-model").textContent = hasDeterministicRevision
-    ? `${task.model || "外接智能体"} + 确定性规则引擎`
-    : task.model || "正在连接外接智能体";
+    ? t("chat.app.process.modelWithEngine", { model: task.model || t("chat.app.process.externalAgent") })
+    : task.model || t("chat.app.process.connectingAgent");
   const eventMarkup = state.processEvents.map((event) => {
     const icon = event.status === "running" ? "loader-circle" : event.status === "complete" ? "circle-check" : event.status === "failed" ? "triangle-alert" : "circle";
     return `<li class="process-event ${event.status}" data-stage="${event.stage}"><i data-lucide="${icon}"></i><div><b>${escapeHtml(event.title)}</b><p>${escapeHtml(event.detail)}</p></div><time>${formatClock(event.updated_at)}</time></li>`;
   });
   if (hasDeterministicRevision) {
     const mepSummary = state.preview
-      ? `当前编译结果为 ${state.preview.mep.points.length} 个水电点位、${state.preview.mep.routes.length} 条管线。`
+      ? t("chat.app.process.deterministic.mepSummary", { points: formatNumber(state.preview.mep.points.length), routes: formatNumber(state.preview.mep.routes.length) })
       : "";
-    eventMarkup.push(`<li class="process-event complete" data-stage="deterministic_revision"><i data-lucide="circle-check"></i><div><b>确定性修订已提交</b><p>CAD 源图证据、工程假设和全量规则校验已写入规格 v${currentVersion}；${mepSummary}本步骤未调用外接智能体。</p></div><time>${formatClock(state.project.spec.created_at)}</time></li>`);
+    const revisionBody = state.preview
+      ? t("chat.app.process.deterministic.bodyWithMep", { version: currentVersion, mepSummary })
+      : t("chat.app.process.deterministic.body", { version: currentVersion });
+    eventMarkup.push(`<li class="process-event complete" data-stage="deterministic_revision"><i data-lucide="circle-check"></i><div><b>${escapeHtml(t("chat.app.process.deterministic.title"))}</b><p>${escapeHtml(revisionBody)}</p></div><time>${formatClock(state.project.spec.created_at)}</time></li>`);
   }
   $("#process-events").innerHTML = eventMarkup.join("");
   const list = $("#process-events");
@@ -800,12 +925,12 @@ async function pollProcessTask(taskId) {
     }
     setComposerBusy(false);
     if (task.status === "complete") {
-      showToast("本轮更新已提交，规格已重新编译。", "success", 2400);
+      showToast(t("chat.app.process.toast.complete"), "success", 2400);
       await loadProjects();
       await selectProject(projectId);
     } else if (task.status === "failed") {
       const detail = state.processEvents.findLast?.((event) => event.status === "failed");
-      showToast(detail ? `本轮未提交：${detail.detail}` : "本轮未提交，规格保持原版本。", "error", 5200);
+      showToast(detail ? t("chat.app.process.toast.failedWithDetail", { detail: detail.detail }) : t("chat.app.process.toast.failed"), "error", 5200);
     }
   } catch (error) {
     setComposerBusy(false);
@@ -814,58 +939,82 @@ async function pollProcessTask(taskId) {
 }
 
 const MEMORY_KEY_LABELS = {
-  door_height_mm: "门洞高度", window_sill_height_mm: "窗台高度", socket_height_mm: "插座高度", switch_height_mm: "开关高度",
+  door_height_mm: () => t("project.app.memory.key.doorHeight"), window_sill_height_mm: () => t("project.app.memory.key.windowSillHeight"), socket_height_mm: () => t("project.app.memory.key.socketHeight"), switch_height_mm: () => t("project.app.memory.key.switchHeight"),
+  "context.area": () => t("project.app.memory.key.areaRange"), "context.floor_height": () => t("project.app.memory.key.floorHeight"),
+  "context.structure": () => t("project.app.memory.key.structure"), "context.condition": () => t("project.app.memory.key.condition"),
+  "context.kitchen": () => t("project.app.memory.key.kitchen"), "context.bathrooms": () => t("project.app.memory.key.bathrooms"),
 };
 const MEMORY_ENUM_LABELS = {
-  frame: "框架结构", shear_wall: "剪力墙结构", brick_concrete: "砖混结构", steel: "钢结构",
-  new: "新房", existing: "存量房", closed: "封闭式厨房", open: "开放式厨房", semi_open: "半开放式厨房",
+  frame: () => t("project.app.memory.enum.frame"), shear_wall: () => t("project.app.memory.enum.shearWall"), brick_concrete: () => t("project.app.memory.enum.brickConcrete"), steel: () => t("project.app.memory.enum.steel"),
+  new: () => t("project.app.memory.enum.newBuild"), existing: () => t("project.app.memory.enum.existing"), closed: () => t("project.app.memory.enum.closedKitchen"), open: () => t("project.app.memory.enum.openKitchen"), semi_open: () => t("project.app.memory.enum.semiOpenKitchen"),
+  unknown: () => t("project.app.memory.enum.unknown"),
 };
+
+// Backend memory items carry a language-neutral semantic_key; fall back to the legacy label key.
+function memoryKeyLabel(item) {
+  const semanticKey = item?.semantic_key;
+  if (semanticKey && MEMORY_KEY_LABELS[semanticKey]) return MEMORY_KEY_LABELS[semanticKey]();
+  const label = item?.label;
+  if (label && MEMORY_KEY_LABELS[label]) return MEMORY_KEY_LABELS[label]();
+  return label ?? "";
+}
 
 function memoryValueText(item) {
   const value = item.value;
-  if (value === null || value === undefined) return "未设置";
+  if (value === null || value === undefined) return t("app.app.value.unset");
   if (typeof value === "object" && !Array.isArray(value) && "min_m2" in value) {
     const min = Number(value.min_m2), max = Number(value.max_m2);
     const fmt = (number) => (Number.isInteger(number) ? String(number) : number.toFixed(1));
-    return min === max ? `${fmt(min)} ㎡` : `${fmt(min)}–${fmt(max)} ㎡`;
+    return min === max ? t("project.app.memory.areaSingle", { area: fmt(min) }) : t("project.app.memory.areaRange", { range: `${fmt(min)}–${fmt(max)}` });
   }
   if (typeof value === "object" && !Array.isArray(value) && "count" in value) {
-    const locations = (value.locations || []).join("、");
-    return `${value.count} 间${locations ? ` · ${locations}` : ""}`;
+    const locations = (value.locations || []).join(t("app.app.listSeparator"));
+    return t("project.app.memory.bathrooms", { count: value.count, locations: locations ? t("project.app.memory.withLocations", { locations }) : "" });
   }
-  if (typeof value === "string") return MEMORY_ENUM_LABELS[value] || value;
-  if (Array.isArray(value)) return value.map((entry) => MEMORY_ENUM_LABELS[entry] || entry).join("、");
+  if (typeof value === "string") return MEMORY_ENUM_LABELS[value] ? MEMORY_ENUM_LABELS[value]() : value;
+  if (Array.isArray(value)) return value.map((entry) => (MEMORY_ENUM_LABELS[entry] ? MEMORY_ENUM_LABELS[entry]() : entry)).join(t("app.app.listSeparator"));
   if (/_mm$/.test(item.semantic_key || "") || /_mm$/.test(item.label || "")) return `${value} mm`;
   return String(value);
 }
 
 function renderMemory(memories) {
-  const groups = [["fact", "用户事实"], ["assumption", "当前假设"], ["decision", "已确认决策"], ["pending", "待澄清项"]];
-  const active = (memories || []).filter((item) => item.status === "active");
+  state.memories = memories || [];
+  const groups = [
+    ["fact", () => t("project.app.memory.group.fact")], ["assumption", () => t("project.app.memory.group.assumption")],
+    ["decision", () => t("project.app.memory.group.decision")], ["pending", () => t("project.app.memory.group.pending")],
+  ];
+  const active = state.memories.filter((item) => item.status === "active");
   const level = (item) => (String(item.semantic_key || "").startsWith("/project_context/") ? 0 : 1);
   $("#memory-grid").innerHTML = groups.map(([kind, label]) => {
     const items = active.filter((item) => item.category === kind).sort((left, right) => (kind === "assumption" ? level(left) - level(right) : 0));
     const rows = items.length
       ? kind === "pending"
         ? `<div class="memory-items memory-notes">${items.map((item) => `<div class="memory-note"><p class="memory-note-title">${escapeHtml(item.label)}</p>${item.value ? `<p class="memory-note-why">${escapeHtml(memoryValueText(item))}</p>` : ""}</div>`).join("")}</div>`
-        : `<div class="memory-items">${items.map((item) => `<div class="memory-item"><span class="memory-key">${escapeHtml(MEMORY_KEY_LABELS[item.label] || item.label)}</span><span class="memory-val">${escapeHtml(memoryValueText(item))}</span></div>`).join("")}</div>`
-      : `<p class="memory-empty">暂无</p>`;
-    return `<div class="memory-group" data-kind="${kind}"><header><h3>${label}</h3><span class="memory-count">${items.length}</span></header>${rows}</div>`;
+        : `<div class="memory-items">${items.map((item) => `<div class="memory-item"><span class="memory-key">${escapeHtml(memoryKeyLabel(item))}</span><span class="memory-val">${escapeHtml(memoryValueText(item))}</span></div>`).join("")}</div>`
+      : `<p class="memory-empty">${escapeHtml(t("project.app.memory.empty"))}</p>`;
+    return `<div class="memory-group" data-kind="${kind}"><header><h3>${escapeHtml(label())}</h3><span class="memory-count">${items.length}</span></header>${rows}</div>`;
   }).join("");
 }
 
 function workflowStatusText(status) {
-  return { complete: "已完成", in_progress: "进行中", blocked: "待处理", ready: "待开始" }[status] || status;
+  switch (status) {
+    case "complete": return t("chat.app.workflow.stage.complete");
+    case "in_progress": return t("chat.app.workflow.stage.inProgress");
+    case "blocked": return t("chat.app.workflow.stage.blocked");
+    case "ready": return t("chat.app.workflow.stage.ready");
+    default: return status;
+  }
 }
 
 function renderWorkflow(workflow) {
   const panel = $("#workflow-panel");
   if (!panel || !workflow) return;
+  state.workflowShown = workflow;
   panel.hidden = false;
   const overall = {
-    complete: { text: "全部完成", tone: "ok" },
-    in_progress: { text: "进行中", tone: "accent" },
-    blocked: { text: "有待处理事项", tone: "warn" },
+    complete: { text: t("chat.app.workflow.overall.complete"), tone: "ok" },
+    in_progress: { text: t("chat.app.workflow.overall.inProgress"), tone: "accent" },
+    blocked: { text: t("chat.app.workflow.overall.blocked"), tone: "warn" },
   }[workflow.overall_status] || { text: workflow.overall_status, tone: "neutral" };
   const statusEl = $("#workflow-status");
   statusEl.textContent = overall.text;
@@ -874,8 +1023,8 @@ function renderWorkflow(workflow) {
   $("#workflow-stages").innerHTML = workflow.stages.map((item, index) => `
     <article class="workflow-stage ${item.status}${item.blocking ? " blocking" : ""}">
       <div class="workflow-stage-rail"><div class="workflow-stage-index">${index + 1}</div></div>
-      <div class="workflow-stage-body"><div class="workflow-stage-head"><b>${escapeHtml(item.label)}</b><span class="stage-status">${workflowStatusText(item.status)}</span></div>
-      <p>${escapeHtml(item.summary)}</p><small><span class="stage-next">${escapeHtml(item.next_action)}</span><span class="stage-evidence">证据 ${item.evidence_count}</span></small></div>
+      <div class="workflow-stage-body"><div class="workflow-stage-head"><b>${escapeHtml(item.label)}</b><span class="stage-status">${escapeHtml(workflowStatusText(item.status))}</span></div>
+      <p>${escapeHtml(item.summary)}</p><small><span class="stage-next">${escapeHtml(item.next_action)}</span><span class="stage-evidence">${escapeHtml(t("chat.app.workflow.evidence", { count: item.evidence_count }))}</span></small></div>
     </article>`).join("");
 }
 
@@ -891,7 +1040,7 @@ function renderReferenceImages() {
   );
   const band = $("#reference-band");
   band.hidden = references.length === 0;
-  $("#reference-count").textContent = `${references.length} 张`;
+  $("#reference-count").textContent = t("cad.app.drawings.referenceCount", { count: references.length });
   $("#reference-list").innerHTML = references
     .map(
       (item) => `<a href="${item.download_url}" target="_blank" rel="noopener" title="${escapeHtml(item.original_name)}"><img src="${item.download_url}" alt="${escapeHtml(item.original_name)}" loading="lazy"><span>${escapeHtml(item.original_name)}</span></a>`
@@ -899,21 +1048,34 @@ function renderReferenceImages() {
     .join("");
 }
 
+const CAD_INGESTION_STATUS_LABELS = {
+  processing: () => t("cad.app.ingest.status.processing"), ready: () => t("cad.app.ingest.status.ready"),
+  confirmed: () => t("cad.app.ingest.status.confirmed"), failed: () => t("cad.app.ingest.status.failed"),
+};
+
+function drawingDisciplineLabel(discipline) {
+  if (discipline === "floor_plan") return t("cad.app.disciplines.floorPlan");
+  if (discipline === "reference_render") return t("cad.app.disciplines.referenceRender");
+  return t("cad.app.disciplines.construction");
+}
+
 function renderDrawingFiles() {
   const list = $("#drawing-file-list");
-  $("#drawing-file-count").textContent = `${state.drawingFiles.length} 个文件`;
+  $("#drawing-file-count").textContent = t("cad.app.drawings.fileCount", { count: state.drawingFiles.length });
   list.innerHTML = state.drawingFiles.length
     ? state.drawingFiles.map((item) => {
       const ingestion = state.cadIngestions.find((candidate) => candidate.file_id === item.id);
-      const status = ingestion ? { processing: "解析中", ready: "待确认", confirmed: "已采用", failed: "解析失败" }[ingestion.status] : "未解析";
+      const status = ingestion
+        ? (CAD_INGESTION_STATUS_LABELS[ingestion.status] ? CAD_INGESTION_STATUS_LABELS[ingestion.status]() : "")
+        : t("cad.app.ingest.status.unparsed");
       const action = item.kind === "dwg"
         ? ingestion
-          ? `<button type="button" data-show-cad="${ingestion.id}">${ingestion.status === "confirmed" ? "查看" : "候选"}</button>`
-          : `<button type="button" data-ingest-file="${item.id}">解析</button>`
+          ? `<button type="button" data-show-cad="${ingestion.id}">${escapeHtml(ingestion.status === "confirmed" ? t("cad.app.ingest.action.view") : t("cad.app.ingest.action.candidates"))}</button>`
+          : `<button type="button" data-ingest-file="${item.id}">${escapeHtml(t("cad.app.ingest.action.analyze"))}</button>`
         : "";
-      return `<div class="artifact-row"><i data-lucide="${artifactIcon(item)}"></i><span><b>${escapeHtml(item.original_name)}</b><small>${item.discipline === "floor_plan" ? "平面图" : item.discipline === "reference_render" ? "效果图参考" : "施工图 / 大样"} · ${formatBytes(item.size_bytes)} · ${formatTime(item.created_at)}${item.kind === "dwg" ? ` · ${status}` : ""}</small></span><span class="artifact-actions">${action}<a href="${item.download_url}" title="下载原文件">下载</a></span></div>`;
+      return `<div class="artifact-row"><i data-lucide="${artifactIcon(item)}"></i><span><b>${escapeHtml(item.original_name)}</b><small>${escapeHtml(drawingDisciplineLabel(item.discipline))} · ${formatBytes(item.size_bytes)} · ${formatTime(item.created_at)}${item.kind === "dwg" ? ` · ${escapeHtml(status)}` : ""}</small></span><span class="artifact-actions">${action}<a href="${item.download_url}" title="${escapeHtml(t("cad.app.drawings.downloadOriginalTitle"))}">${escapeHtml(t("cad.app.drawings.download"))}</a></span></div>`;
     }).join("")
-    : `<div class="artifact-empty">本项目尚未导入图纸资料</div>`;
+    : `<div class="artifact-empty">${escapeHtml(t("cad.app.drawings.empty"))}</div>`;
   list.querySelectorAll("[data-ingest-file]").forEach((button) => button.addEventListener("click", () => analyzeCadFile(button.dataset.ingestFile, button)));
   list.querySelectorAll("[data-show-cad]").forEach((button) => button.addEventListener("click", () => {
     state.selectedCadIngestion = state.cadIngestions.find((item) => item.id === button.dataset.showCad) || null;
@@ -936,13 +1098,36 @@ function renderCadAnalysis() {
     counts[item.category] = (counts[item.category] || 0) + 1;
     return counts;
   }, {});
-  panel.innerHTML = `<div class="dialog-section-head"><b>CAD 解析候选</b><span>${escapeHtml(ingestion.model || "确定性解析")}</span></div>
-    <p class="cad-analysis-summary">${escapeHtml(semantic?.drawing_summary || ingestion.error || "等待语义分析")}</p>
-    <div class="cad-candidates">${ingestion.candidates.map((candidate) => `<label class="cad-candidate"><input type="radio" name="cad-candidate" value="${candidate.id}" ${candidate.id === selected ? "checked" : ""} ${ingestion.status === "confirmed" ? "disabled" : ""}><img src="${candidate.preview_url}" alt="${escapeHtml(candidate.label)}"><span><b>${escapeHtml(candidate.label)}</b><small>${candidate.width_mm.toLocaleString("zh-CN")} × ${candidate.height_mm.toLocaleString("zh-CN")} mm · ${candidate.entity_count.toLocaleString("zh-CN")} 实体${candidate.geometry_truncated ? " · 已达候选上限" : ""}${candidate.id === semantic?.recommended_candidate_id ? " · 模型推荐" : ""}</small></span></label>`).join("")}</div>
-    <p class="cad-analysis-meta">模型空间 ${ingestion.model_entity_count.toLocaleString("zh-CN")} · 展开几何 ${(ingestion.parsed_entity_count || ingestion.model_entity_count).toLocaleString("zh-CN")} · 块引用 ${(ingestion.insert_count || 0).toLocaleString("zh-CN")} · 图层映射 ${semantic?.layer_mappings.length || 0} 项 · ${Object.entries(mappingCounts).map(([key, value]) => `${key} ${value}`).join(" · ") || "暂无映射"}</p>
-    ${ingestion.geometry_truncated ? `<p class="cad-analysis-warning">展开几何已达到 ${ingestion.parsed_entity_count.toLocaleString("zh-CN")} 条内部上限；顶层实体已优先保留，块展开为部分结果，正式采用前必须复核。</p>` : ""}
-    ${(semantic?.warnings || []).length ? `<p class="cad-analysis-warning">${(semantic.warnings || []).map(escapeHtml).join(" · ")}</p>` : ""}
-    <div class="cad-confirm-row"><span>确认后写入规格新版本，坐标保持 ODA/ezdxf 原值。</span><button type="button" class="primary" id="confirm-cad" ${ingestion.status === "confirmed" ? "disabled" : ""}>${ingestion.status === "confirmed" ? "已确认采用" : "确认并采用"}</button></div>`;
+  const candidatesMarkup = ingestion.candidates.map((candidate) => {
+    const details = [
+      t("cad.app.candidate.entities", { count: candidate.entity_count }),
+      candidate.geometry_truncated ? t("cad.app.candidate.truncated") : "",
+      candidate.id === semantic?.recommended_candidate_id ? t("cad.app.candidate.recommended") : "",
+    ].filter(Boolean).join(t("app.app.dotSeparator"));
+    const candidateMeta = `${formatNumber(candidate.width_mm)} × ${formatNumber(candidate.height_mm)} mm · ${details}`;
+    return `<label class="cad-candidate"><input type="radio" name="cad-candidate" value="${candidate.id}" ${candidate.id === selected ? "checked" : ""} ${ingestion.status === "confirmed" ? "disabled" : ""}><img src="${candidate.preview_url}" alt="${escapeHtml(candidate.label)}"><span><b>${escapeHtml(candidate.label)}</b><small>${escapeHtml(candidateMeta)}</small></span></label>`;
+  }).join("");
+  const mappings = Object.entries(mappingCounts).map(([key, value]) => `${key} ${value}`).join(t("app.app.dotSeparator")) || t("cad.app.analysis.noMappings");
+  const analysisMeta = t("cad.app.analysis.meta", {
+    modelEntities: formatNumber(ingestion.model_entity_count),
+    parsedEntities: formatNumber(ingestion.parsed_entity_count || ingestion.model_entity_count),
+    blockRefs: formatNumber(ingestion.insert_count || 0),
+    layerMappings: formatNumber(semantic?.layer_mappings.length || 0),
+    mappings,
+  });
+  const truncatedWarning = ingestion.geometry_truncated
+    ? `<p class="cad-analysis-warning">${escapeHtml(t("cad.app.analysis.geometryTruncated", { count: ingestion.parsed_entity_count }))}</p>`
+    : "";
+  const semanticWarnings = (semantic?.warnings || []).length
+    ? `<p class="cad-analysis-warning">${(semantic.warnings || []).map(escapeHtml).join(t("app.app.dotSeparator"))}</p>`
+    : "";
+  panel.innerHTML = `<div class="dialog-section-head"><b>${escapeHtml(t("cad.app.analysis.title"))}</b><span>${escapeHtml(ingestion.model || t("cad.app.analysis.defaultModel"))}</span></div>
+    <p class="cad-analysis-summary">${escapeHtml(semantic?.drawing_summary || ingestion.error || t("cad.app.analysis.waiting"))}</p>
+    <div class="cad-candidates">${candidatesMarkup}</div>
+    <p class="cad-analysis-meta">${escapeHtml(analysisMeta)}</p>
+    ${truncatedWarning}
+    ${semanticWarnings}
+    <div class="cad-confirm-row"><span>${escapeHtml(t("cad.app.analysis.confirmNote"))}</span><button type="button" class="primary" id="confirm-cad" ${ingestion.status === "confirmed" ? "disabled" : ""}>${escapeHtml(ingestion.status === "confirmed" ? t("cad.app.analysis.confirmed") : t("cad.app.analysis.confirm"))}</button></div>`;
   $("#confirm-cad")?.addEventListener("click", confirmCadCandidate);
 }
 
@@ -950,19 +1135,24 @@ async function analyzeCadFile(fileId, button) {
   const feedback = $("#import-feedback");
   feedback.classList.remove("error");
   button.disabled = true;
-  button.textContent = "ODA 解析中";
+  setText(button, "cad.app.ingest.action.parsing");
   try {
     const ingestion = await api(`/v1/projects/${state.activeId}/files/${fileId}/cad-ingestions`, { method: "POST" });
     state.cadIngestions = await api(`/v1/projects/${state.activeId}/cad-ingestions`);
     state.selectedCadIngestion = ingestion;
     renderDrawingFiles();
     renderCadAnalysis();
-    feedback.textContent = `DXF 审计完成：${ingestion.model_entity_count.toLocaleString("zh-CN")} 个模型空间实体，展开 ${(ingestion.parsed_entity_count || ingestion.model_entity_count).toLocaleString("zh-CN")} 条几何和 ${(ingestion.insert_count || 0).toLocaleString("zh-CN")} 个块引用，已生成 ${ingestion.candidates.length} 个候选视口。`;
+    setText(feedback, "cad.app.ingest.auditComplete", {
+      modelEntities: formatNumber(ingestion.model_entity_count),
+      parsedEntities: formatNumber(ingestion.parsed_entity_count || ingestion.model_entity_count),
+      blockRefs: formatNumber(ingestion.insert_count || 0),
+      candidates: formatNumber(ingestion.candidates.length),
+    });
   } catch (error) {
-    feedback.textContent = error.message;
+    setRawText(feedback, error.message);
     feedback.classList.add("error");
     button.disabled = false;
-    button.textContent = "重试解析";
+    setText(button, "cad.app.ingest.action.retry");
   }
 }
 
@@ -972,42 +1162,41 @@ async function confirmCadCandidate() {
   if (!ingestion || !selected || !state.project) return;
   const button = $("#confirm-cad"), feedback = $("#import-feedback");
   button.disabled = true;
-  button.textContent = "写入规格中";
+  setText(button, "cad.app.ingest.action.writing");
   try {
     await api(`/v1/projects/${state.activeId}/cad-ingestions/${ingestion.id}/confirm`, {
       method: "POST",
       body: JSON.stringify({ candidate_id: selected.value, base_spec_version: state.project.spec.spec_version }),
     });
-    feedback.textContent = "候选视口和图层映射已确认，CAD Scene IR 已切换为源图几何。";
+    setText(feedback, "cad.app.ingest.confirmed");
     await loadProjects();
     await selectProject(state.activeId);
   } catch (error) {
-    feedback.textContent = error.message;
+    setRawText(feedback, error.message);
     feedback.classList.add("error");
     button.disabled = false;
-    button.textContent = "确认并采用";
+    setText(button, "cad.app.analysis.confirm");
   }
 }
 
 function renderDrawingExports() {
   const list = $("#drawing-export-list");
-  $("#drawing-export-count").textContent = `${state.drawingExports.length} 个文件`;
+  $("#drawing-export-count").textContent = t("cad.app.drawings.fileCount", { count: state.drawingExports.length });
   list.innerHTML = state.drawingExports.length
-    ? state.drawingExports.slice(0, 8).map((item) => `<div class="artifact-row"><i data-lucide="${artifactIcon(item)}"></i><span><b>${escapeHtml(item.filename)}</b><small>${item.sheet} · ${item.scale} · v${item.spec_version} · ${formatBytes(item.size_bytes)}</small></span><a href="${item.download_url}" title="下载导出文件">下载</a></div>`).join("")
-    : `<div class="artifact-empty">尚未生成正式图纸</div>`;
+    ? state.drawingExports.slice(0, 8).map((item) => `<div class="artifact-row"><i data-lucide="${artifactIcon(item)}"></i><span><b>${escapeHtml(item.filename)}</b><small>${item.sheet} · ${item.scale} · v${item.spec_version} · ${formatBytes(item.size_bytes)}</small></span><a href="${item.download_url}" title="${escapeHtml(t("cad.app.exports.downloadTitle"))}">${escapeHtml(t("cad.app.drawings.download"))}</a></div>`).join("")
+    : `<div class="artifact-empty">${escapeHtml(t("cad.app.exports.empty"))}</div>`;
   refreshIcons();
 }
 
 function renderSelectedDrawingFiles() {
   const files = [...$("#drawing-files").files];
-  $("#selected-files").textContent = files.length
-    ? files.map((file) => `${file.name} (${formatBytes(file.size)})`).join(" · ")
-    : "尚未选择文件";
+  if (files.length) setRawText("#selected-files", files.map((file) => `${file.name} (${formatBytes(file.size)})`).join(t("app.app.dotSeparator")));
+  else setText("#selected-files", "cad.app.drawings.noSelection");
 }
 
 async function openImportDialog() {
   if (!state.project) return;
-  $("#import-feedback").textContent = "";
+  setRawText("#import-feedback", "");
   renderDrawingFiles();
   renderCadAnalysis();
   $("#import-drawing-dialog").showModal();
@@ -1015,7 +1204,7 @@ async function openImportDialog() {
 
 async function openExportDialog() {
   if (!state.project) return;
-  $("#export-feedback").textContent = "";
+  setRawText("#export-feedback", "");
   $("#export-spec-version").textContent = `v${state.project.spec.spec_version}`;
   try {
     state.autocadInfo = await api("/v1/system/autocad");
@@ -1024,9 +1213,9 @@ async function openExportDialog() {
   }
   const dwgInput = $('#dwg-format-option input[value="dwg"]');
   dwgInput.disabled = !state.autocadInfo.dwg_export_available;
-  $("#dwg-format-note").textContent = state.autocadInfo.dwg_export_available
-    ? `通过 ${state.autocadInfo.dwg_converter === "oda" ? "ODA 27.1" : "AutoCAD Core"} 转换`
-    : "需安装 Windows x64 ODA Converter";
+  setTextFn("#dwg-format-note", () => (state.autocadInfo.dwg_export_available
+    ? t("cad.app.export.convertedVia", { converter: state.autocadInfo.dwg_converter === "oda" ? "ODA 27.1" : "AutoCAD Core" })
+    : t("cad.app.export.dwgUnavailable")));
   if (dwgInput.disabled && dwgInput.checked) $('#export-drawing-form input[value="pdf"]').checked = true;
   renderDrawingExports();
   $("#export-drawing-dialog").showModal();
@@ -1038,15 +1227,15 @@ async function uploadDrawingFiles(event) {
   const feedback = $("#import-feedback"), submit = $("#upload-drawings");
   feedback.classList.remove("error");
   if (!files.length) {
-    feedback.textContent = "请先选择至少一个图纸文件。";
+    setText(feedback, "cad.app.upload.noFiles");
     feedback.classList.add("error");
     return;
   }
   submit.disabled = true;
-  submit.textContent = `正在上传 0/${files.length}`;
+  setText(submit, "cad.app.upload.progress", { current: formatNumber(0), total: formatNumber(files.length) });
   try {
     for (let index = 0; index < files.length; index += 1) {
-      submit.textContent = `正在上传 ${index + 1}/${files.length}`;
+      setText(submit, "cad.app.upload.progress", { current: formatNumber(index + 1), total: formatNumber(files.length) });
       const body = new FormData();
       body.append("discipline", $("#drawing-discipline").value);
       body.append("file", files[index]);
@@ -1058,13 +1247,13 @@ async function uploadDrawingFiles(event) {
     renderReferenceImages();
     $("#drawing-files").value = "";
     renderSelectedDrawingFiles();
-    feedback.textContent = `已将 ${files.length} 个图纸文件保存到当前项目。`;
+    setText(feedback, "cad.app.upload.saved", { count: files.length });
   } catch (error) {
-    feedback.textContent = error.message;
+    setRawText(feedback, error.message);
     feedback.classList.add("error");
   } finally {
     submit.disabled = false;
-    submit.textContent = "上传到项目";
+    setText(submit, "cad.app.upload.submit");
   }
 }
 
@@ -1074,7 +1263,7 @@ async function exportDrawing(event) {
   const feedback = $("#export-feedback"), submit = $("#generate-export");
   feedback.classList.remove("error");
   submit.disabled = true;
-  submit.textContent = format === "dwg" ? "正在转换 DWG…" : "正在排版 PDF…";
+  setText(submit, format === "dwg" ? "cad.app.export.convertingDwg" : "cad.app.export.layoutPdf");
   try {
     const artifact = await api(`/v1/projects/${state.activeId}/exports`, {
       method: "POST",
@@ -1082,7 +1271,7 @@ async function exportDrawing(event) {
     });
     state.drawingExports = await api(`/v1/projects/${state.activeId}/exports`);
     renderDrawingExports();
-    feedback.textContent = `已生成 ${artifact.filename}，${artifact.sheet}，比例 ${artifact.scale}。`;
+    setText(feedback, "cad.app.export.generated", { filename: artifact.filename, sheet: artifact.sheet, scale: artifact.scale });
     const link = document.createElement("a");
     link.href = artifact.download_url;
     link.download = artifact.filename;
@@ -1090,11 +1279,11 @@ async function exportDrawing(event) {
     link.click();
     link.remove();
   } catch (error) {
-    feedback.textContent = error.message;
+    setRawText(feedback, error.message);
     feedback.classList.add("error");
   } finally {
     submit.disabled = false;
-    submit.textContent = "生成并下载";
+    setText(submit, "cad.app.export.submit");
   }
 }
 
@@ -1104,15 +1293,19 @@ function svgPoint(point, width, height, pad = 56) {
 }
 
 const CAD_LAYER_DEFS = {
-  "A-ROOM": ["房间", "#CFC5B2"], "A-BASE": ["建筑底图", "#B8B0A0"], "A-WALL": ["墙体", "#1F1D1A"],
-  "A-DOOR": ["门", "#B15F3F"], "A-WINDOW": ["窗", "#4B7D96"],
-  "A-DIMS": ["尺寸标注", "#8A8375"], "A-FURN": ["家具/洁具", "#A79E8D"],
-  "A-STRUCT": ["结构", "#3A3833"], "A-IMPORT": ["其他导入实体", "#C2BAAE"],
-  "P-COLD": ["冷水", "#3D7EA6"],
-  "P-HOT": ["热水", "#C05B4A"], "P-DRAIN": ["排水", "#7C8580"],
-  "E-POWER": ["强电", "#C08A2E"], "E-WEAK": ["弱电", "#7D6BA8"],
-  "G-GAS": ["燃气", "#3E9273"],
+  "A-ROOM": [() => t("cad.app.layer.room"), "#CFC5B2"], "A-BASE": [() => t("cad.app.layer.base"), "#B8B0A0"], "A-WALL": [() => t("cad.app.layer.wall"), "#1F1D1A"],
+  "A-DOOR": [() => t("cad.app.layer.door"), "#B15F3F"], "A-WINDOW": [() => t("cad.app.layer.window"), "#4B7D96"],
+  "A-DIMS": [() => t("cad.app.layer.dims"), "#8A8375"], "A-FURN": [() => t("cad.app.layer.furniture"), "#A79E8D"],
+  "A-STRUCT": [() => t("cad.app.layer.structure"), "#3A3833"], "A-IMPORT": [() => t("cad.app.layer.import"), "#C2BAAE"],
+  "P-COLD": [() => t("cad.app.layer.coldWater"), "#3D7EA6"],
+  "P-HOT": [() => t("cad.app.layer.hotWater"), "#C05B4A"], "P-DRAIN": [() => t("cad.app.layer.drainage"), "#7C8580"],
+  "E-POWER": [() => t("cad.app.layer.power"), "#C08A2E"], "E-WEAK": [() => t("cad.app.layer.weakCurrent"), "#7D6BA8"],
+  "G-GAS": [() => t("cad.app.layer.gas"), "#3E9273"],
 };
+
+function cadLayerLabel(name) {
+  return CAD_LAYER_DEFS[name] ? CAD_LAYER_DEFS[name][0]() : name;
+}
 
 const CAD_IMPORT_DEFAULT_VISIBILITY = {
   "A-WALL": true,
@@ -1151,7 +1344,7 @@ function renderMepLegend() {
   if (!visible) return;
   legend.innerHTML = activeMepSystems().map((system) => {
     const layer = MEP_LAYERS[system];
-    return `<span><i style="background:${MEP_COLORS[system]}"></i>${escapeHtml(CAD_LAYER_DEFS[layer][0])}</span>`;
+    return `<span><i style="background:${MEP_COLORS[system]}"></i>${escapeHtml(cadLayerLabel(layer))}</span>`;
   }).join("");
 }
 
@@ -1206,8 +1399,11 @@ function architectureSvg() {
       parts.push(`<g data-layer="${layer}">`);
       construction.cad_entities.filter((entity) => (categoryLayers[entity.category] || "A-IMPORT") === layer).forEach((entity) => {
         const points = entity.points.map((point) => svgPoint(point, width, height).slice(0, 2).join(",")).join(" ");
-        const [label, color] = CAD_LAYER_DEFS[layer];
-        const attrs = rememberCadObject(entity.id, { 图层: layer, 源图层: entity.source_layer, 类型: label, 分类: entity.category, 点数: entity.points.length });
+        const [, color] = CAD_LAYER_DEFS[layer];
+        const attrs = rememberCadObject(entity.id, {
+          [t("cad.app.prop.layer")]: layer, [t("cad.app.prop.sourceLayer")]: entity.source_layer, [t("cad.app.prop.type")]: cadLayerLabel(layer),
+          [t("cad.app.prop.category")]: entity.category, [t("cad.app.prop.points")]: entity.points.length,
+        });
         parts.push(`<polyline ${attrs} points="${points}" fill="none" stroke="${color}" stroke-width="${["A-WALL", "A-STRUCT"].includes(layer) ? 1.8 : 1}" vector-effect="non-scaling-stroke" ${entity.closed ? `data-closed="true"` : ""}/>`);
       });
       parts.push(`</g>`);
@@ -1224,27 +1420,38 @@ function architectureSvg() {
       return sum + point.x_mm * next.y_mm - next.x_mm * point.y_mm;
     }, 0)) / 2_000_000;
     const center = svgPoint({ x_mm: (Math.min(...xs) + Math.max(...xs)) / 2, y_mm: (Math.min(...ys) + Math.max(...ys)) / 2 }, width, height);
-    const attrs = rememberCadObject(room.id, { 图层: "A-ROOM", 类型: "房间", 名称: room.name, 用途: room.type, 面积: `${area.toFixed(2)} ㎡` });
+    const attrs = rememberCadObject(room.id, {
+      [t("cad.app.prop.layer")]: "A-ROOM", [t("cad.app.prop.type")]: cadLayerLabel("A-ROOM"), [t("cad.app.prop.name")]: room.name,
+      [t("cad.app.prop.usage")]: room.type, [t("cad.app.prop.area")]: t("cad.app.room.area", { area: area.toFixed(2) }),
+    });
     const roomFill = room.type === "courtyard" ? "#EEF1E6" : index % 2 ? "#FAF8F3" : "#F3F0E8";
-    parts.push(`<g ${attrs}><polygon points="${points}" fill="${roomFill}" stroke="none"/><text x="${center[0]}" y="${center[1]}" text-anchor="middle" fill="#2B2A25" font-size="13" font-weight="650">${escapeHtml(room.name)}</text><text x="${center[0]}" y="${center[1] + 17}" text-anchor="middle" fill="#7B7568" font-size="9">${area.toFixed(1)} ㎡</text></g>`);
+    parts.push(`<g ${attrs}><polygon points="${points}" fill="${roomFill}" stroke="none"/><text x="${center[0]}" y="${center[1]}" text-anchor="middle" fill="#2B2A25" font-size="13" font-weight="650">${escapeHtml(room.name)}</text><text x="${center[0]}" y="${center[1] + 17}" text-anchor="middle" fill="#7B7568" font-size="9">${escapeHtml(t("cad.app.room.area", { area: area.toFixed(1) }))}</text></g>`);
   });
   parts.push(`</g><g data-layer="A-WALL">`);
   construction.walls.forEach((wall) => {
     const [x1, y1, scale] = svgPoint(wall.start, width, height), [x2, y2] = svgPoint(wall.end, width, height);
     const length = Math.hypot(wall.end.x_mm - wall.start.x_mm, wall.end.y_mm - wall.start.y_mm);
-    const attrs = rememberCadObject(wall.id, { 图层: "A-WALL", 类型: "墙体", 长度: `${length.toFixed(0)} mm`, 厚度: `${wall.width_mm} mm` });
+    const attrs = rememberCadObject(wall.id, {
+      [t("cad.app.prop.layer")]: "A-WALL", [t("cad.app.prop.type")]: cadLayerLabel("A-WALL"),
+      [t("cad.app.prop.length")]: `${length.toFixed(0)} mm`, [t("cad.app.prop.thickness")]: `${wall.width_mm} mm`,
+    });
     parts.push(`<line ${attrs} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1F1D1A" stroke-width="${Math.max(5, wall.width_mm * scale)}" stroke-linecap="square"/>`);
   });
   parts.push(`</g><g data-layer="A-DOOR">`);
   construction.openings.filter((opening) => opening.kind === "door").forEach((opening) => {
     const [x, y, scale] = svgPoint(opening.position, width, height), length = opening.width_mm * scale;
-    const attrs = rememberCadObject(opening.id, { 图层: "A-DOOR", 类型: "门洞", 宽度: `${opening.width_mm} mm`, 旋转: `${opening.rotation_deg}°` });
+    const attrs = rememberCadObject(opening.id, {
+      [t("cad.app.prop.layer")]: "A-DOOR", [t("cad.app.prop.type")]: t("cad.app.prop.doorOpening"),
+      [t("cad.app.prop.width")]: `${opening.width_mm} mm`, [t("cad.app.prop.rotation")]: `${opening.rotation_deg}°`,
+    });
     parts.push(`<path ${attrs} d="M${x} ${y} l${opening.rotation_deg ? 0 : length} ${opening.rotation_deg ? length : 0} M${x} ${y} A${length} ${length} 0 0 1 ${x + (opening.rotation_deg ? length : 0)} ${y + (opening.rotation_deg ? 0 : length)}" fill="none" stroke="#B15F3F" stroke-width="2" vector-effect="non-scaling-stroke"/>`);
   });
   parts.push(`</g><g data-layer="A-WINDOW">`);
   construction.openings.filter((opening) => opening.kind === "window").forEach((opening) => {
     const [x, y, scale] = svgPoint(opening.position, width, height), length = opening.width_mm * scale;
-    const attrs = rememberCadObject(opening.id, { 图层: "A-WINDOW", 类型: "窗", 宽度: `${opening.width_mm} mm` });
+    const attrs = rememberCadObject(opening.id, {
+      [t("cad.app.prop.layer")]: "A-WINDOW", [t("cad.app.prop.type")]: cadLayerLabel("A-WINDOW"), [t("cad.app.prop.width")]: `${opening.width_mm} mm`,
+    });
     parts.push(`<line ${attrs} x1="${x - length / 2}" y1="${y}" x2="${x + length / 2}" y2="${y}" stroke="#4B7D96" stroke-width="6" vector-effect="non-scaling-stroke"/>`);
   });
   const origin = svgPoint({ x_mm: 0, y_mm: height }, width, height), right = svgPoint({ x_mm: width, y_mm: height }, width, height);
@@ -1271,13 +1478,26 @@ function mepSvg() {
     parts.push(`<g data-layer="${MEP_LAYERS[system]}">`);
     mep.routes.filter((route) => route.system === system).forEach((route) => {
       const points = route.points.map((point) => svgPoint(point, width, height).slice(0, 2).join(",")).join(" ");
-      const attrs = rememberCadObject(route.id, { 图层: MEP_LAYERS[system], 类型: "管线/回路", 系统: system, 名称: route.label, 路由类型: route.route_kind, 回路: route.circuit_id || "-", 知识依据: (route.knowledge_refs || []).join("、") || "-", 来源: route.provenance === "source_drawing" ? "源图" : "规则建议", 置信度: `${Math.round(route.confidence * 100)}%`, 管径: route.diameter_mm ? `DN${route.diameter_mm}` : "-", 坡度: route.slope ?? "-" });
+      const attrs = rememberCadObject(route.id, {
+        [t("cad.app.prop.layer")]: MEP_LAYERS[system], [t("cad.app.prop.type")]: t("cad.app.prop.route"), [t("cad.app.prop.system")]: system,
+        [t("cad.app.prop.name")]: route.label, [t("cad.app.prop.routeKind")]: route.route_kind, [t("cad.app.prop.circuit")]: route.circuit_id || "-",
+        [t("cad.app.prop.knowledgeRefs")]: (route.knowledge_refs || []).join(t("app.app.listSeparator")) || "-",
+        [t("cad.app.prop.source")]: route.provenance === "source_drawing" ? t("cad.app.prop.sourceDrawing") : t("cad.app.prop.ruleSuggestion"),
+        [t("cad.app.prop.confidence")]: `${Math.round(route.confidence * 100)}%`,
+        [t("cad.app.prop.diameter")]: route.diameter_mm ? `DN${route.diameter_mm}` : "-", [t("cad.app.prop.slope")]: route.slope ?? "-",
+      });
       const dash = route.provenance === "rule_generated" ? "9 4" : system === "weak_current" ? "7 5" : "none";
       parts.push(`<polyline ${attrs} points="${points}" fill="none" stroke="${MEP_COLORS[system]}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${dash}" vector-effect="non-scaling-stroke"/>`);
     });
     mep.points.filter((point) => point.system === system).forEach((point) => {
       const [x, y] = svgPoint(point.position, width, height);
-      const attrs = rememberCadObject(point.id, { 图层: MEP_LAYERS[system], 类型: "点位", 点位类型: point.point_kind, 系统: system, 名称: point.label, 回路: point.circuit_id || "-", 知识依据: (point.knowledge_refs || []).join("、") || "-", 来源: point.provenance === "source_drawing" ? "源图" : "规则建议", 置信度: `${Math.round(point.confidence * 100)}%`, 标高: `${point.elevation_mm} mm` });
+      const attrs = rememberCadObject(point.id, {
+        [t("cad.app.prop.layer")]: MEP_LAYERS[system], [t("cad.app.prop.type")]: t("cad.app.prop.point"), [t("cad.app.prop.pointKind")]: point.point_kind,
+        [t("cad.app.prop.system")]: system, [t("cad.app.prop.name")]: point.label, [t("cad.app.prop.circuit")]: point.circuit_id || "-",
+        [t("cad.app.prop.knowledgeRefs")]: (point.knowledge_refs || []).join(t("app.app.listSeparator")) || "-",
+        [t("cad.app.prop.source")]: point.provenance === "source_drawing" ? t("cad.app.prop.sourceDrawing") : t("cad.app.prop.ruleSuggestion"),
+        [t("cad.app.prop.confidence")]: `${Math.round(point.confidence * 100)}%`, [t("cad.app.prop.elevation")]: `${point.elevation_mm} mm`,
+      });
       parts.push(mepPointSymbol(point, x, y, MEP_COLORS[system], attrs));
     });
     parts.push(`</g>`);
@@ -1286,26 +1506,41 @@ function mepSvg() {
   return parts.join("");
 }
 
-function compileCad() {
+function compileCad(options = {}) {
   if (!state.preview) return;
+  const preserveView = Boolean(options.preserveView);
   state.cadObjects.clear();
-  state.cadSelected = null;
-  state.measurePoints = [];
+  if (!preserveView) {
+    state.cadSelected = null;
+    state.measurePoints = [];
+  }
   $("#drawing").innerHTML = state.cadView === "architecture" ? architectureSvg() : mepSvg();
   $("#mep-system-filter").hidden = state.cadView !== "mep";
   renderMepLegend();
-  fitCad();
+  if (!preserveView) fitCad();
+  else setCadViewBox();
   renderCadLayers();
-  renderCadProperties(null);
+  if (preserveView) {
+    // Language switch only: keep the pan/zoom box, selection and measurement overlay.
+    if (state.cadSelected) {
+      const selectedEl = [...document.querySelectorAll("#drawing [data-object-id]")].find((el) => el.dataset.objectId === state.cadSelected);
+      selectedEl?.classList.add("cad-selected");
+    }
+    updateMeasurement();
+    renderCadProperties(state.cadSelected ? state.cadObjects.get(state.cadSelected) || null : null);
+  } else {
+    renderCadProperties(null);
+  }
   $("#empty-state").classList.add("hidden");
+  if (preserveView) return;
   if (state.cadView === "architecture") {
     const openings = state.preview.construction.openings;
     const eligible = openings.filter((opening) => opening.eligible_for_blender !== false).length;
-    $("#cad-status").textContent = `建筑模型空间 · 源门窗系统 ${openings.length} · 三维准入 ${eligible} · 暂缓 ${openings.length - eligible}`;
+    setText("#cad-status", "cad.app.status.architecture", { openings: formatNumber(openings.length), eligible: formatNumber(eligible), deferred: formatNumber(openings.length - eligible) });
   } else {
     const sourcePoints = state.preview.mep.points.filter((point) => point.provenance === "source_drawing").length;
     const suggestedPoints = state.preview.mep.points.length - sourcePoints;
-    $("#cad-status").textContent = `水电综合 · 源图 ${sourcePoints} 点 · 建议 ${suggestedPoints} 点 / ${state.preview.mep.routes.length} 管线`;
+    setText("#cad-status", "cad.app.status.mep", { sourcePoints: formatNumber(sourcePoints), suggestedPoints: formatNumber(suggestedPoints), routes: formatNumber(state.preview.mep.routes.length) });
   }
 }
 
@@ -1325,7 +1560,8 @@ function renderCadLayers() {
   const names = activeLayerNames();
   $("#cad-layer-count").textContent = names.length;
   $("#cad-layers").innerHTML = names.map((name) => {
-    const [label, color] = CAD_LAYER_DEFS[name];
+    const label = cadLayerLabel(name);
+    const [, color] = CAD_LAYER_DEFS[name];
     if (!(name in state.layerVisibility)) {
       state.layerVisibility[name] = state.cadView === "architecture"
         && state.preview?.construction.source === "cad_import"
@@ -1333,7 +1569,7 @@ function renderCadLayers() {
         : true;
     }
     const checked = state.layerVisibility[name] !== false;
-    return `<label class="layer-row"><input type="checkbox" data-layer-toggle="${name}" ${checked ? "checked" : ""}><span>${name}<small>${label}</small></span><i class="layer-swatch" style="background:${color}"></i></label>`;
+    return `<label class="layer-row"><input type="checkbox" data-layer-toggle="${name}" ${checked ? "checked" : ""}><span>${name}<small>${escapeHtml(label)}</small></span><i class="layer-swatch" style="background:${color}"></i></label>`;
   }).join("");
   $$('[data-layer-toggle]').forEach((input) => input.addEventListener("change", () => {
     state.layerVisibility[input.dataset.layerToggle] = input.checked;
@@ -1349,39 +1585,46 @@ function applyLayerVisibility() {
 }
 
 function propertyMarkup(data) {
-  if (!data) return `<p>选择对象查看确定性 Scene IR 属性。</p>`;
-  return Object.entries(data).filter(([key]) => !["id", "previousEmissive"].includes(key)).map(([key, value]) => `<div class="property-row"><span>${escapeHtml(key)}</span><span>${escapeHtml(value)}</span></div>`).join("");
+  if (!data) return `<p>${escapeHtml(t("cad.app.props.selectObject"))}</p>`;
+  const hasCategoryLabel = Object.prototype.hasOwnProperty.call(data, "categoryLabel");
+  return Object.entries(data)
+    .filter(([key]) => !["id", "previousEmissive", "categoryLabel"].includes(key))
+    .map(([key, value]) => {
+      const displayValue = key === "category" && hasCategoryLabel ? data.categoryLabel : value;
+      return `<div class="property-row"><span>${escapeHtml(key)}</span><span>${escapeHtml(displayValue)}</span></div>`;
+    }).join("");
 }
 
 function renderCadProperties(data) {
-  $("#cad-properties").innerHTML = data ? propertyMarkup(data) : `<p>选择图元查看图层、尺寸与系统属性。</p>`;
+  $("#cad-properties").innerHTML = data ? propertyMarkup(data) : `<p>${escapeHtml(t("cad.app.props.empty"))}</p>`;
 }
 
 function renderBlenderProperties(data) {
-  const rows = data ? propertyMarkup(data) : `<p>选择场景对象查看属性。</p>`;
+  state.blenderSelected = data || null;
+  const rows = data ? propertyMarkup(data) : `<p>${escapeHtml(t("workbench.app.props.empty"))}</p>`;
   let controls = "";
-  if (data && data.category === "墙体") {
-    controls = `<div class="property-controls"><b>墙漆配色</b><div class="swatch-row">${
+  if (data && data.category === "wall") {
+    controls = `<div class="property-controls"><b>${escapeHtml(t("workbench.app.props.wallPaint"))}</b><div class="swatch-row">${
       WALL_PALETTE.map(([hex, label]) =>
-        `<button type="button" class="swatch" style="background:${hex}" title="${label}" data-wall-color="${hex}"></button>`).join("")
+        `<button type="button" class="swatch" style="background:${hex}" title="${escapeHtml(label())}" data-wall-color="${hex}"></button>`).join("")
     }</div></div>`;
   } else if (data && MOVABLE_FURNITURE.has(data.category)) {
     const finishes = finishOptionsFor(data);
     controls = `<div class="property-controls">
-      <b>位置微调</b>
+      <b>${escapeHtml(t("workbench.app.props.nudge"))}</b>
       <div class="nudge-grid">
-        <button type="button" data-nudge="-100,0" title="左移 100mm">←</button>
-        <button type="button" data-nudge="0,-100" title="上移 100mm">↑</button>
-        <button type="button" data-nudge="0,100" title="下移 100mm">↓</button>
-        <button type="button" data-nudge="100,0" title="右移 100mm">→</button>
-        <button type="button" data-rotate="-15" title="逆时针 15°">↺</button>
-        <button type="button" data-rotate="15" title="顺时针 15°">↻</button>
+        <button type="button" data-nudge="-100,0" title="${escapeHtml(t("workbench.app.props.moveLeft"))}">←</button>
+        <button type="button" data-nudge="0,-100" title="${escapeHtml(t("workbench.app.props.moveUp"))}">↑</button>
+        <button type="button" data-nudge="0,100" title="${escapeHtml(t("workbench.app.props.moveDown"))}">↓</button>
+        <button type="button" data-nudge="100,0" title="${escapeHtml(t("workbench.app.props.moveRight"))}">→</button>
+        <button type="button" data-rotate="-15" title="${escapeHtml(t("workbench.app.props.rotateCcw"))}">↺</button>
+        <button type="button" data-rotate="15" title="${escapeHtml(t("workbench.app.props.rotateCw"))}">↻</button>
       </div>
-      ${finishes ? `<b>面料 / 材质</b><div class="swatch-row">${
+      ${finishes ? `<b>${escapeHtml(t("workbench.app.props.finish"))}</b><div class="swatch-row">${
         finishes.map((identifier) =>
-          `<button type="button" class="swatch ${data.material_id === identifier ? "active" : ""}" style="background:${colorChipStyle(identifier)}" title="${finishLabel(identifier)}" data-finish="${identifier}"></button>`).join("")
+          `<button type="button" class="swatch ${data.material_id === identifier ? "active" : ""}" style="background:${colorChipStyle(identifier)}" title="${escapeHtml(finishLabel(identifier))}" data-finish="${identifier}"></button>`).join("")
       }</div>` : ""}
-      <button type="button" class="secondary" data-reset-asset="${data.id}">恢复默认位置</button>
+      <button type="button" class="secondary" data-reset-asset="${data.id}">${escapeHtml(t("workbench.app.props.resetPosition"))}</button>
     </div>`;
   }
   $("#blender-properties").innerHTML = rows + controls;
@@ -1391,7 +1634,7 @@ function renderBlenderProperties(data) {
       await api(`/v1/projects/${state.activeId}/walls/finish`, {
         method: "POST", body: JSON.stringify({ color_hex: button.dataset.wallColor }),
       });
-      showToast("墙漆已更新。", "success", 2000);
+      showToast(t("workbench.app.toast.wallUpdated"), "success", 2000);
       await refreshPreviewOnly();
     } catch (error) { showError(error); }
   }));
@@ -1407,7 +1650,7 @@ function renderBlenderProperties(data) {
       await api(`/v1/projects/${state.activeId}/furniture/${data.id}/transform`, {
         method: "PATCH", body: JSON.stringify({ finish_material_id: button.dataset.finish }),
       });
-      showToast(`已切换为${finishLabel(button.dataset.finish)}。`, "success", 2400);
+      showToast(t("workbench.app.toast.finishChanged", { finish: finishLabel(button.dataset.finish) }), "success", 2400);
       await refreshPreviewOnly();
     } catch (error) { showError(error); }
   }));
@@ -1415,27 +1658,29 @@ function renderBlenderProperties(data) {
     try {
       await api(`/v1/projects/${state.activeId}/furniture/${button.dataset.resetAsset}/transform`, { method: "DELETE" });
       await refreshPreviewOnly();
-      showToast("已恢复默认位置。", "info", 2000);
+      showToast(t("workbench.app.toast.positionReset"), "info", 2000);
     } catch (error) { showError(error); }
   }));
 }
 
 function renderSceneOutliner(objects) {
-  const icons = { "房间": "square-dashed", "墙体": "panels-top-left", "家具": "armchair", "固定家具": "archive", "案例库家具": "armchair", "门窗": "door-open", "楼梯": "layers-3", "吊顶": "panels-top-left", "灯具": "lightbulb", "MEP 管线": "workflow", "墙电点位": "zap", "水暖器件": "droplets", "软装": "flower-2" };
+  // Stable, language-independent category codes emitted by workbench.js; categoryLabel is the display text.
+  const icons = { room: "square-dashed", wall: "panels-top-left", furniture: "armchair", fixedFurniture: "archive", catalogFurniture: "armchair", openings: "door-open", entryDoor: "door-open", stairs: "layers-3", ceiling: "panels-top-left", lighting: "lightbulb", mepRoute: "workflow", wallPoint: "zap", plumbingFixture: "droplets", softFurnishing: "flower-2" };
   const groups = new Map();
   objects.forEach((object) => {
     if (!groups.has(object.category)) groups.set(object.category, []);
     groups.get(object.category).push(object);
   });
-  const priority = ["案例库家具", "水暖器件", "软装", "门窗", "吊顶", "灯具", "楼梯", "墙电点位", "房间", "MEP 管线", "墙体"];
+  const priority = ["catalogFurniture", "plumbingFixture", "softFurnishing", "openings", "entryDoor", "ceiling", "lighting", "stairs", "wallPoint", "room", "mepRoute", "wall"];
   const rank = (category) => priority.includes(category) ? priority.indexOf(category) : 99;
   const ordered = [...groups.entries()].sort(([first], [second]) => rank(first) - rank(second));
   $("#scene-outliner").innerHTML = ordered.map(([category, items]) => {
-    const visible = items.slice(0, category === "墙体" ? 36 : 80);
-    const open = category === "案例库家具" ? " open" : "";
-    const rows = visible.map((object) => `<button class="outliner-row" data-scene-object="${object.id}"><i data-lucide="${icons[object.category] || "box"}"></i><span>${escapeHtml(object.label)}</span><small>${escapeHtml(object.category)}</small></button>`).join("");
-    const more = items.length > visible.length ? `<p class="outliner-more">其余 ${items.length - visible.length} 项保留在场景中</p>` : "";
-    return `<details class="outliner-group"${open}><summary><i data-lucide="${icons[category] || "box"}"></i><span>${escapeHtml(category)}</span><small>${items.length}</small></summary><div>${rows}${more}</div></details>`;
+    const visible = items.slice(0, category === "wall" ? 36 : 80);
+    const open = category === "catalogFurniture" ? " open" : "";
+    const groupLabel = items[0]?.categoryLabel || category;
+    const rows = visible.map((object) => `<button class="outliner-row" data-scene-object="${object.id}"><i data-lucide="${icons[category] || "box"}"></i><span>${escapeHtml(object.label)}</span><small>${escapeHtml(object.categoryLabel || object.category)}</small></button>`).join("");
+    const more = items.length > visible.length ? `<p class="outliner-more">${escapeHtml(t("workbench.app.outliner.more", { count: items.length - visible.length }))}</p>` : "";
+    return `<details class="outliner-group"${open}><summary><i data-lucide="${icons[category] || "box"}"></i><span>${escapeHtml(groupLabel)}</span><small>${items.length}</small></summary><div>${rows}${more}</div></details>`;
   }).join("");
   $$('[data-scene-object]').forEach((button) => button.addEventListener("click", () => blender.selectObject(button.dataset.sceneObject)));
   refreshIcons();
@@ -1448,9 +1693,11 @@ function renderAssetLibrary() {
   $("#asset-library").innerHTML = assets.length
     ? assets.map((asset) => {
       const material = (state.catalog.materials || []).find((item) => item.id === asset.material_id);
-      return `<div class="asset-row" title="${escapeHtml(asset.id)}"><i style="background:${escapeHtml(material?.base_color || "#777")}"></i><span><b>${escapeHtml(asset.name)}</b><small>${asset.width_mm} × ${asset.depth_mm} × ${asset.height_mm} mm · ${escapeHtml(materials.get(asset.material_id) || asset.material_id)}</small></span><button type="button" class="asset-add" data-add-asset="${escapeHtml(asset.id)}" data-asset-name="${escapeHtml(asset.name)}">加入</button></div>`;
+      return `<div class="asset-row" title="${escapeHtml(asset.id)}"><i style="background:${escapeHtml(material?.base_color || "#777")}"></i><span><b>${escapeHtml(asset.name)}</b><small>${asset.width_mm} × ${asset.depth_mm} × ${asset.height_mm} mm · ${escapeHtml(materials.get(asset.material_id) || asset.material_id)}</small></span><button type="button" class="asset-add" data-add-asset="${escapeHtml(asset.id)}" data-asset-name="${escapeHtml(asset.name)}">${escapeHtml(t("assets.app.add"))}</button></div>`;
     }).join("")
-    : `<div class="artifact-empty">素材库未加载</div>`;
+    : `<div class="artifact-empty">${escapeHtml(t("assets.app.empty"))}</div>`;
+  // Rows are rebuilt on locale change, so bind the add buttons every time they are rendered.
+  $$("[data-add-asset]").forEach((button) => button.addEventListener("click", () => addCatalogAssetToScene(button.dataset.addAsset, button.dataset.assetName)));
 }
 
 function renderCaseLibrary() {
@@ -1465,25 +1712,25 @@ function renderCaseLibrary() {
         return `<i style="background:${escapeHtml(material?.base_color || "#B8B0A2")}" title="${escapeHtml(material?.name || id)}"></i>`;
       }).join("");
       const specs = [
-        ["层高", `${(item.floor_height_mm / 1000).toFixed(1)} m`],
-        ["厨房", item.kitchen_type === "open" ? "开放式" : item.kitchen_type === "semi_open" ? "半开放式" : "封闭式"],
-        ["卫浴", `${item.bathrooms?.[0]?.count || 1} 间`],
+        [t("assets.app.case.floorHeight"), `${(item.floor_height_mm / 1000).toFixed(1)} m`],
+        [t("assets.app.case.kitchen"), item.kitchen_type === "open" ? t("assets.app.case.kitchenOpen") : item.kitchen_type === "semi_open" ? t("assets.app.case.kitchenSemiOpen") : t("assets.app.case.kitchenClosed")],
+        [t("assets.app.case.bathrooms"), t("assets.app.case.bathroomCount", { count: item.bathrooms?.[0]?.count || 1 })],
       ].map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
       const composition = (item.composition || []).map((entry) => `<li><b>×${entry.count}</b><span>${escapeHtml(entry.note)}</span></li>`).join("");
       return `<article class="case-card" data-case-id="${escapeHtml(item.id)}">
-        <header class="case-card-head"><div><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.style_label)}</small></div><span class="case-area">${item.area_min_m2}–${item.area_max_m2} ㎡</span></header>
+        <header class="case-card-head"><div><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.style_label)}</small></div><span class="case-area">${escapeHtml(t("assets.app.case.areaRange", { range: `${formatNumber(item.area_min_m2)}–${formatNumber(item.area_max_m2)}` }))}</span></header>
         <p class="case-summary">${escapeHtml(item.summary)}</p>
         <dl class="case-meta">${specs}</dl>
-        <div class="case-section-label">空间配置</div>
+        <div class="case-section-label">${escapeHtml(t("assets.app.case.composition"))}</div>
         <ul class="case-composition">${composition}</ul>
-        <div class="case-swatches"><span class="case-swatch-label">材质色板</span>${swatches}</div>
+        <div class="case-swatches"><span class="case-swatch-label">${escapeHtml(t("assets.app.case.palette"))}</span>${swatches}</div>
         <footer class="case-actions">
-          <button type="button" class="case-apply" data-case-apply="${escapeHtml(item.id)}">作为新项目需求</button>
-          <button type="button" data-case-copy="${escapeHtml(item.id)}">复制要点</button>
+          <button type="button" class="case-apply" data-case-apply="${escapeHtml(item.id)}">${escapeHtml(t("assets.app.case.useAsBrief"))}</button>
+          <button type="button" data-case-copy="${escapeHtml(item.id)}">${escapeHtml(t("assets.app.case.copyBrief"))}</button>
         </footer>
       </article>`;
     }).join("")
-    : `<div class="artifact-empty">该风格暂无案例，可切换其他风格查看。</div>`;
+    : `<div class="artifact-empty">${escapeHtml(t("assets.app.case.empty"))}</div>`;
   host.querySelectorAll("[data-case-apply]").forEach((button) => button.addEventListener("click", () => applyCase(button.dataset.caseApply)));
   host.querySelectorAll("[data-case-copy]").forEach((button) => button.addEventListener("click", () => copyCaseBrief(button.dataset.caseCopy)));
 }
@@ -1493,15 +1740,15 @@ function applyCase(caseId) {
   if (!item) return;
   $("#project-brief").value = item.brief;
   $("#new-project-dialog").showModal();
-  showToast(`已载入案例「${item.name}」的需求要点，可继续补充后创建项目。`, "info");
+  showToast(t("assets.app.case.toast.loaded", { name: item.name }), "info");
 }
 
 function copyCaseBrief(caseId) {
   const item = state.cases.find((entry) => entry.id === caseId);
   if (!item) return;
   navigator.clipboard?.writeText(item.brief).then(
-    () => showToast("案例需求要点已复制到剪贴板。", "success"),
-    () => showToast("剪贴板不可用，请手动复制。", "error"),
+    () => showToast(t("assets.app.case.toast.copied"), "success"),
+    () => showToast(t("assets.app.case.toast.copyFailed"), "error"),
   );
 }
 
@@ -1526,14 +1773,14 @@ function renderRenderDock() {
   $("#render-count").textContent = items.length;
   const versionOptions = (selected) => {
     const options = [`<option value="">—</option>`];
-    if (items.length) options.push(`<option value="${state.project?.spec.spec_version}">v${state.project?.spec.spec_version}（当前）</option>`);
+    if (items.length) options.push(`<option value="${state.project?.spec.spec_version}">${escapeHtml(t("render.app.dock.currentVersion", { version: state.project?.spec.spec_version }))}</option>`);
     for (const group of state.renderVersions || []) {
       options.push(`<option value="${group.spec_version}" ${String(group.spec_version) === String(selected) ? "selected" : ""}>v${group.spec_version}</option>`);
     }
     return options.join("");
   };
   const compareBar = state.renderVersions?.length
-    ? `<div class="compare-bar"><span>版本对比</span>
+    ? `<div class="compare-bar"><span>${escapeHtml(t("render.app.dock.compare"))}</span>
         <select id="compare-a">${versionOptions(state.compareA)}</select>
         <select id="compare-b">${versionOptions(state.compareB)}</select>
       </div>
@@ -1541,7 +1788,7 @@ function renderRenderDock() {
     : "";
   host.innerHTML = (items.length
     ? items.map((item) => `<figure class="render-result"><a href="${item.download_url}" target="_blank" rel="noopener"><img src="${item.download_url}" alt="${escapeHtml(item.label || item.id)}" loading="lazy"></a><figcaption><span>${escapeHtml(item.label || item.id)}</span><a href="${item.download_url}" download>PNG</a></figcaption></figure>`).join("")
-    : `<div class="artifact-empty">当前规格版本尚未渲染出图，点击「渲染出图」生成。</div>`) + compareBar;
+    : `<div class="artifact-empty">${escapeHtml(t("render.app.dock.empty"))}</div>`) + compareBar;
 
   const imagesForVersion = (v) => {
     if (String(v) === String(state.project?.spec.spec_version)) return items;
@@ -1556,7 +1803,7 @@ function renderRenderDock() {
       const first = images[0];
       return first
         ? `<figure class="render-result"><img src="${first.download_url}" alt="v${v}"><figcaption><span>v${v} · ${escapeHtml(first.label || "")}</span></figcaption></figure>`
-        : `<div class="artifact-empty">v${v || "—"} 无渲染图</div>`;
+        : `<div class="artifact-empty">${escapeHtml(t("render.app.dock.noImage", { version: v || "—" }))}</div>`;
     }).join("");
   };
   const selectA = $("#compare-a");
@@ -1570,6 +1817,9 @@ function renderRenderDock() {
       selectA.value = state.compareA;
       selectB.value = state.compareB;
     }
+    // Keep the selects in sync with state when the dock is rebuilt for a language switch.
+    if (state.compareA !== null) selectA.value = state.compareA;
+    if (state.compareB !== null) selectB.value = state.compareB;
     drawCompare();
   }
 }
@@ -1578,19 +1828,34 @@ function renderEffectGallery(show = false) {
   const gallery = $("#render-gallery");
   const items = state.renderImages || [];
   $("#render-gallery-items").innerHTML = items.length
-    ? items.map((item) => `<figure class="render-result"><a href="${item.download_url}" target="_blank" rel="noopener"><img src="${item.download_url}" alt="${escapeHtml(item.label || item.id)}" loading="lazy"></a><figcaption><span>${escapeHtml(item.label || item.id)}</span><a href="${item.download_url}" download>下载 PNG</a></figcaption></figure>`).join("")
-    : `<div class="artifact-empty">尚未生成当前规格版本的效果图</div>`;
+    ? items.map((item) => `<figure class="render-result"><a href="${item.download_url}" target="_blank" rel="noopener"><img src="${item.download_url}" alt="${escapeHtml(item.label || item.id)}" loading="lazy"></a><figcaption><span>${escapeHtml(item.label || item.id)}</span><a href="${item.download_url}" download>${escapeHtml(t("render.app.gallery.downloadPng"))}</a></figcaption></figure>`).join("")
+    : `<div class="artifact-empty">${escapeHtml(t("render.app.gallery.empty"))}</div>`;
   gallery.hidden = !show || !items.length;
+}
+
+function renderEngineLabel(engine) {
+  return engine === "cycles" ? t("render.app.engine.cycles") : t("render.app.engine.eevee");
+}
+
+function renderWeatherLabel(code) {
+  switch (code) {
+    case "sunny": return t("render.app.weather.sunny");
+    case "cloudy": return t("render.app.weather.cloudy");
+    case "rainy": return t("render.app.weather.rainy");
+    case "night": return t("render.app.weather.night");
+    default: return code;
+  }
 }
 
 async function renderBlenderEffects() {
   if (!state.project) return;
   const button = $("#render-effects");
+  const buttonLabel = button.querySelector("span");
   button.disabled = true;
-  button.querySelector("span").textContent = "渲染中";
+  if (buttonLabel) setText(buttonLabel, "render.app.action.rendering");
   const engine = $("#render-engine") ? $("#render-engine").value : "eevee";
-  const engineLabel = engine === "cycles" ? "Cycles 路径追踪（写实）" : "EEVEE Next 实时";
-  $("#blender-status").textContent = `Blender 5.2 正在生成 PBR 多机位效果图 · ${engineLabel}`;
+  state.blenderOverride = () => t("render.app.status.generating", { engine: renderEngineLabel(engine) });
+  setTextFn("#blender-status", state.blenderOverride);
   try {
     const renderOptions = {
       weather: $("#render-weather").value,
@@ -1606,26 +1871,30 @@ async function renderBlenderEffects() {
       method: "POST",
       body: JSON.stringify(renderOptions),
     });
-    if (!result.ok) throw new Error(result.error || "Blender 渲染失败");
+    if (!result.ok) throw new Error(result.error || t("render.app.error.failed"));
     state.renderImages = result.images || [];
+    const imageCount = state.renderImages.length;
+    const specVersion = result.spec_version;
     renderEffectGallery(true);
     renderRenderDock();
     switchDockTab("gallery");
-    const weatherLabels = { sunny: "晴天", cloudy: "阴天", rainy: "雨天", night: "夜间" };
-    $("#blender-status").textContent = `渲染完成 · ${weatherLabels[renderOptions.weather]} · ${engineLabel} · ${state.renderImages.length} 个机位 · v${result.spec_version}`;
-    showToast(`Blender 渲染完成：${state.renderImages.length} 个机位已归档到图库。`, "success");
+    state.blenderOverride = () => t("render.app.status.complete", { count: imageCount, weather: renderWeatherLabel(renderOptions.weather), engine: renderEngineLabel(engine), version: specVersion });
+    setTextFn("#blender-status", state.blenderOverride);
+    showToast(t("render.app.toast.complete", { count: imageCount }), "success");
   } catch (error) {
     showError(error);
-    $("#blender-status").textContent = "渲染未完成，请查看错误信息";
+    state.blenderOverride = () => t("render.app.status.failed");
+    setTextFn("#blender-status", state.blenderOverride);
   } finally {
     button.disabled = false;
-    button.querySelector("span").textContent = "渲染出图";
+    if (buttonLabel) setText(buttonLabel, "render.app.action.render");
   }
 }
 
 function compileWorkbenches() {
   if (!state.preview) return;
-  $("#preview-updated").textContent = `规格 v${state.preview.spec_version}`;
+  setText("#preview-updated", "project.app.preview.version", { version: state.preview.spec_version });
+  state.blenderOverride = null;
   compileCad();
   blender.setPreview(state.preview);
   const cameraSelect = $("#blender-camera-view");
@@ -1649,7 +1918,9 @@ function setCadTool(tool) {
   updateMeasurement();
   $("#cad-stage").dataset.tool = tool;
   $$('[data-cad-tool]').forEach((button) => button.classList.toggle("active", button.dataset.cadTool === tool));
-  $("#cad-status").textContent = tool === "measure" ? "指定第一点" : tool === "pan" ? "按住并拖动模型空间" : "选择图元查看属性";
+  if (tool === "measure") setText("#cad-status", "cad.app.status.pickFirst");
+  else if (tool === "pan") setText("#cad-status", "cad.app.status.pan");
+  else setText("#cad-status", "cad.app.status.selectTool");
 }
 
 function setCadViewBox() {
@@ -1712,7 +1983,7 @@ function updateMeasurement() {
   const [a, b] = state.measurePoints;
   const distance = Math.hypot(b.plan.x - a.plan.x, b.plan.y - a.plan.y);
   layer.innerHTML = `<line class="cad-measure-line" x1="${a.svg.x}" y1="${a.svg.y}" x2="${b.svg.x}" y2="${b.svg.y}"/><circle cx="${a.svg.x}" cy="${a.svg.y}" r="4" fill="#A8402E"/><circle cx="${b.svg.x}" cy="${b.svg.y}" r="4" fill="#A8402E"/><text class="cad-measure-label" x="${(a.svg.x + b.svg.x) / 2}" y="${(a.svg.y + b.svg.y) / 2 - 8}" text-anchor="middle">${distance.toFixed(0)} mm</text>`;
-  $("#cad-status").textContent = `测量结果 ${distance.toFixed(0)} mm · 再次点击开始新测量`;
+  setText("#cad-status", "cad.app.status.measured", { distance: distance.toFixed(0) });
 }
 
 function handleCadPointerDown(event) {
@@ -1726,7 +1997,7 @@ function handleCadPointerDown(event) {
   if (state.cadTool === "measure") {
     if (state.measurePoints.length === 2) state.measurePoints = [];
     state.measurePoints.push({ svg: { x: location.x, y: location.y }, plan: planLocation(location) });
-    if (state.measurePoints.length === 1) $("#cad-status").textContent = "指定第二点";
+    if (state.measurePoints.length === 1) setText("#cad-status", "cad.app.status.pickSecond");
     updateMeasurement();
     return;
   }
@@ -1736,7 +2007,7 @@ function handleCadPointerDown(event) {
   element.classList.add("cad-selected");
   state.cadSelected = element.dataset.objectId;
   renderCadProperties(state.cadObjects.get(state.cadSelected));
-  $("#cad-status").textContent = `已选择 ${state.cadSelected}`;
+  setText("#cad-status", "cad.app.status.selected", { id: state.cadSelected });
 }
 
 function handleCadPointerMove(event) {
@@ -1770,46 +2041,61 @@ function handleCadWheel(event) {
   setCadViewBox();
 }
 
-const settingsState = { meta: null };
+const settingsState = { meta: null, agent: null, rules: null };
 
 function settingsFeedback(message, isError = false) {
   const el = $("#settings-feedback");
-  el.textContent = message || "";
+  if (!el) return;
+  setRawText(el, message || "");
+  el.classList.toggle("error", isError);
+}
+
+function settingsFeedbackFn(render, isError = false) {
+  const el = $("#settings-feedback");
+  if (!el) return;
+  setTextFn(el, render);
   el.classList.toggle("error", isError);
 }
 
 function renderAgentInfo(info) {
   const box = $("#agent-info");
+  settingsState.agent = info || null;
   if (!box) return;
-  const modeLabel = info.mode === "mock" ? "离线确定性替身（仅测试）" : "外接语义智能体";
+  const modeLabel = info.mode === "mock" ? t("settings.app.agent.mode.mock") : t("settings.app.agent.mode.external");
   const rows = [
-    ["运行模式", modeLabel],
-    ["智能体", info.agent_label || "未配置"],
-    ["来源标识", info.source || "-"],
-    ["平台地址", info.base_url || "-"],
-    ["APPID", info.app_id || "-"],
-    ["视觉能力", info.vision_enabled ? "已启用（外部视觉模型）" : "未启用（图片任务使用确定性启发式）"],
-    ["凭据", info.credentials_available ? "已配置（密钥仅保存在本机 .env，不在页面显示）" : "未配置"],
+    [t("settings.app.agent.row.mode"), modeLabel],
+    [t("settings.app.agent.row.agent"), info.agent_label || t("settings.app.agent.value.notConfigured")],
+    [t("settings.app.agent.row.source"), info.source || "-"],
+    [t("settings.app.agent.row.baseUrl"), info.base_url || "-"],
+    [t("settings.app.agent.row.appId"), info.app_id || "-"],
+    [t("settings.app.agent.row.vision"), info.vision_enabled ? t("settings.app.agent.value.visionEnabled") : t("settings.app.agent.value.visionDisabled")],
+    [t("settings.app.agent.row.credentials"), info.credentials_available ? t("settings.app.agent.value.credentialsConfigured") : t("settings.app.agent.value.notConfigured")],
   ];
   box.innerHTML = rows.map(([key, value]) => `<div class="settings-row info-row"><span class="settings-key">${escapeHtml(key)}</span><span class="settings-val">${escapeHtml(value)}</span></div>`).join("");
 }
 
 function renderCustomRules(data) {
   const list = $("#custom-rule-list");
+  settingsState.rules = data || null;
+  if (!list) return;
   const rules = data.rules || [];
   if (!rules.length) {
-    list.innerHTML = '<p class="settings-empty">还没有自定义规则或提示。规则会在每次规格校验时执行，提示会作为经验条目显示。</p>';
+    list.innerHTML = `<p class="settings-empty">${escapeHtml(t("settings.app.rules.empty"))}</p>`;
     return;
   }
-  const outcomeLabels = { ask: "请求确认", fail: "判定不通过" };
+  const outcomeLabel = (outcome) => {
+    if (outcome === "ask") return t("settings.app.rules.outcome.ask");
+    if (outcome === "fail") return t("settings.app.rules.outcome.fail");
+    return outcome;
+  };
   list.innerHTML = rules.map((rule) => {
     const fieldLabel = data.fields?.[rule.field] || rule.field;
     const condition = rule.kind === "hint"
-      ? "提示 · 每次校验显示"
-      : `${fieldLabel} ${rule.operator} ${rule.value} → ${outcomeLabels[rule.outcome] || rule.outcome}`;
+      ? t("settings.app.rules.hintCondition")
+      : t("settings.app.rules.condition", { field: fieldLabel, operator: rule.operator, value: rule.value, outcome: outcomeLabel(rule.outcome) });
     return `<div class="settings-row rule-row">
-      <span class="rule-main"><b>${escapeHtml(rule.title)}</b><small>${escapeHtml(condition)} · ${escapeHtml(SEVERITY_LABELS[rule.severity] || rule.severity)}</small></span>
-      <span class="settings-actions"><button type="button" class="secondary" data-rule-delete="${escapeHtml(rule.id)}">删除</button></span>
+      <span class="rule-main"><b>${escapeHtml(rule.title)}</b><small>${escapeHtml(condition)} · ${escapeHtml(severityLabel(rule.severity))}</small></span>
+      <span class="settings-actions"><button type="button" class="secondary" data-rule-delete="${escapeHtml(rule.id)}">${escapeHtml(t("settings.app.rules.delete"))}</button></span>
     </div>`;
   }).join("");
 }
@@ -1843,15 +2129,16 @@ function openSettings() {
 }
 
 async function probeAgent() {
-  settingsFeedback("正在通过外接智能体执行最小语义探针…");
+  settingsFeedbackFn(() => t("settings.app.agent.probing"));
   try {
     const result = await api("/v1/system/agent/probe", { method: "POST" });
-    settingsFeedback(
-      result.ok
-        ? `连接正常：${result.agent_label}${result.app_version ? `（${result.app_version}）` : ""}`
-        : `连接失败：${result.error || "未知错误"}`,
-      !result.ok,
-    );
+    if (result.ok) {
+      settingsFeedbackFn(() => (result.app_version
+        ? t("settings.app.agent.probeOkWithVersion", { label: result.agent_label, version: result.app_version })
+        : t("settings.app.agent.probeOk", { label: result.agent_label })));
+    } else {
+      settingsFeedbackFn(() => t("settings.app.agent.probeFailed", { error: result.error || t("settings.app.agent.unknownError") }), true);
+    }
   } catch (error) {
     settingsFeedback(error.message || String(error), true);
   }
@@ -1866,8 +2153,8 @@ function showUpdateNotice() {
   notice.type = "button";
   notice.id = "update-toast";
   notice.className = "toast update-toast";
-  notice.title = "刷新页面以加载新版本";
-  notice.innerHTML = '<span class="update-toast-body"><i data-lucide="refresh-cw"></i><span>新版本已就绪 · 点击刷新</span></span>';
+  notice.title = t("app.app.update.title");
+  notice.innerHTML = `<span class="update-toast-body"><i data-lucide="refresh-cw"></i><span>${escapeHtml(t("app.app.update.action"))}</span></span>`;
   notice.addEventListener("click", () => {
     notice.disabled = true;
     notice.setAttribute("aria-busy", "true");
@@ -1910,11 +2197,12 @@ function setupServiceWorkerUpdates() {
   });
 }
 
-const assetsStatusState = { loaded: 0, total: 0, failed: 0, pending: 0, source: "procedural" };
+const assetsStatusState = { loaded: 0, total: 0, failed: 0, pending: 0, source: "procedural", detail: null };
 
 function applyAssetsStatus(detail) {
   const badge = $("#assets-status");
   if (!badge || !detail || typeof detail !== "object") return;
+  assetsStatusState.detail = detail;
   const count = (value) => {
     const number = Number(value);
     return Number.isFinite(number) && number > 0 ? Math.round(number) : 0;
@@ -1930,23 +2218,23 @@ function applyAssetsStatus(detail) {
   Object.assign(assetsStatusState, { loaded, total, failed, pending, source });
 
   let state = "fallback";
-  let text = "程序化回退";
-  let hint = "当前场景使用程序化家具几何";
+  let text = t("assets.app.status.fallbackLabel");
+  let hint = t("assets.app.status.fallbackHint");
   const settled = pending === 0 && (total === 0 || loaded + failed >= total);
   if (source === "procedural") {
-    if (total > 0 && failed > 0) hint = `高精度素材库 ${failed}/${total} 加载失败，已回退程序化几何`;
+    if (total > 0 && failed > 0) hint = t("assets.app.status.fallbackFailedHint", { failed: formatNumber(failed), total: formatNumber(total) });
   } else if (!settled) {
     state = "loading";
-    text = `高精度素材库 · 加载中 ${loaded}/${total}`;
-    hint = `高精度素材库加载中：已完成 ${loaded}，失败 ${failed}，待加载 ${pending}`;
+    text = t("assets.app.status.loadingLabel", { loaded: formatNumber(loaded), total: formatNumber(total) });
+    hint = t("assets.app.status.loadingHint", { loaded: formatNumber(loaded), failed: formatNumber(failed), pending: formatNumber(pending) });
   } else if (source === "hybrid" || failed > 0) {
     state = "hybrid";
-    text = `高精度素材库 · 部分回退 ${loaded}/${total}`;
-    hint = `高精度素材库：${loaded} 件已加载，${failed} 件回退程序化几何`;
+    text = t("assets.app.status.hybridLabel", { loaded: formatNumber(loaded), total: formatNumber(total) });
+    hint = t("assets.app.status.hybridHint", { loaded: formatNumber(loaded), failed: formatNumber(failed) });
   } else {
     state = "ready";
-    text = `高精度素材库 · 已就绪 ${loaded}/${total}`;
-    hint = "高精度素材库已全部就绪";
+    text = t("assets.app.status.readyLabel", { loaded: formatNumber(loaded), total: formatNumber(total) });
+    hint = t("assets.app.status.readyHint");
   }
   badge.hidden = false;
   badge.dataset.state = state;
@@ -1960,31 +2248,29 @@ function initAssetsStatus() {
   window.addEventListener("rd:assets-status", (event) => applyAssetsStatus(event.detail));
 }
 
-const VISION_FALLBACK_TEXT = "未配置 · 视觉能力默认关闭";
-const VISION_UNCONFIGURED_PROBE = "未配置外部多模态端点";
 const VISION_PROBE_TIMEOUT_MS = 190000;
 const VISION_MODE_LABELS = {
-  disabled: "未启用（默认关闭）",
-  external: "外接语义智能体",
-  openai_compatible: "外接多模态端点（OpenAI 兼容）",
-  mock: "离线测试替身（mock）",
+  disabled: () => t("settings.app.vision.mode.disabled"),
+  external: () => t("settings.app.vision.mode.external"),
+  openai_compatible: () => t("settings.app.vision.mode.openaiCompatible"),
+  mock: () => t("settings.app.vision.mode.mock"),
 };
 const VISION_PROBE_ERROR_LABELS = {
-  disabled: "视觉智能体未启用",
-  not_configured: "视觉智能体配置不完整",
-  auth_failed: "认证失败",
-  rate_limited: "触发上游限流",
-  timeout: "请求超时",
-  network_error: "网络不可达",
-  upstream_error: "上游服务异常",
-  invalid_output: "返回内容无法解析",
-  vision_unavailable: "视觉能力不可用",
-  image_too_large: "测试图片超过大小限制",
-  image_fetch_failed: "参考图拉取失败",
-  invalid_input: "探针输入无效",
-  internal_error: "服务内部错误",
+  disabled: () => t("settings.app.vision.probeError.disabled"),
+  not_configured: () => t("settings.app.vision.probeError.notConfigured"),
+  auth_failed: () => t("settings.app.vision.probeError.authFailed"),
+  rate_limited: () => t("settings.app.vision.probeError.rateLimited"),
+  timeout: () => t("settings.app.vision.probeError.timeout"),
+  network_error: () => t("settings.app.vision.probeError.networkError"),
+  upstream_error: () => t("settings.app.vision.probeError.upstreamError"),
+  invalid_output: () => t("settings.app.vision.probeError.invalidOutput"),
+  vision_unavailable: () => t("settings.app.vision.probeError.visionUnavailable"),
+  image_too_large: () => t("settings.app.vision.probeError.imageTooLarge"),
+  image_fetch_failed: () => t("settings.app.vision.probeError.imageFetchFailed"),
+  invalid_input: () => t("settings.app.vision.probeError.invalidInput"),
+  internal_error: () => t("settings.app.vision.probeError.internalError"),
 };
-const visionState = { advertised: null, reachable: false, data: null, probing: false };
+const visionState = { advertised: null, reachable: false, data: null, probing: false, view: "idle", probe: null };
 let visionAdvertisedPromise = null;
 
 function visionEndpointAdvertised() {
@@ -2052,76 +2338,97 @@ function renderVisionCard(data, reachable) {
   const status = $("#vision-status");
   const statusText = $("#vision-status-text");
   if (!card || !fields || !status || !statusText) return;
+  visionState.view = "ready";
   const info = reachable && data ? data : null;
   const mode = info ? info.mode : "disabled";
   const isMock = Boolean(info && mode === "mock");
   const enabled = Boolean(info && info.enabled);
   const available = Boolean(info && info.available);
   const credentials = Boolean(info && info.credentials_configured);
+  const notConfigured = t("settings.app.vision.value.notConfigured");
   const rows = info
     ? [
-        { key: "运行模式", value: VISION_MODE_LABELS[mode] || mode, tone: enabled ? "" : "muted" },
-        { key: "显示名称", value: info.label || "—", tone: info.label ? "" : "muted" },
-        { key: "模型", value: info.model || "—", mono: Boolean(info.model), tone: info.model ? "" : "muted" },
+        { key: visionFieldLabel("mode"), value: VISION_MODE_LABELS[mode] ? VISION_MODE_LABELS[mode]() : mode, tone: enabled ? "" : "muted" },
+        { key: visionFieldLabel("displayName"), value: info.label || "—", tone: info.label ? "" : "muted" },
+        { key: visionFieldLabel("model"), value: info.model || "—", mono: Boolean(info.model), tone: info.model ? "" : "muted" },
         {
-          key: "可用性",
-          value: available ? (isMock ? "可用 · 仅测试（不读取真实图片）" : "可用") : (enabled ? "不可用（配置未完整）" : "不可用（默认关闭）"),
+          key: visionFieldLabel("availability"),
+          value: available ? (isMock ? t("settings.app.vision.value.availableMock") : t("settings.app.vision.value.available")) : (enabled ? t("settings.app.vision.value.unavailableIncomplete") : t("settings.app.vision.value.unavailableDisabled")),
           tone: available ? (isMock ? "info" : "ok") : (enabled ? "warn" : "muted"),
         },
-        { key: "凭据", value: credentials ? "已配置" : "未配置", tone: credentials ? "ok" : "muted" },
+        { key: visionFieldLabel("credentials"), value: credentials ? t("settings.app.vision.value.configured") : notConfigured, tone: credentials ? "ok" : "muted" },
       ]
     : [
-        { key: "运行模式", value: "未配置", tone: "muted" },
-        { key: "显示名称", value: "未配置", tone: "muted" },
-        { key: "模型", value: "未配置", tone: "muted" },
-        { key: "可用性", value: "视觉能力默认关闭", tone: "muted" },
-        { key: "凭据", value: "未配置", tone: "muted" },
+        { key: visionFieldLabel("mode"), value: notConfigured, tone: "muted" },
+        { key: visionFieldLabel("displayName"), value: notConfigured, tone: "muted" },
+        { key: visionFieldLabel("model"), value: notConfigured, tone: "muted" },
+        { key: visionFieldLabel("availability"), value: t("settings.app.vision.value.visionOffByDefault"), tone: "muted" },
+        { key: visionFieldLabel("credentials"), value: notConfigured, tone: "muted" },
       ];
-  fields.innerHTML = rows.map((row) => `<div class="vision-field"><dt>${row.key}</dt><dd${row.tone ? ` data-tone="${row.tone}"` : ""}${row.mono ? ' class="mono"' : ""}>${escapeHtml(row.value)}</dd></div>`).join("");
+  fields.innerHTML = rows.map((row) => `<div class="vision-field"><dt>${escapeHtml(row.key)}</dt><dd${row.tone ? ` data-tone="${row.tone}"` : ""}${row.mono ? ' class="mono"' : ""}>${escapeHtml(row.value)}</dd></div>`).join("");
 
   if (!info) {
     card.dataset.state = "unconfigured";
     status.dataset.tone = "neutral";
-    statusText.textContent = VISION_FALLBACK_TEXT;
-    setVisionNote("尚未检测到视觉智能体接口，视觉能力默认关闭；不影响文字对话、规则校验与确定性设计流程。", "muted");
+    statusText.textContent = t("settings.app.vision.status.fallback");
+    setVisionNote(t("settings.app.vision.note.unconfigured"), "muted");
   } else if (isMock && available) {
     card.dataset.state = "mock";
     status.dataset.tone = "info";
-    statusText.textContent = "仅测试 · 离线替身";
-    setVisionNote("离线测试替身：不读取真实图片，仅用于验证调用链。", "info");
+    statusText.textContent = t("settings.app.vision.status.mock");
+    setVisionNote(t("settings.app.vision.note.mock"), "info");
   } else if (available) {
     card.dataset.state = "ok";
     status.dataset.tone = "ok";
-    statusText.textContent = "可用";
+    statusText.textContent = t("settings.app.vision.status.available");
     setVisionNote("", "");
   } else if (enabled) {
     card.dataset.state = "warn";
     status.dataset.tone = "warn";
-    statusText.textContent = credentials ? "已启用 · 暂不可用" : "待配置";
-    setVisionNote(info.error || (credentials ? "视觉智能体已配置但当前不可用。" : "视觉智能体已启用，但凭据或模型配置尚未完整。"), "warn");
+    statusText.textContent = credentials ? t("settings.app.vision.status.enabledUnavailable") : t("settings.app.vision.status.needsConfig");
+    setVisionNote(info.error || (credentials ? t("settings.app.vision.note.configuredUnavailable") : t("settings.app.vision.note.enabledIncomplete")), "warn");
   } else {
     card.dataset.state = "unconfigured";
     status.dataset.tone = "neutral";
-    statusText.textContent = VISION_FALLBACK_TEXT;
+    statusText.textContent = t("settings.app.vision.status.fallback");
     setVisionNote("", "");
   }
+}
+
+function visionFieldLabel(name) {
+  switch (name) {
+    case "mode": return t("settings.app.vision.field.mode");
+    case "displayName": return t("settings.app.vision.field.displayName");
+    case "model": return t("settings.app.vision.field.model");
+    case "availability": return t("settings.app.vision.field.availability");
+    case "credentials": return t("settings.app.vision.field.credentials");
+    default: return name;
+  }
+}
+
+function renderVisionLoading() {
+  const card = $("#vision-card");
+  if (!card) return;
+  visionState.view = "loading";
+  card.dataset.state = "loading";
+  const status = $("#vision-status");
+  const statusText = $("#vision-status-text");
+  if (status) status.dataset.tone = "neutral";
+  if (statusText) statusText.textContent = t("settings.app.vision.value.loading");
+  setVisionNote("", "");
+  const fields = $("#vision-fields");
+  if (fields) fields.innerHTML = ["mode", "displayName", "model", "availability", "credentials"].map((name) => `<div class="vision-field"><dt>${escapeHtml(visionFieldLabel(name))}</dt><dd data-tone="muted">${escapeHtml(t("settings.app.vision.value.loading"))}</dd></div>`).join("");
 }
 
 async function loadVisionAgent() {
   const card = $("#vision-card");
   if (!card) return;
   const result = $("#vision-probe-result");
-  if (result) { result.textContent = ""; delete result.dataset.tone; }
+  if (result) { setRawText(result, ""); delete result.dataset.tone; }
+  visionState.probe = null;
   visionState.data = null;
   visionState.reachable = false;
-  card.dataset.state = "loading";
-  const status = $("#vision-status");
-  const statusText = $("#vision-status-text");
-  if (status) status.dataset.tone = "neutral";
-  if (statusText) statusText.textContent = "读取中…";
-  setVisionNote("", "");
-  const fields = $("#vision-fields");
-  if (fields) fields.innerHTML = ["运行模式", "显示名称", "模型", "可用性", "凭据"].map((key) => `<div class="vision-field"><dt>${key}</dt><dd data-tone="muted">读取中…</dd></div>`).join("");
+  renderVisionLoading();
 
   const advertised = await visionEndpointAdvertised();
   visionState.advertised = advertised;
@@ -2140,19 +2447,19 @@ async function loadVisionAgent() {
   renderVisionCard(visionState.data, visionState.reachable);
 }
 
-function setVisionProbeResult(text, tone = "") {
+function setVisionProbeResultView(view) {
   const el = $("#vision-probe-result");
   if (!el) return;
-  el.textContent = text || "";
-  if (tone) el.dataset.tone = tone; else delete el.dataset.tone;
+  setTextFn(el, view.render);
+  if (view.tone) el.dataset.tone = view.tone; else delete el.dataset.tone;
 }
 
 function describeVisionProbe(response) {
   if (!response.ok && response.status === 0) {
-    return { tone: "danger", text: "视觉智能体不可用：请求超时或无法连接本地服务" };
+    return { tone: "danger", render: () => t("settings.app.vision.probe.unreachable") };
   }
   if (!response.ok) {
-    return { tone: "danger", text: `视觉智能体不可用：服务返回 HTTP ${response.status}` };
+    return { tone: "danger", render: () => t("settings.app.vision.probe.httpError", { status: response.status }) };
   }
   const body = response.body && typeof response.body === "object" ? response.body : {};
   const mode = safeDisplayText(body.mode, 40).toLowerCase();
@@ -2161,17 +2468,28 @@ function describeVisionProbe(response) {
   const error = safeDisplayText(body.error, 200);
   const latency = Number(body.latency_ms);
   if (body.ok === true) {
-    const latencyText = Number.isFinite(latency) && latency >= 0 ? ` · 延迟 ${Math.round(latency)} ms` : "";
-    if (mode === "mock") return { tone: "info", text: `测试通过 · 离线替身可用（不读取真实图片）${latencyText}` };
-    const name = label || model || "外接视觉智能体";
-    return { tone: "ok", text: `视觉智能体可用 · ${name}${model && model !== name ? ` · ${model}` : ""}${latencyText}` };
+    return {
+      tone: mode === "mock" ? "info" : "ok",
+      render: () => {
+        const latencyText = Number.isFinite(latency) && latency >= 0 ? t("settings.app.vision.probe.latency", { latency: formatNumber(Math.round(latency)) }) : "";
+        if (mode === "mock") return t("settings.app.vision.probe.mockOk", { latency: latencyText });
+        const name = label || model || t("settings.app.vision.probe.externalVisionAgent");
+        if (model && model !== name) return t("settings.app.vision.probe.okWithModel", { name, model, latency: latencyText });
+        return t("settings.app.vision.probe.ok", { name, latency: latencyText });
+      },
+    };
   }
   const code = safeDisplayText(body.error_code, 40);
   if (code === "disabled" || code === "not_configured") {
-    return { tone: "warn", text: `${VISION_UNCONFIGURED_PROBE}${error ? `：${error}` : ""}` };
+    return { tone: "warn", render: () => (error ? t("settings.app.vision.probe.unconfiguredWithError", { error }) : t("settings.app.vision.probe.unconfigured")) };
   }
-  const reason = VISION_PROBE_ERROR_LABELS[code] || "探针失败";
-  return { tone: "danger", text: `视觉智能体不可用：${reason}${error ? ` · ${error}` : ""}` };
+  return {
+    tone: "danger",
+    render: () => {
+      const reason = VISION_PROBE_ERROR_LABELS[code] ? VISION_PROBE_ERROR_LABELS[code]() : t("settings.app.vision.probe.failed");
+      return error ? t("settings.app.vision.probe.unavailableWithError", { reason, error }) : t("settings.app.vision.probe.unavailable", { reason });
+    },
+  };
 }
 
 async function probeVisionAgent() {
@@ -2179,24 +2497,28 @@ async function probeVisionAgent() {
   const label = button?.querySelector("span");
   if (!button || visionState.probing) return;
   if (!visionState.reachable) {
-    setVisionProbeResult(VISION_UNCONFIGURED_PROBE, "warn");
+    const unconfigured = { tone: "warn", render: () => t("settings.app.vision.probe.unconfigured") };
+    visionState.probe = unconfigured;
+    setVisionProbeResultView(unconfigured);
     return;
   }
   visionState.probing = true;
-  const original = label ? label.textContent : "";
   button.disabled = true;
   button.dataset.busy = "true";
-  if (label) label.textContent = "测试中…";
-  setVisionProbeResult("正在连接视觉智能体…（真实端点最长约 3 分钟）", "");
+  if (label) setText(label, "settings.app.vision.probe.testing");
+  const connecting = { tone: "", render: () => t("settings.app.vision.probe.connecting") };
+  visionState.probe = connecting;
+  setVisionProbeResultView(connecting);
   try {
     const response = await fetchJsonWithTimeout("/v1/system/vision-agent/probe", { method: "POST" }, VISION_PROBE_TIMEOUT_MS);
     const outcome = describeVisionProbe(response);
-    setVisionProbeResult(outcome.text, outcome.tone);
+    visionState.probe = outcome;
+    setVisionProbeResultView(outcome);
   } finally {
     visionState.probing = false;
     button.disabled = false;
     delete button.dataset.busy;
-    if (label) label.textContent = original;
+    if (label) setText(label, "settings.app.vision.probe.button");
   }
 }
 
@@ -2214,7 +2536,7 @@ async function saveCustomRule(event) {
   };
   try {
     await api("/v1/settings/rules", { method: "POST", body: JSON.stringify(payload) });
-    settingsFeedback("规则/提示已保存，下次校验立即生效。");
+    settingsFeedbackFn(() => t("settings.app.rules.feedback.saved"));
     $("#rule-title").value = "";
     $("#rule-value").value = "";
     $("#rule-message").value = "";
@@ -2250,24 +2572,24 @@ async function createProject(event) {
   event.preventDefault();
   const brief = $("#project-brief").value.trim();
   if (!brief) return;
-  const submit = $("#new-project-form .primary"); submit.disabled = true; submit.textContent = "正在编译…";
+  const submit = $("#new-project-form .primary"); submit.disabled = true; setText(submit, "project.app.action.compiling");
   try {
     const project = await api("/v1/projects", { method: "POST", body: JSON.stringify({ text: brief }) });
     $("#new-project-dialog").close(); $("#project-brief").value = ""; state.activeId = project.spec.project_id;
     await loadProjects(); await selectProject(state.activeId);
   } catch (error) { showError(error); }
-  finally { submit.disabled = false; submit.textContent = "创建并编译"; }
+  finally { submit.disabled = false; setText(submit, "project.app.action.create"); }
 }
 
 function formatValue(value) {
-  if (value === null) return "未设置";
-  if (Array.isArray(value)) return value.join("、");
-  if (typeof value === "object") return Object.values(value).filter((item) => item !== null && (!Array.isArray(item) || item.length)).map((item) => Array.isArray(item) ? item.join("、") : item).join(" – ") || "未设置";
+  if (value === null) return t("app.app.value.unset");
+  if (Array.isArray(value)) return value.join(t("app.app.listSeparator"));
+  if (typeof value === "object") return Object.values(value).filter((item) => item !== null && (!Array.isArray(item) || item.length)).map((item) => (Array.isArray(item) ? item.join(t("app.app.listSeparator")) : item)).join(" – ") || t("app.app.value.unset");
   return String(value);
 }
 
-function formatTime(value) { return new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(value)); }
-function formatClock(value) { return new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(value)); }
+function formatTime(value) { return formatDate(value, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+function formatClock(value) { return formatDate(value, { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
 function formatBytes(value) { if (value < 1024) return `${value} B`; if (value < 1048576) return `${(value / 1024).toFixed(1)} KB`; return `${(value / 1048576).toFixed(1)} MB`; }
 function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character]); }
 
@@ -2286,7 +2608,7 @@ $("#custom-rule-list").addEventListener("click", async (event) => {
   if (!button) return;
   try {
     await api(`/v1/settings/rules/${button.dataset.ruleDelete}`, { method: "DELETE" });
-    settingsFeedback("规则/提示已删除。");
+    settingsFeedbackFn(() => t("settings.app.rules.feedback.deleted"));
     await loadSettings();
     if (state.project) await selectProject(state.activeId);
   } catch (error) {
@@ -2311,11 +2633,18 @@ fileDrop.addEventListener("drop", (event) => {
 });
 $("#new-project-form").addEventListener("submit", createProject);
 $("#composer").addEventListener("submit", sendMessage);
+function updateTraceToggleLabels(collapsed) {
+  const toggle = $("#trace-toggle");
+  if (!toggle) return;
+  claimElement(toggle);
+  const label = collapsed ? t("a11y.app.trace.expand") : t("a11y.app.trace.collapse");
+  toggle.setAttribute("aria-label", label);
+  toggle.setAttribute("title", label);
+}
 $("#trace-toggle").addEventListener("click", () => {
   const panel = $("#process-trace"), collapsed = panel.classList.toggle("collapsed");
   $("#trace-toggle").setAttribute("aria-expanded", String(!collapsed));
-  $("#trace-toggle").setAttribute("aria-label", collapsed ? "展开执行记录" : "折叠执行记录");
-  $("#trace-toggle").setAttribute("title", collapsed ? "展开执行记录" : "折叠执行记录");
+  updateTraceToggleLabels(collapsed);
 });
 $("#message-input").addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $("#composer").requestSubmit(); } });
 function closeProjectRail() {
@@ -2382,14 +2711,19 @@ new ResizeObserver(() => {
   });
 }).observe($("#cad-stage"));
 $("#render-weather").addEventListener("change", () => blender.applyEnvironment({ weather: $("#render-weather").value }));
-const FOCUS_NAMES = { cold_water: "给水", hot_water: "热水", drainage: "排水", power: "强电", weak_current: "网线/弱电", gas: "燃气" };
+const FOCUS_NAMES = {
+  cold_water: () => t("workbench.app.mepFocus.coldWater"), hot_water: () => t("workbench.app.mepFocus.hotWater"), drainage: () => t("workbench.app.mepFocus.drainage"),
+  power: () => t("workbench.app.mepFocus.power"), weak_current: () => t("workbench.app.mepFocus.weakCurrent"), gas: () => t("workbench.app.mepFocus.gas"),
+};
+function mepFocusLabel(system) {
+  return FOCUS_NAMES[system] ? FOCUS_NAMES[system]() : system;
+}
 $$('[data-mep-focus]').forEach((button) => button.addEventListener("click", () => {
   const system = button.dataset.mepFocus || null;
   blender.setSystemFocus(system);
   $$('[data-mep-focus]').forEach((chip) => chip.classList.toggle("active", chip === button));
-  $("#blender-status").textContent = system
-    ? `管线聚焦：${FOCUS_NAMES[system]} — 其余构件已淡化，便于排查走线`
-    : "显示全部构件与管线";
+  state.blenderOverride = system ? () => t("workbench.app.mepFocus.status", { system: mepFocusLabel(system) }) : () => t("workbench.app.mepFocus.all");
+  setTextFn("#blender-status", state.blenderOverride);
 }));
 $$('[data-add-asset]').forEach((button) => button.addEventListener("click", () => addCatalogAssetToScene(button.dataset.addAsset, button.dataset.assetName)));
 $("#custom-furniture-form").addEventListener("submit", submitCustomFurniture);
@@ -2411,6 +2745,92 @@ $("#close-mobile-workspace")?.addEventListener("click", () => {
   $(".preview-panel").classList.remove("active-mobile");
   document.body.classList.remove("workspace-open");
 });
+
+/* ---------- Runtime locale switch: re-render from state, never refetch or reload ---------- */
+function captureClarifyDrafts() {
+  const drafts = {};
+  for (const id of ["area-min", "area-max", "floor-height-value", "floor-height-unit", "bath-count", "bath-locations"]) {
+    const el = document.getElementById(id);
+    if (el) drafts[id] = el.value;
+  }
+  return drafts;
+}
+
+function restoreClarifyDrafts(drafts) {
+  for (const [id, value] of Object.entries(drafts)) {
+    const el = document.getElementById(id);
+    if (el) el.value = value;
+  }
+}
+
+function refreshUpdateNotice() {
+  const notice = $("#update-toast");
+  if (!notice) return;
+  notice.title = t("app.app.update.title");
+  const label = notice.querySelector(".update-toast-body > span");
+  if (label) label.textContent = t("app.app.update.action");
+}
+
+function rerenderForLocale() {
+  try {
+    // Sidebar and project header.
+    renderProjects();
+    if (state.project) renderProjectHeader();
+
+    // Conversation, memory, workflow, findings, clarifications, process trace, quality and variants.
+    if (Array.isArray(state.messages)) renderMessages(state.messages);
+    if (Array.isArray(state.memories)) renderMemory(state.memories);
+    if (state.workflowShown) renderWorkflow(state.workflowShown);
+    if (Array.isArray(state.findings)) renderFindings(state.findings);
+    const drafts = captureClarifyDrafts();
+    if (Array.isArray(state.clarifyQuestions)) renderClarifications(state.clarifyQuestions);
+    restoreClarifyDrafts(drafts);
+    if (state.processTask) renderProcessTrace();
+    if (state.qualityReport) renderQuality(state.qualityReport);
+    if (Array.isArray(state.variants)) renderVariants(state.variants);
+
+    // CAD: rebuild localized SVG text and properties while keeping view box, selection, tool, filter and layers.
+    if (state.preview) compileCad({ preserveView: true });
+    else renderCadProperties(null);
+
+    // Blender: workbench.js refreshes its own userData on locale change; re-render the shell around it.
+    if (Array.isArray(state.sceneObjects)) renderSceneOutliner(state.sceneObjects);
+    renderBlenderProperties(state.blenderSelected);
+
+    // Drawings, asset library, case library, render dock and gallery.
+    if (Array.isArray(state.drawingFiles)) {
+      renderDrawingFiles();
+      renderReferenceImages();
+      renderSelectedDrawingFiles();
+    }
+    if (Array.isArray(state.drawingExports)) renderDrawingExports();
+    renderCadAnalysis();
+    renderAssetLibrary();
+    renderCaseLibrary();
+    renderRenderDock();
+    const gallery = $("#render-gallery");
+    if (gallery) renderEffectGallery(!gallery.hidden);
+
+    // Settings dialog and vision card.
+    if (settingsState.agent) renderAgentInfo(settingsState.agent);
+    if (settingsState.rules) renderCustomRules(settingsState.rules);
+    if (visionState.view === "loading") renderVisionLoading();
+    else if (visionState.view === "ready") renderVisionCard(visionState.data, visionState.reachable);
+    if (visionState.probe) setVisionProbeResultView(visionState.probe);
+
+    // Asset loading badge, update notice, trace toggle, then every registered status/feedback node.
+    if (assetsStatusState.detail) applyAssetsStatus(assetsStatusState.detail);
+    refreshUpdateNotice();
+    const tracePanel = $("#process-trace");
+    updateTraceToggleLabels(Boolean(tracePanel && tracePanel.classList.contains("collapsed")));
+    refreshLocalizedText();
+  } catch (error) {
+    console.error("[i18n] app re-render failed", error);
+  }
+}
+
+onLocaleChange(() => rerenderForLocale());
+
 setupServiceWorkerUpdates();
 const versionChip = $("#app-version");
 if (versionChip) versionChip.textContent = `v${APP_VERSION}`;

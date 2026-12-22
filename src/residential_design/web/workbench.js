@@ -2,6 +2,48 @@ import * as THREE from "three";
 import { OrbitControls } from "/assets/vendor/OrbitControls.js";
 import { GLTFLoader } from "/assets/vendor/GLTFLoader.js";
 import { realProductBindings } from "./real-products-gate.js";
+import { t, onLocaleChange } from "/assets/i18n/index.js";
+
+// ---------------------------------------------------------------------------
+// Localised scene metadata. workbench.js authors the category, label and
+// status values shown in the scene outliner and property panel; names that
+// come from the backend or the catalog (room.name, asset.label, ...) stay
+// verbatim. Bindings are re-evaluated in place whenever the locale changes.
+// ---------------------------------------------------------------------------
+
+const CATEGORY_LABEL_KEYS = {
+  room: "workbench.wb.category.room",
+  wall: "workbench.wb.category.wall",
+  furniture: "workbench.wb.category.furniture",
+  fixedFurniture: "workbench.wb.category.fixedFurniture",
+  catalogFurniture: "workbench.wb.category.catalogFurniture",
+  openings: "workbench.wb.category.openings",
+  entryDoor: "workbench.wb.category.entryDoor",
+  stairs: "workbench.wb.category.stairs",
+  ceiling: "workbench.wb.category.ceiling",
+  lighting: "workbench.wb.category.lighting",
+  mepRoute: "workbench.wb.category.mepRoute",
+  wallPoint: "workbench.wb.category.wallPoint",
+  plumbingFixture: "workbench.wb.category.plumbingFixture",
+  softFurnishing: "workbench.wb.category.softFurnishing",
+  floorFinish: "workbench.wb.category.floorFinish",
+  floorZone: "workbench.wb.category.floorZone",
+  structuralSlab: "workbench.wb.category.structuralSlab",
+};
+
+const i18nBindings = new WeakMap();
+const activeWorkbenches = new Set();
+
+function applyLocalizedData(data) {
+  const bindings = i18nBindings.get(data);
+  if (!bindings) return data;
+  for (const [field, translate] of Object.entries(bindings)) data[field] = translate();
+  return data;
+}
+
+onLocaleChange(() => {
+  for (const workbench of activeWorkbenches) workbench.refreshLocale();
+});
 
 // ---------------------------------------------------------------------------
 // Warm Quiet Luxury — material & presentation language
@@ -266,7 +308,7 @@ async function loadRealProductBindings() {
     const manifest = await response.json();
     Object.assign(REAL_PRODUCT_BINDINGS, realProductBindings(manifest));
   } catch (error) {
-    console.warn("[rd:assets] 真实商品清单不可用，继续使用程序化/CC0 资产：", error?.message || error);
+    console.warn("[rd:assets] Real-product manifest unavailable; continuing with procedural/CC0 assets:", error?.message || error);
   }
 }
 
@@ -321,13 +363,8 @@ function cloneModelMaterial(material, binding, overrides) {
   return copy;
 }
 
-const WALL_PALETTE = [
-  ["#E8E1D4", "暖白"], ["#ADB0A0", "灰橄榄"], ["#CBB8AA", "灰陶粉"],
-  ["#D6D0C4", "浅灰米"], ["#B9C2C4", "雾蓝灰"], ["#EFE6D4", "奶油"],
-];
-
 const MOVABLE_CATEGORIES = new Set([
-  "sofa", "bed", "table", "chair", "table_lamp", "cabinet", "tv", "tv_cabinet", "ac", "toilet", "案例库家具",
+  "sofa", "bed", "table", "chair", "table_lamp", "cabinet", "tv", "tv_cabinet", "ac", "toilet", "catalogFurniture",
 ]);
 
 // ---------------------------------------------------------------------------
@@ -1064,6 +1101,8 @@ function pickLook(weather, daylight, accentLights) {
 export class BlenderWorkbench {
   constructor(canvas, { onSelect, onSceneChange, onAssetMove, lookCalibration = null } = {}) {
     this.canvas = canvas;
+    this.localizedRecords = new Set();
+    activeWorkbenches.add(this);
     this.onSelect = onSelect || (() => {});
     this.onSceneChange = onSceneChange || (() => {});
     this.onAssetMove = onAssetMove || (() => {});
@@ -1134,6 +1173,35 @@ export class BlenderWorkbench {
     // Diagnostics hook for QA / Playwright (read-only usage expected).
     if (typeof window !== "undefined") window.__rdWorkbench = this;
     this.frame = requestAnimationFrame(this.animate);
+  }
+
+  localizeData(data, bindings = {}) {
+    const categoryKey = CATEGORY_LABEL_KEYS[data.category];
+    if (categoryKey) bindings = { ...bindings, categoryLabel: () => t(categoryKey) };
+    i18nBindings.set(data, bindings);
+    this.localizedRecords.add(data);
+    return applyLocalizedData(data);
+  }
+
+  // Shallow userData copies (GLTF instances, procedural vignette parts) must
+  // keep sharing the locale bindings of the record they were copied from.
+  inheritLocalizedData(target, source) {
+    const bindings = i18nBindings.get(source);
+    if (bindings) {
+      i18nBindings.set(target, bindings);
+      this.localizedRecords.add(target);
+      applyLocalizedData(target);
+    }
+    return target;
+  }
+
+  // Re-evaluate every localised userData field in place and let the shell
+  // re-render the outliner / property panel without rebuilding the scene.
+  refreshLocale() {
+    for (const data of this.localizedRecords) applyLocalizedData(data);
+    if (!this.preview) return;
+    this.onSceneChange(this.listObjects(), this.sceneStats());
+    this.onSelect(this.selected?.userData || null);
   }
 
   buildStudioEnvironment() {
@@ -1289,7 +1357,10 @@ export class BlenderWorkbench {
     this.ceilingShell = new THREE.Mesh(new THREE.BoxGeometry(shellWidth, 0.024, shellDepth), makeMaterial("__ceiling"));
     this.ceilingShell.position.set(preview.width_mm / 2000, wallHeight + 0.012, preview.height_mm / 2000);
     this.ceilingShell.name = "Ceiling shell";
-    this.ceilingShell.userData = { id: "ceiling_shell", label: "吊顶底面", category: "吊顶" };
+    this.ceilingShell.userData = this.localizeData(
+      { id: "ceiling_shell", label: "", category: "ceiling" },
+      { label: () => t("workbench.wb.label.ceilingUnderside") },
+    );
     this.ceilingGroup.add(this.ceilingShell);
     this.selectables.push(this.ceilingShell);
     (preview.render.light_fixtures || []).forEach((fixture) => this.addLightFixture(fixture));
@@ -1333,6 +1404,7 @@ export class BlenderWorkbench {
     this.modelRequests = [];
     this.resetModelStatus();
     this.selectables = [];
+    this.localizedRecords.clear();
     this.selected = null;
     this.assetRoots.clear();
     this.moveables = [];
@@ -1369,7 +1441,7 @@ export class BlenderWorkbench {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
     mesh.name = room.name;
-    mesh.userData = { id: room.id, category: "房间", type: room.type, label: room.name };
+    mesh.userData = this.localizeData({ id: room.id, category: "room", type: room.type, label: room.name });
     this.roomsGroup.add(mesh);
     this.selectables.push(mesh);
   }
@@ -1385,11 +1457,14 @@ export class BlenderWorkbench {
     const structure = new THREE.Mesh(new THREE.BoxGeometry(width, thickness, depth), concrete);
     structure.position.set(width / 2, -thickness / 2, depth / 2);
     structure.name = slab.label; structure.receiveShadow = true;
-    structure.userData = { id: slab.id, label: slab.label, category: "结构楼板", thickness_mm: slab.thickness_mm };
+    structure.userData = this.localizeData({ id: slab.id, label: slab.label, category: "structuralSlab", thickness_mm: slab.thickness_mm });
     const floor = new THREE.Mesh(new THREE.BoxGeometry(width, finish, depth), wood);
     floor.position.set(width / 2, finish / 2, depth / 2);
-    floor.name = "木地板完成面"; floor.receiveShadow = true;
-    floor.userData = { id: `${slab.id}_finish`, label: "地板完成面", category: "地板", thickness_mm: slab.finish_thickness_mm, material: slab.finish_material_id };
+    floor.name = "Wood floor finish"; floor.receiveShadow = true;
+    floor.userData = this.localizeData(
+      { id: `${slab.id}_finish`, label: "", category: "floorFinish", thickness_mm: slab.finish_thickness_mm, material: slab.finish_material_id },
+      { label: () => t("workbench.wb.label.floorFinish") },
+    );
     this.floorGroup.add(structure, floor); this.selectables.push(structure, floor);
   }
 
@@ -1406,10 +1481,10 @@ export class BlenderWorkbench {
     mesh.rotation.y = THREE.MathUtils.degToRad(zone.rotation_deg || 0);
     mesh.name = zone.label;
     mesh.receiveShadow = true;
-    mesh.userData = {
-      id: zone.id, label: zone.label, category: "地面饰面分区",
+    mesh.userData = this.localizeData({
+      id: zone.id, label: zone.label, category: "floorZone",
       material: zone.material_id, provenance: zone.provenance, confidence: zone.confidence,
-    };
+    });
     this.floorGroup.add(mesh);
     this.selectables.push(mesh);
   }
@@ -1443,7 +1518,7 @@ export class BlenderWorkbench {
     const baseMaterial = makeMaterial("__wall");
     baseMaterial.color.copy(baseColor);
     if (exterior) baseMaterial.roughness = 0.94;
-    const data = { id: wall.id, category: "墙体", type: wall.kind, label: wall.id, length_m: length.toFixed(3), thickness_mm: wall.thickness_mm || wall.width_mm, start_x: startX, start_z: startZ, end_x: endX, end_z: endZ };
+    const data = this.localizeData({ id: wall.id, category: "wall", type: wall.kind, label: wall.id, length_m: length.toFixed(3), thickness_mm: wall.thickness_mm || wall.width_mm, start_x: startX, start_z: startZ, end_x: endX, end_z: endZ });
     const addPart = (name, from, to, bottom, top) => {
       if (to - from < .03 || top - bottom < .03) return;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(to - from, top - bottom, thickness), baseMaterial.clone());
@@ -1489,7 +1564,10 @@ export class BlenderWorkbench {
       strip.rotation.y = angle;
       strip.receiveShadow = true;
       strip.name = `Skirting ${wall.id} ${sign}`;
-      strip.userData = { id: `skirting_${wall.id}_${sign}`, category: "墙体", label: `踢脚线 ${wall.id}` };
+      strip.userData = this.localizeData(
+        { id: `skirting_${wall.id}_${sign}`, label: "", category: "wall" },
+        { label: () => t("workbench.wb.label.skirting", { id: wall.id }) },
+      );
       this.wallsGroup.add(strip);
     }
   }
@@ -1501,8 +1579,12 @@ export class BlenderWorkbench {
     mesh.position.set(x + width / 2, y + height / 2, z + depth / 2);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.name = label;
-    mesh.userData = { id, label, category, width_m: width.toFixed(2), depth_m: depth.toFixed(2), height_m: height.toFixed(2) };
+    const data = this.localizeData(
+      { id, label: "", category, width_m: width.toFixed(2), depth_m: depth.toFixed(2), height_m: height.toFixed(2) },
+      { label: typeof label === "function" ? label : () => label },
+    );
+    mesh.name = data.label;
+    mesh.userData = data;
     this.furnitureGroup.add(mesh);
     this.selectables.push(mesh);
   }
@@ -1512,14 +1594,14 @@ export class BlenderWorkbench {
     const width = box.maxX - box.minX;
     const depth = box.maxZ - box.minZ;
     if (room.type === "living_room") {
-      this.addBox({ id: `furniture_${room.id}_sofa`, label: "沙发", category: "家具", x: box.minX + width * 0.13, y: 0, z: box.minZ + depth * 0.36, width: Math.min(2.4, width * 0.48), height: 0.74, depth: 0.9, color: 0xb4a68f });
-      this.addBox({ id: `furniture_${room.id}_table`, label: "茶几", category: "家具", x: box.minX + width * 0.30, y: 0, z: box.minZ + depth * 0.62, width: 1.1, height: 0.38, depth: 0.58, color: 0xc9bfad });
+      this.addBox({ id: `furniture_${room.id}_sofa`, label: () => t("workbench.wb.label.sofa"), category: "furniture", x: box.minX + width * 0.13, y: 0, z: box.minZ + depth * 0.36, width: Math.min(2.4, width * 0.48), height: 0.74, depth: 0.9, color: 0xb4a68f });
+      this.addBox({ id: `furniture_${room.id}_table`, label: () => t("workbench.wb.label.coffeeTable"), category: "furniture", x: box.minX + width * 0.30, y: 0, z: box.minZ + depth * 0.62, width: 1.1, height: 0.38, depth: 0.58, color: 0xc9bfad });
     } else if (room.type === "bedroom") {
-      this.addBox({ id: `furniture_${room.id}_bed`, label: `${room.name}床`, category: "家具", x: box.minX + width * 0.14, y: 0, z: box.minZ + depth * 0.15, width: Math.min(1.8, width * 0.60), height: 0.5, depth: Math.min(2.0, depth * 0.66), color: 0xb4a68f });
+      this.addBox({ id: `furniture_${room.id}_bed`, label: () => t("workbench.wb.label.bed", { room: room.name }), category: "furniture", x: box.minX + width * 0.14, y: 0, z: box.minZ + depth * 0.15, width: Math.min(1.8, width * 0.60), height: 0.5, depth: Math.min(2.0, depth * 0.66), color: 0xb4a68f });
     } else if (room.type === "kitchen") {
-      this.addBox({ id: `furniture_${room.id}_counter`, label: "厨房操作台", category: "固定家具", x: box.minX + 0.10, y: 0, z: box.minZ + 0.10, width: Math.min(0.62, width * 0.24), height: 0.90, depth: Math.max(0.8, depth - 0.2), color: 0xe4ded2 });
+      this.addBox({ id: `furniture_${room.id}_counter`, label: () => t("workbench.wb.label.kitchenCounter"), category: "fixedFurniture", x: box.minX + 0.10, y: 0, z: box.minZ + 0.10, width: Math.min(0.62, width * 0.24), height: 0.90, depth: Math.max(0.8, depth - 0.2), color: 0xe4ded2 });
     } else if (room.type === "bathroom") {
-      this.addBox({ id: `furniture_${room.id}_vanity`, label: "浴室柜", category: "固定家具", x: box.minX + 0.12, y: 0, z: box.minZ + 0.12, width: Math.min(0.72, width * 0.45), height: 0.82, depth: 0.48, color: 0x4f3b2d });
+      this.addBox({ id: `furniture_${room.id}_vanity`, label: () => t("workbench.wb.label.bathroomVanity"), category: "fixedFurniture", x: box.minX + 0.12, y: 0, z: box.minZ + 0.12, width: Math.min(0.72, width * 0.45), height: 0.82, depth: 0.48, color: 0x4f3b2d });
     }
   }
 
@@ -1610,16 +1692,19 @@ export class BlenderWorkbench {
     const depth = asset.depth_mm / 1000;
     const height = asset.height_mm / 1000;
     const root = new THREE.Group();
-    const data = {
-      id: asset.id, label: asset.label, category: "案例库家具",
+    const data = this.localizeData({
+      id: asset.id, label: asset.label, category: "catalogFurniture",
       width_m: width.toFixed(2), depth_m: depth.toFixed(2), height_m: height.toFixed(2),
       catalog_id: asset.catalog_id,
       material: asset.material_id,
       material_id: asset.material_id,
-      provenance: asset.provenance === "catalog_placeholder" ? "案例库占位" : "已选择",
+      provenance: "",
       confidence: `${Math.round(asset.confidence * 100)}%`,
-      room: asset.room_name || "-", movable: asset.movable ? "可通过对话移动" : "固定",
-    };
+      room: asset.room_name || "-", movable: "",
+    }, {
+      provenance: () => t(asset.provenance === "catalog_placeholder" ? "workbench.wb.provenance.catalogPlaceholder" : "workbench.wb.provenance.selected"),
+      movable: () => t(asset.movable ? "workbench.wb.movable.canMove" : "workbench.wb.movable.fixed"),
+    });
     root.name = asset.label;
     root.position.set(asset.position.x_mm / 1000, 0, asset.position.y_mm / 1000);
     root.rotation.y = THREE.MathUtils.degToRad(asset.rotation_deg || 0);
@@ -1975,7 +2060,7 @@ export class BlenderWorkbench {
 
   prepareModelTemplate(modelId, gltf) {
     const template = gltf.scene || gltf.scenes?.[0];
-    if (!template) throw new Error(`glTF ${modelId} 不含场景`);
+    if (!template) throw new Error(`glTF ${modelId} has no scene`);
     template.updateMatrixWorld(true);
     let meshCount = 0;
     let triangles = 0;
@@ -1991,10 +2076,10 @@ export class BlenderWorkbench {
         triangles += Math.round(count / 3);
       }
     });
-    if (!meshCount) throw new Error(`glTF ${modelId} 不含可渲染网格`);
+    if (!meshCount) throw new Error(`glTF ${modelId} has no renderable meshes`);
     const box = new THREE.Box3().setFromObject(template);
     const size = box.getSize(new THREE.Vector3());
-    if (!(size.x > 1e-6 && size.y > 1e-6 && size.z > 1e-6)) throw new Error(`glTF ${modelId} 包围盒异常`);
+    if (!(size.x > 1e-6 && size.y > 1e-6 && size.z > 1e-6)) throw new Error(`glTF ${modelId} has an invalid bounding box`);
     return { modelId, template, box, size, meshCount, triangles };
   }
 
@@ -2015,7 +2100,7 @@ export class BlenderWorkbench {
             }
           },
           undefined,
-          (error) => reject(new Error(`无法读取 ${url}（${error?.message || error?.type || error}）`)),
+          (error) => reject(new Error(`Unable to load ${url} (${error?.message || error?.type || error})`)),
         );
       } catch (error) {
         reject(error);
@@ -2067,26 +2152,26 @@ export class BlenderWorkbench {
     let sy;
     let sz;
     if (mode === "stretch") {
-      if (!(targetW > 0 && targetD > 0 && targetH > 0)) throw new Error(`${modelId}: stretch 需要完整目标尺寸`);
+      if (!(targetW > 0 && targetD > 0 && targetH > 0)) throw new Error(`${modelId}: stretch requires a complete target size`);
       sx = targetW / size.x;
       sy = targetH / size.y;
       sz = targetD / size.z;
     } else if (mode === "width") {
-      if (!(targetW > 0)) throw new Error(`${modelId}: width 模式缺少目标宽度`);
+      if (!(targetW > 0)) throw new Error(`${modelId}: width mode requires a target width`);
       sx = sy = sz = targetW / size.x;
     } else if (mode === "height") {
-      if (!(targetH > 0)) throw new Error(`${modelId}: height 模式缺少目标高度`);
+      if (!(targetH > 0)) throw new Error(`${modelId}: height mode requires a target height`);
       sx = sy = sz = targetH / size.y;
     } else if (mode === "depth") {
-      if (!(targetD > 0)) throw new Error(`${modelId}: depth 模式缺少目标深度`);
+      if (!(targetD > 0)) throw new Error(`${modelId}: depth mode requires a target depth`);
       sx = sy = sz = targetD / size.z;
     } else if (mode === "native") {
       sx = sy = sz = Number(fit.scale) > 0 ? Number(fit.scale) : 1;
     } else if (mode === "cover") {
-      if (!(targetW > 0 && targetD > 0 && targetH > 0)) throw new Error(`${modelId}: cover 需要完整目标尺寸`);
+      if (!(targetW > 0 && targetD > 0 && targetH > 0)) throw new Error(`${modelId}: cover requires a complete target size`);
       sx = sy = sz = Math.max(targetW / size.x, targetH / size.y, targetD / size.z);
     } else {
-      if (!(targetW > 0 && targetD > 0 && targetH > 0)) throw new Error(`${modelId}: contain 需要完整目标尺寸`);
+      if (!(targetW > 0 && targetD > 0 && targetH > 0)) throw new Error(`${modelId}: contain requires a complete target size`);
       sx = sy = sz = Math.min(targetW / size.x, targetH / size.y, targetD / size.z);
     }
     const holder = new THREE.Group();
@@ -2116,7 +2201,10 @@ export class BlenderWorkbench {
     const meshes = [];
     instance.holder.traverse((child) => {
       if (!child.isMesh) return;
-      child.userData = { ...data, asset_source: "gltf", model_id: binding.model_id, real_product: Boolean(binding.real_product) };
+      child.userData = this.inheritLocalizedData(
+        { ...data, asset_source: "gltf", model_id: binding.model_id, real_product: Boolean(binding.real_product) },
+        data,
+      );
       meshes.push(child);
     });
     const replaced = new Set();
@@ -2129,7 +2217,10 @@ export class BlenderWorkbench {
     this.selectables = this.selectables.filter((object) => !replaced.has(object));
     if (this.selected && replaced.has(this.selected)) this.selected = null;
     root.add(instance.holder);
-    root.userData = { ...data, asset_source: "gltf", model_id: binding.model_id, model_license: binding.license || "CC0-1.0" };
+    root.userData = this.inheritLocalizedData(
+      { ...data, asset_source: "gltf", model_id: binding.model_id, model_license: binding.license || "CC0-1.0" },
+      data,
+    );
     this.selectables.push(...meshes);
     if (request.kind === "fixture" && request.fixtureEntry) {
       const entry = request.fixtureEntry;
@@ -2165,13 +2256,13 @@ export class BlenderWorkbench {
       try {
         installed = this.installModelRequest(request, templateInfo, generation);
       } catch (error) {
-        console.warn(`[rd:assets] ${modelId} 装配失败，保留程序化占位：${error?.message || error}`);
+        console.warn(`[rd:assets] ${modelId} failed to assemble; keeping the procedural placeholder: ${error?.message || error}`);
         installed = false;
       }
       if (generation === this.modelGeneration) this.settleModelRequest(generation, installed);
     }).catch((error) => {
       if (generation !== this.modelGeneration) return;
-      console.warn(`[rd:assets] ${modelId} 加载失败，保留程序化占位：${error?.message || error}`);
+      console.warn(`[rd:assets] ${modelId} failed to load; keeping the procedural placeholder: ${error?.message || error}`);
       this.settleModelRequest(generation, false);
     });
   }
@@ -2208,13 +2299,13 @@ export class BlenderWorkbench {
     // Procedural oak side table used until (or if) side_table_01 arrives.
     // Same footprint / top height as the CC0 model so the pot sits correctly.
     const group = new THREE.Group();
-    group.name = "边几 · 橡木（程序化回退）";
+    group.name = "Side table · oak (procedural fallback)";
     const oak = makeMaterial("mat_oak");
     const topY = SIDE_TABLE_TOP_M;
     const add = (mesh) => {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.userData = { ...data };
+      mesh.userData = this.inheritLocalizedData({ ...data }, data);
       group.add(mesh);
       return mesh;
     };
@@ -2234,7 +2325,7 @@ export class BlenderWorkbench {
   buildPottedPlantFallback(data) {
     // Procedural haworthia-style rosette in a stoneware pot (fallback only).
     const group = new THREE.Group();
-    group.name = "多肉盆栽 · 程序化回退";
+    group.name = "Succulent planter · procedural fallback";
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.066, 0.112, 28), makeMaterial("__planter"));
     pot.position.y = 0.056;
     const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.014, 24), makeMaterial("__soil"));
@@ -2242,7 +2333,7 @@ export class BlenderWorkbench {
     for (const mesh of [pot, soil]) {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.userData = { ...data };
+      mesh.userData = this.inheritLocalizedData({ ...data }, data);
       group.add(mesh);
     }
     const leafGeo = leafGeometry();
@@ -2261,7 +2352,7 @@ export class BlenderWorkbench {
       leaf.scale.set(width, length, width);
       leaf.castShadow = true;
       leaf.receiveShadow = true;
-      leaf.userData = { ...data };
+      leaf.userData = this.inheritLocalizedData({ ...data }, data);
       group.add(leaf);
     }
     return group;
@@ -2571,7 +2662,7 @@ export class BlenderWorkbench {
       plate.position.set(point.position.x_mm / 1000, (point.elevation_mm ?? 300) / 1000, point.position.y_mm / 1000);
       plate.rotation.y = -Math.atan2(host.end.y_mm - host.start.y_mm, host.end.x_mm - host.start.x_mm);
       plate.name = point.label;
-      plate.userData = { id: `plate_${point.id}`, label: point.label, category: "墙电点位", elevation_mm: point.elevation_mm, kind, system: point.system };
+      plate.userData = this.localizeData({ id: `plate_${point.id}`, label: point.label, category: "wallPoint", elevation_mm: point.elevation_mm, kind, system: point.system });
       this.wallsGroup.add(plate);
       this.selectables.push(plate);
     });
@@ -2583,32 +2674,44 @@ export class BlenderWorkbench {
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(px, py, pz);
         mesh.castShadow = true;
-        mesh.userData = { id: `fixture_${asset.id}`, label, category: "水暖器件", host_asset: asset.label };
+        mesh.userData = this.localizeData(
+          { id: `fixture_${asset.id}`, label: "", category: "plumbingFixture", host_asset: asset.label },
+          { label: typeof label === "function" ? label : () => label },
+        );
         parts.push(mesh); this.selectables.push(mesh);
       };
       if (String(asset.catalog_id || "").startsWith("kitchen_base")) {
         const basin = new THREE.Mesh(roundedBoxGeometry(w * .42, .02, d * .55, .01, 2), makeMaterial("__darkBronze", { metalness: 0.75, roughness: 0.36 }));
         basin.position.set(x, h + 0.002, z - d * .1);
-        basin.userData = { id: `fixture_${asset.id}`, label: "水槽", category: "水暖器件", host_asset: asset.label };
+        basin.userData = this.localizeData(
+          { id: `fixture_${asset.id}`, label: "", category: "plumbingFixture", host_asset: asset.label },
+          { label: () => t("workbench.wb.label.sink") },
+        );
         parts.push(basin); this.selectables.push(basin);
-        push(new THREE.CylinderGeometry(.016, .018, .26, 16), steel, x + w * .26, h + .13, z + d * .30, "水龙头立柱");
+        push(new THREE.CylinderGeometry(.016, .018, .26, 16), steel, x + w * .26, h + .13, z + d * .30, () => t("workbench.wb.label.faucetColumn"));
         const spout = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .20, 16), steel);
         spout.rotation.z = Math.PI / 2;
         spout.position.set(x + w * .26 - .09, h + .25, z + d * .30);
         spout.castShadow = true;
-        spout.userData = { id: `fixture_${asset.id}`, label: "水龙头出水弯管", category: "水暖器件", host_asset: asset.label };
+        spout.userData = this.localizeData(
+          { id: `fixture_${asset.id}`, label: "", category: "plumbingFixture", host_asset: asset.label },
+          { label: () => t("workbench.wb.label.faucetSpout") },
+        );
         parts.push(spout); this.selectables.push(spout);
       } else if (String(asset.catalog_id || "").startsWith("bath_vanity")) {
         const bowl = new THREE.Mesh(new THREE.CylinderGeometry(w * .24, w * .19, .12, 32), porcelain);
         bowl.position.set(x, h + .06, z);
         bowl.castShadow = true;
-        bowl.userData = { id: `fixture_${asset.id}`, label: "台上盆", category: "水暖器件", host_asset: asset.label };
+        bowl.userData = this.localizeData(
+          { id: `fixture_${asset.id}`, label: "", category: "plumbingFixture", host_asset: asset.label },
+          { label: () => t("workbench.wb.label.vesselBasin") },
+        );
         parts.push(bowl); this.selectables.push(bowl);
-        push(new THREE.CylinderGeometry(.014, .014, .20, 16), steel, x, h + .17, z - d * .30, "面盆龙头");
+        push(new THREE.CylinderGeometry(.014, .014, .20, 16), steel, x, h + .17, z - d * .30, () => t("workbench.wb.label.basinFaucet"));
       }
       if (!parts.length) return;
       const root = new THREE.Group();
-      root.name = "水暖器件";
+      root.name = "Plumbing fixtures";
       root.add(...parts);
       const angle = THREE.MathUtils.degToRad(asset.rotation_deg || 0);
       parts.forEach((mesh) => {
@@ -2624,7 +2727,7 @@ export class BlenderWorkbench {
   buildOliveTree(seed) {
     const random = seededRandom(seed);
     const group = new THREE.Group();
-    group.name = "绿植 · 油橄榄";
+    group.name = "Olive tree";
     const potMat = makeMaterial("__planter");
     const soilMat = makeMaterial("__soil");
     const barkMat = makeMaterial("__bark");
@@ -2721,13 +2824,18 @@ export class BlenderWorkbench {
         const [ox, oz] = isDining ? [0, 0] : this.rotatePlan(0, -depth * .62, angle);
         const [swapW, swapD] = Math.abs(Math.sin(angle)) < .7 ? [rugW, rugD] : [rugD, rugW];
         const border = new THREE.Mesh(roundedBoxGeometry(swapW, 0.024, swapD, 0.012, 2), makeMaterial(isDining ? "__rugBorderDining" : "__rugBorder"));
-        border.name = "地毯 · 边框";
+        border.name = "Rug · border";
         border.position.set(x + ox, 0.012, z + oz);
         border.receiveShadow = true;
         border.castShadow = false;
-        border.userData = { id: `rug_${asset.id}`, label: "地毯", category: "软装", size: `${swapW.toFixed(1)} × ${swapD.toFixed(1)} m`, material: isDining ? "灰褐羊毛" : "燕麦羊毛" };
+        border.userData = this.localizeData({
+          id: `rug_${asset.id}`, label: "", category: "softFurnishing", size: `${swapW.toFixed(1)} × ${swapD.toFixed(1)} m`, material: "",
+        }, {
+          label: () => t("workbench.wb.label.rug"),
+          material: () => t(isDining ? "workbench.wb.material.taupeWool" : "workbench.wb.material.oatWool"),
+        });
         const field = new THREE.Mesh(roundedBoxGeometry(swapW - 0.14, 0.014, swapD - 0.14, 0.008, 2), makeMaterial(isDining ? "__rugFieldDining" : "__rugField"));
-        field.name = "地毯 · 绒面";
+        field.name = "Rug · pile";
         field.position.set(x + ox, 0.027, z + oz);
         field.receiveShadow = true;
         field.castShadow = false;
@@ -2753,10 +2861,15 @@ export class BlenderWorkbench {
     const tableZ = z + tz;
     if (tableBinding) {
       const tableRoot = new THREE.Group();
-      tableRoot.name = "橡木边几";
+      tableRoot.name = "Oak side table";
       tableRoot.position.set(tableX, 0, tableZ);
       tableRoot.rotation.y = angle - THREE.MathUtils.degToRad(8);
-      const tableData = { id: `decor_side_table_${asset.id}`, label: "橡木边几", category: "软装", material: "橡木", size: "550 × 450 × 551 mm" };
+      const tableData = this.localizeData({
+        id: `decor_side_table_${asset.id}`, label: "", category: "softFurnishing", material: "", size: "550 × 450 × 551 mm",
+      }, {
+        label: () => t("workbench.wb.label.oakSideTable"),
+        material: () => t("workbench.wb.material.oak"),
+      });
       const tablePlaceholder = this.buildSideTableFallback(tableData);
       tableRoot.add(tablePlaceholder);
       tablePlaceholder.traverse((child) => { if (child.isMesh) this.selectables.push(child); });
@@ -2767,10 +2880,15 @@ export class BlenderWorkbench {
     if (plantBinding) {
       const [px, pz] = this.rotatePlan(0.035, -0.03, angle);
       const plantRoot = new THREE.Group();
-      plantRoot.name = "多肉盆栽";
+      plantRoot.name = "Succulent planter";
       plantRoot.position.set(tableX + px, SIDE_TABLE_TOP_M, tableZ + pz);
       plantRoot.rotation.y = angle + THREE.MathUtils.degToRad(28);
-      const plantData = { id: `plant_${asset.id}`, label: "多肉盆栽 · 边几组合", category: "软装", material: "多肉 / 陶盆", height_m: "0.34" };
+      const plantData = this.localizeData({
+        id: `plant_${asset.id}`, label: "", category: "softFurnishing", material: "", height_m: "0.34",
+      }, {
+        label: () => t("workbench.wb.label.succulentPlanterSet"),
+        material: () => t("workbench.wb.material.succulentCeramicPot"),
+      });
       const plantPlaceholder = this.buildPottedPlantFallback(plantData);
       plantRoot.add(plantPlaceholder);
       plantPlaceholder.traverse((child) => { if (child.isMesh) this.selectables.push(child); });
@@ -2893,7 +3011,7 @@ export class BlenderWorkbench {
     const [localDx, localDz] = this.insideOffset(opening);
     const inward = localDz < 0 ? -1 : 1;
     const root = new THREE.Group();
-    root.name = "窗帘";
+    root.name = "Curtains";
     root.position.set(x, 0, z);
     root.rotation.y = THREE.MathUtils.degToRad(opening.rotation_deg || 0);
     const rodY = top + 0.085;
@@ -2911,7 +3029,10 @@ export class BlenderWorkbench {
       finial.position.set(localDx + sign * side.rodHalf, rodY, localDz);
       root.add(finial);
     }
-    const data = { id: `curtain_${opening.id}`, label: "亚麻窗帘", category: "软装", width_m: width.toFixed(2) };
+    const data = this.localizeData(
+      { id: `curtain_${opening.id}`, label: "", category: "softFurnishing", width_m: width.toFixed(2) },
+      { label: () => t("workbench.wb.label.linenCurtain") },
+    );
     const panelTop = rodY - 0.015, panelBottom = 0.025;
     const panelHeight = panelTop - panelBottom;
     for (const [sign, side] of [[-1, leftSide], [1, rightSide]]) {
@@ -2919,7 +3040,7 @@ export class BlenderWorkbench {
       if (panelWidth <= 0.001) continue;
       const geometry = pleatedPanelGeometry(panelWidth, panelHeight, 6, 0.052, 34);
       const panel = new THREE.Mesh(geometry, linen);
-      panel.name = "亚麻帘片";
+      panel.name = "Linen curtain panel";
       panel.position.set(localDx + sign * side.panelCenter, panelBottom, localDz);
       panel.castShadow = true;
       panel.receiveShadow = true;
@@ -2929,7 +3050,7 @@ export class BlenderWorkbench {
     }
     const sheerGeometry = pleatedPanelGeometry(Math.max(0.02, layout.sheerWidth), panelHeight - 0.04, 11, 0.018, 44);
     const sheerPanel = new THREE.Mesh(sheerGeometry, sheer);
-    sheerPanel.name = "亚麻纱帘";
+    sheerPanel.name = "Linen sheer curtain";
     // Offset the sheer further into the room whichever local Z sign is inward;
     // a fixed +35 mm pushed the bed sheer (inward = -Z) back into the wall.
     sheerPanel.position.set(localDx, panelBottom + 0.02, localDz + inward * 0.035);
@@ -2944,7 +3065,12 @@ export class BlenderWorkbench {
     const z = opening.position.y_mm / 1000;
     const width = Math.min(3.2, opening.width_mm / 1000);
     const root = new THREE.Group();
-    const data = { id: opening.id, label: opening.is_entry ? "入户防盗大门" : opening.kind === "door" ? "门框与开启门扇" : "窗框与玻璃", category: opening.is_entry ? "入户门" : "门窗", width_mm: opening.width_mm, height_mm: opening.height_mm, sill_height_mm: opening.sill_height_mm ?? "-", host_wall: opening.host_wall_id || "-", host_wall_angle: `${opening.rotation_deg || 0}°`, validation: opening.validation_status || "pass", validation_issues: (opening.validation_issues || []).join("；") || "-", source_entity_ids: (opening.source_entity_ids || []).join(", ") || "-", plan_x: x, plan_z: z };
+    const data = this.localizeData({
+      id: opening.id, label: "", category: opening.is_entry ? "entryDoor" : "openings", width_mm: opening.width_mm, height_mm: opening.height_mm, sill_height_mm: opening.sill_height_mm ?? "-", host_wall: opening.host_wall_id || "-", host_wall_angle: `${opening.rotation_deg || 0}°`, validation: opening.validation_status || "pass", validation_issues: "", source_entity_ids: (opening.source_entity_ids || []).join(", ") || "-", plan_x: x, plan_z: z,
+    }, {
+      label: () => t(opening.is_entry ? "workbench.wb.label.entrySecurityDoor" : opening.kind === "door" ? "workbench.wb.label.doorFrameAndLeaf" : "workbench.wb.label.windowFrameAndGlass"),
+      validation_issues: () => (opening.validation_issues || []).join(t("workbench.wb.list.semicolon")) || "-",
+    });
     root.position.set(x, 0, z);
     root.rotation.y = THREE.MathUtils.degToRad(opening.rotation_deg || 0);
     const wood = opening.is_entry ? makeMaterial("__entryWood") : makeMaterial("mat_walnut");
@@ -2957,24 +3083,24 @@ export class BlenderWorkbench {
     };
     if (opening.kind === "door") {
       const frameHeight = opening.height_mm / 1000;
-      add("左门套", [.07, frameHeight, .12], [-width / 2, frameHeight / 2, 0], wood);
-      add("右门套", [.07, frameHeight, .12], [width / 2, frameHeight / 2, 0], wood);
-      add("上门套", [width + .14, .07, .12], [0, frameHeight, 0], wood);
-      const leaf = add("开启门扇", [Math.max(.45, width - .10), 2.04, .045], [-width * .17, 1.02, -width * .20], wood);
+      add("Door casing · left", [.07, frameHeight, .12], [-width / 2, frameHeight / 2, 0], wood);
+      add("Door casing · right", [.07, frameHeight, .12], [width / 2, frameHeight / 2, 0], wood);
+      add("Door casing · head", [width + .14, .07, .12], [0, frameHeight, 0], wood);
+      const leaf = add("Door leaf (open)", [Math.max(.45, width - .10), 2.04, .045], [-width * .17, 1.02, -width * .20], wood);
       leaf.rotation.y = THREE.MathUtils.degToRad(-28);
       if (opening.is_entry) {
-        add("智能门锁", [.045, .28, .07], [width * .28, 1.05, -.09], metal);
-        add("入户门槛", [width + .08, .035, .18], [0, .018, 0], metal);
+        add("Smart lock", [.045, .28, .07], [width * .28, 1.05, -.09], metal);
+        add("Entry threshold", [width + .08, .035, .18], [0, .018, 0], metal);
       }
     } else {
       const sill = (opening.sill_height_mm ?? 900) / 1000, height = opening.height_mm / 1000, center = sill + height / 2;
-      const glassMesh = add("窗玻璃", [width - .10, height - .10, .025], [0, center, 0], glass);
+      const glassMesh = add("Window glass", [width - .10, height - .10, .025], [0, center, 0], glass);
       glassMesh.castShadow = false;
-      add("左窗框", [.055, height, .10], [-width / 2, center, 0], wood);
-      add("右窗框", [.055, height, .10], [width / 2, center, 0], wood);
-      add("上窗框", [width, .055, .10], [0, sill + height, 0], wood);
-      add("窗台", [width + .10, .06, .18], [0, sill, 0], wood);
-      add("中梃", [.045, height - .06, .10], [0, center, 0], wood);
+      add("Window frame · left", [.055, height, .10], [-width / 2, center, 0], wood);
+      add("Window frame · right", [.055, height, .10], [width / 2, center, 0], wood);
+      add("Window frame · head", [width, .055, .10], [0, sill + height, 0], wood);
+      add("Window sill", [width + .10, .06, .18], [0, sill, 0], wood);
+      add("Window mullion", [.045, height - .06, .10], [0, center, 0], wood);
     }
     root.userData = data;
     this.openingsGroup.add(root);
@@ -3030,7 +3156,12 @@ export class BlenderWorkbench {
     rail(width * .48, runEnd, runStart, totalHeight * .5, totalHeight);
     root.position.set(stair.center.x_mm / 1000, 0, stair.center.y_mm / 1000);
     root.rotation.y = THREE.MathUtils.degToRad(stair.orientation_deg || 0);
-    root.userData = { id: stair.id, label: "双跑楼梯", category: "楼梯", steps: steps * 2, floor_height_mm: stair.floor_height_mm, provenance: stair.provenance === "source_drawing" ? "源图识别" : "规则建议" };
+    root.userData = this.localizeData({
+      id: stair.id, label: "", category: "stairs", steps: steps * 2, floor_height_mm: stair.floor_height_mm, provenance: "",
+    }, {
+      label: () => t("workbench.wb.label.doubleFlightStair"),
+      provenance: () => t(stair.provenance === "source_drawing" ? "workbench.wb.provenance.stairSourceDrawing" : "workbench.wb.provenance.ruleSuggestion"),
+    });
     root.traverse((object) => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; object.userData = root.userData; } });
     this.stairsGroup.add(root);
     this.selectables.push(...root.children.filter((object) => object.isMesh));
@@ -3043,7 +3174,7 @@ export class BlenderWorkbench {
     mesh.rotation.y = THREE.MathUtils.degToRad(zone.rotation_deg || 0);
     mesh.name = zone.label;
     mesh.receiveShadow = true;
-    mesh.userData = { id: zone.id, label: zone.label, category: "吊顶", elevation_mm: zone.elevation_mm, drop_mm: zone.drop_mm };
+    mesh.userData = this.localizeData({ id: zone.id, label: zone.label, category: "ceiling", elevation_mm: zone.elevation_mm, drop_mm: zone.drop_mm });
     this.ceilingGroup.add(mesh); this.selectables.push(mesh);
   }
 
@@ -3057,10 +3188,14 @@ export class BlenderWorkbench {
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.028, 28), lensMaterial);
     lens.position.set(x, elevation, z);
     lens.name = fixture.label;
-    lens.userData = { id: fixture.id, label: fixture.label, category: "灯具", group: fixture.group === "accent" ? "重点照明" : "基础照明", kind: fixture.kind, power_w: fixture.power_w };
+    lens.userData = this.localizeData({
+      id: fixture.id, label: fixture.label, category: "lighting", group: "", kind: fixture.kind, power_w: fixture.power_w,
+    }, {
+      group: () => t(fixture.group === "accent" ? "workbench.wb.lightGroup.accent" : "workbench.wb.lightGroup.general"),
+    });
     const trim = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.028, radius + 0.03, 0.018, 28), makeMaterial("__bronze"));
     trim.position.copy(lens.position); trim.position.y += 0.022;
-    trim.name = `${fixture.label} 灯杯`;
+    trim.name = `${fixture.label} · trim`;
     trim.userData = lens.userData;
     const light = new THREE.PointLight(enabledColor, fixture.power_w * 1.9, 8.5, 1.8);
     light.position.copy(lens.position); light.position.y -= .12; light.castShadow = false;
@@ -3076,7 +3211,7 @@ export class BlenderWorkbench {
       // Keep the procedural lens + trim as a placeholder inside a local root;
       // the GLTF pendant replaces them and hangs from the ceiling underside.
       const root = new THREE.Group();
-      root.name = `${fixture.label} · 吊灯`;
+      root.name = `${fixture.label} · pendant`;
       root.position.set(x, 0, z);
       lens.position.set(0, elevation, 0);
       trim.position.set(0, elevation + 0.022, 0);
@@ -3111,7 +3246,12 @@ export class BlenderWorkbench {
     const material = new THREE.MeshStandardMaterial({ color: SYSTEM_COLORS[route.system], roughness: 0.42, metalness: 0.08 });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = route.label;
-    mesh.userData = { id: route.id, label: route.label, category: "MEP 管线", system: route.system, route_kind: route.route_kind, circuit_id: route.circuit_id || "-", knowledge_refs: (route.knowledge_refs || []).join("、") || "-", provenance: route.provenance === "source_drawing" ? "源图" : "规则建议", confidence: `${Math.round(route.confidence * 100)}%`, diameter_mm: route.diameter_mm || "-", slope: route.slope ?? "-" };
+    mesh.userData = this.localizeData({
+      id: route.id, label: route.label, category: "mepRoute", system: route.system, route_kind: route.route_kind, circuit_id: route.circuit_id || "-", knowledge_refs: "", provenance: "", confidence: `${Math.round(route.confidence * 100)}%`, diameter_mm: route.diameter_mm || "-", slope: route.slope ?? "-",
+    }, {
+      knowledge_refs: () => (route.knowledge_refs || []).join(t("workbench.wb.list.enumeration")) || "-",
+      provenance: () => t(route.provenance === "source_drawing" ? "workbench.wb.provenance.routeSourceDrawing" : "workbench.wb.provenance.ruleSuggestion"),
+    });
     this.mepGroup.add(mesh);
     this.selectables.push(mesh);
   }
@@ -3336,6 +3476,7 @@ export class BlenderWorkbench {
     this.resizeObserver.disconnect();
     this.controls.dispose();
     this.clearRoot();
+    activeWorkbenches.delete(this);
     this.renderer.dispose();
     if (typeof window !== "undefined" && window.__rdWorkbench === this) delete window.__rdWorkbench;
   }

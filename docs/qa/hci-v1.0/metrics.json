@@ -1,0 +1,265 @@
+{
+  "metrics": [
+    {
+      "shot": "workbench-zh-1440x900.png",
+      "viewport": "1440x900",
+      "locale": "zh-CN",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "zh-CN",
+      "title": "住宅设计工作台",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "blurredVisible": 4,
+      "blurredSelectors": [
+        "aside.project-rail",
+        "main.conversation-panel",
+        "section.preview-panel",
+        "div#cad-coordinate.viewport-badge"
+      ],
+      "pressedLocales": [
+        "zh-CN",
+        "zh-CN",
+        "zh-CN"
+      ],
+      "localeSwitchCount": 3,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    },
+    {
+      "shot": "workbench-zh-1280x800.png",
+      "viewport": "1280x800",
+      "locale": "zh-CN",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "zh-CN",
+      "title": "住宅设计工作台",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "blurredVisible": 4,
+      "blurredSelectors": [
+        "aside.project-rail",
+        "main.conversation-panel",
+        "section.preview-panel",
+        "div#cad-coordinate.viewport-badge"
+      ],
+      "pressedLocales": [
+        "zh-CN",
+        "zh-CN",
+        "zh-CN"
+      ],
+      "localeSwitchCount": 3,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    },
+    {
+      "shot": "workbench-zh-390x844.png",
+      "viewport": "390x844",
+      "locale": "zh-CN",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "zh-CN",
+      "title": "住宅设计工作台",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "blurredVisible": 1,
+      "blurredSelectors": [
+        "main.conversation-panel"
+      ],
+      "pressedLocales": [
+        "zh-CN",
+        "zh-CN",
+        "zh-CN"
+      ],
+      "localeSwitchCount": 3,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    },
+    {
+      "shot": "workbench-en-1440x900.png",
+      "viewport": "1440x900",
+      "locale": "en-US",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "en-US",
+      "title": "Residential Design Workbench",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "blurredVisible": 4,
+      "blurredSelectors": [
+        "aside.project-rail",
+        "main.conversation-panel",
+        "section.preview-panel",
+        "div#cad-coordinate.viewport-badge"
+      ],
+      "pressedLocales": [
+        "en-US",
+        "en-US",
+        "en-US"
+      ],
+      "localeSwitchCount": 3,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    },
+    {
+      "shot": "workbench-en-1280x800.png",
+      "viewport": "1280x800",
+      "locale": "en-US",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "en-US",
+      "title": "Residential Design Workbench",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "blurredVisible": 4,
+      "blurredSelectors": [
+        "aside.project-rail",
+        "main.conversation-panel",
+        "section.preview-panel",
+        "div#cad-coordinate.viewport-badge"
+      ],
+      "pressedLocales": [
+        "en-US",
+        "en-US",
+        "en-US"
+      ],
+      "localeSwitchCount": 3,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    },
+    {
+      "shot": "workbench-en-390x844.png",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "en-US",
+      "title": "Residential Design Workbench",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "blurredVisible": 1,
+      "blurredSelectors": [
+        "main.conversation-panel"
+      ],
+      "pressedLocales": [
+        "en-US",
+        "en-US",
+        "en-US"
+      ],
+      "localeSwitchCount": 3,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    },
+    {
+      "shot": "plugins-zh-1440x900.png",
+      "viewport": "1440x900",
+      "locale": "zh-CN",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "zh-CN",
+      "title": "插件工作台",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "blurredVisible": 4,
+      "blurredSelectors": [
+        "header.top",
+        "aside.rail",
+        "section.workspace",
+        "aside.side"
+      ],
+      "pressedLocales": [
+        "zh-CN"
+      ],
+      "localeSwitchCount": 1,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    },
+    {
+      "shot": "plugins-en-1440x900.png",
+      "viewport": "1440x900",
+      "locale": "en-US",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "en-US",
+      "title": "Plugin Workbench",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "blurredVisible": 4,
+      "blurredSelectors": [
+        "header.top",
+        "aside.rail",
+        "section.workspace",
+        "aside.side"
+      ],
+      "pressedLocales": [
+        "en-US"
+      ],
+      "localeSwitchCount": 1,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    },
+    {
+      "shot": "remote-assets-zh-1440x900.png",
+      "viewport": "1440x900",
+      "locale": "zh-CN",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "zh-CN",
+      "title": "远程家具素材 · 流式加载",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "blurredVisible": 6,
+      "blurredSelectors": [
+        "header.top",
+        "aside.panel",
+        "div.hud",
+        "div.toolbar",
+        "div.empty-card",
+        "div.stats"
+      ],
+      "pressedLocales": [
+        "zh-CN"
+      ],
+      "localeSwitchCount": 1,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    },
+    {
+      "shot": "remote-assets-en-1440x900.png",
+      "viewport": "1440x900",
+      "locale": "en-US",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 (0x00001B81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lang": "en-US",
+      "title": "Remote Furniture Assets · Streaming Load",
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "blurredVisible": 6,
+      "blurredSelectors": [
+        "header.top",
+        "aside.panel",
+        "div.hud",
+        "div.toolbar",
+        "div.empty-card",
+        "div.stats"
+      ],
+      "pressedLocales": [
+        "en-US"
+      ],
+      "localeSwitchCount": 1,
+      "glass1": "rgba(255, 255, 255, .58)",
+      "radiusLg": "20px",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"HarmonyOS Sans SC\", \"Segoe UI",
+      "rawKeys": []
+    }
+  ],
+  "pageErrors": []
+}
