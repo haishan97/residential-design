@@ -74,10 +74,6 @@ docker compose up --build
 | --- | --- |
 | ![Bedroom](docs/showcase/assets/05_cycles_final_bedroom.png) | ![Overview](docs/showcase/assets/06_cycles_final_overview.png) |
 
-| EEVEE Next vs Cycles | CAD workbench |
-| --- | --- |
-| ![EEVEE vs Cycles](docs/showcase/assets/07_eevee_vs_cycles.png) | ![CAD workbench](docs/showcase/assets/01_cad_workspace.png) |
-
 ![Plugin workbench](docs/showcase/assets/02_plugins.png)
 
 ## Key Code

@@ -74,10 +74,6 @@ docker compose up --build
 | --- | --- |
 | ![卧室](docs/showcase/assets/05_cycles_final_bedroom.png) | ![鸟瞰](docs/showcase/assets/06_cycles_final_overview.png) |
 
-| EEVEE Next 与 Cycles 对比 | CAD 工作台 |
-| --- | --- |
-| ![EEVEE 与 Cycles 对比](docs/showcase/assets/07_eevee_vs_cycles.png) | ![CAD 工作台](docs/showcase/assets/01_cad_workspace.png) |
-
 ![插件工作台](docs/showcase/assets/02_plugins.png)
 
 ## 关键代码
