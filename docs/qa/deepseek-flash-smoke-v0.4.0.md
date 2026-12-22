@@ -38,6 +38,9 @@
   - 餐桌 → `dining_table_6`
   - 电视柜 → `tv_cabinet_1800`
 - WebGL 与 Blender 原生渲染均按 `approved 真实商品 → 运行时程序化资产 → 随包 CC0 → 程序化几何` 优先级加载；资产 ID 变为 `user_801b514974d4`（沙发）、`user_80a39fe327f6`（床）、`user_c04acfdd3f8a`（餐桌）、`user_b7f4f0e6aedf`（电视柜）。
+- WebGL 复核（Playwright + ANGLE D3D11）：模型加载 `10/10`、`0 failed`；实际使用新资产的实例为 `procedural:user_c04acfdd3f8a`（餐桌）×2、`procedural:user_80a39fe327f6`（床）×3；主沙发由已批准的 Wayfair 真实商品模型优先覆盖。
+- Blender 原生渲染复核（2026-12-23）：EEVEE standard、5 机位、约 **50.6 s**，`ok=true`；保存的 `.blend` 含 950 个对象，其中 `procedural:user_c04acfdd3f8a` 2 个网格、`procedural:user_80a39fe327f6` 3 个网格，以及 Wayfair 沙发 9 个网格、CC0 单椅 2 个网格；渲染后 CPU 56.3°C。
+- 穿模审计复核（当前 `main`）：`scripts/audit_clipping.py --areas 90 128 160 --strict-external` 退出码 0；三个户型 `violations_total=0`、S1/S2/S3 均为 0、设计性叠放白名单 13 项。
 
 ## 4. 复现与安全
 
