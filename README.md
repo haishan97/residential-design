@@ -4,7 +4,7 @@
 
 Natural-language residential design workbench. One brief becomes a reviewable floor plan, an interactive 3D home, and a path-traced render.
 
-![Cycles path-traced living room](docs/publicity/assets/03_cycles_final_living.png)
+![Cycles path-traced living room](docs/showcase/assets/03_cycles_final_living.png)
 
 <sub>Computer-generated image (Blender 5.2, Cycles GPU, 1600×1024). Not a photograph.</sub>
 
@@ -20,7 +20,7 @@ Natural-language residential design workbench. One brief becomes a reviewable fl
 
 ## Architecture
 
-![Architecture](docs/publicity/assets/08_architecture.png)
+![Architecture](docs/showcase/assets/08_architecture.png)
 
 | Layer | Responsibility | Key modules |
 | --- | --- | --- |
@@ -68,17 +68,17 @@ docker compose up --build
 
 | Cycles GPU · living room | Cycles GPU · dining |
 | --- | --- |
-| ![Living room](docs/publicity/assets/03_cycles_final_living.png) | ![Dining](docs/publicity/assets/04_cycles_final_dining.png) |
+| ![Living room](docs/showcase/assets/03_cycles_final_living.png) | ![Dining](docs/showcase/assets/04_cycles_final_dining.png) |
 
 | Cycles GPU · bedroom | Cycles GPU · overview |
 | --- | --- |
-| ![Bedroom](docs/publicity/assets/05_cycles_final_bedroom.png) | ![Overview](docs/publicity/assets/06_cycles_final_overview.png) |
+| ![Bedroom](docs/showcase/assets/05_cycles_final_bedroom.png) | ![Overview](docs/showcase/assets/06_cycles_final_overview.png) |
 
 | EEVEE Next vs Cycles | CAD workbench |
 | --- | --- |
-| ![EEVEE vs Cycles](docs/publicity/assets/07_eevee_vs_cycles.png) | ![CAD workbench](docs/publicity/assets/01_cad_workspace.png) |
+| ![EEVEE vs Cycles](docs/showcase/assets/07_eevee_vs_cycles.png) | ![CAD workbench](docs/showcase/assets/01_cad_workspace.png) |
 
-![Plugin workbench](docs/publicity/assets/02_plugins.png)
+![Plugin workbench](docs/showcase/assets/02_plugins.png)
 
 ## Key Code
 
@@ -155,7 +155,6 @@ residential-design/
 - [Real-product asset specification](docs/assets/real-product-asset-spec.md)
 - [Public release compliance](docs/legal/public-release-compliance.md)
 - [External asset and interface handoff](docs/handoff/README.md)
-- [Publicity brief](docs/publicity/README.md)
 - [Git guide (Chinese)](docs/onboarding/零基础Git上手指南.md)
 - [Development manual](docs/development-manual.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)

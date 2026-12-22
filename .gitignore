@@ -53,3 +53,6 @@ platforms/android/debug.keystore
 
 # Local tool ignores
 .zcodeignore
+
+# Publicity materials stay local (not published to GitHub)
+docs/publicity/

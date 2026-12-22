@@ -4,7 +4,7 @@
 
 自然语言驱动的住宅设计工作台。一句话需求，生成可审查的平面图、可交互的三维住宅与路径追踪渲染图。
 
-![Cycles 路径追踪客厅](docs/publicity/assets/03_cycles_final_living.png)
+![Cycles 路径追踪客厅](docs/showcase/assets/03_cycles_final_living.png)
 
 <sub>计算机生成图像（Blender 5.2，Cycles GPU，1600×1024），非实景照片。</sub>
 
@@ -20,7 +20,7 @@
 
 ## 架构
 
-![架构图](docs/publicity/assets/08_architecture.png)
+![架构图](docs/showcase/assets/08_architecture.png)
 
 | 层 | 职责 | 关键模块 |
 | --- | --- | --- |
@@ -68,17 +68,17 @@ docker compose up --build
 
 | Cycles GPU · 客厅 | Cycles GPU · 餐区 |
 | --- | --- |
-| ![客厅](docs/publicity/assets/03_cycles_final_living.png) | ![餐区](docs/publicity/assets/04_cycles_final_dining.png) |
+| ![客厅](docs/showcase/assets/03_cycles_final_living.png) | ![餐区](docs/showcase/assets/04_cycles_final_dining.png) |
 
 | Cycles GPU · 卧室 | Cycles GPU · 鸟瞰 |
 | --- | --- |
-| ![卧室](docs/publicity/assets/05_cycles_final_bedroom.png) | ![鸟瞰](docs/publicity/assets/06_cycles_final_overview.png) |
+| ![卧室](docs/showcase/assets/05_cycles_final_bedroom.png) | ![鸟瞰](docs/showcase/assets/06_cycles_final_overview.png) |
 
 | EEVEE Next 与 Cycles 对比 | CAD 工作台 |
 | --- | --- |
-| ![EEVEE 与 Cycles 对比](docs/publicity/assets/07_eevee_vs_cycles.png) | ![CAD 工作台](docs/publicity/assets/01_cad_workspace.png) |
+| ![EEVEE 与 Cycles 对比](docs/showcase/assets/07_eevee_vs_cycles.png) | ![CAD 工作台](docs/showcase/assets/01_cad_workspace.png) |
 
-![插件工作台](docs/publicity/assets/02_plugins.png)
+![插件工作台](docs/showcase/assets/02_plugins.png)
 
 ## 关键代码
 
@@ -155,7 +155,6 @@ residential-design/
 - [真实商品资产规范](docs/assets/real-product-asset-spec.md)
 - [公开合规评估](docs/legal/public-release-compliance.md)
 - [外部资产与接口对接单](docs/handoff/README.md)
-- [宣传部素材清单](docs/publicity/README.md)
 - [Git 上手指南](docs/onboarding/零基础Git上手指南.md)
 - [开发手册](docs/development-manual.md)
 - [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [行为准则](CODE_OF_CONDUCT.md)
