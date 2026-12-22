@@ -50,5 +50,5 @@
 - 写实方案与实测：`docs/rendering/realism-plan.md`（§8 实机记录：EEVEE、Cycles、glTF 导入、边几多肉、3DGS 能力）。
 - 资产与地板库：`docs/assets/README.md`、`docs/assets/flooring-library.md`、`docs/assets/real-product-asset-spec.md`。
 - 品牌选品：`docs/sourcing/brand-sourcing.md`。
-- 外部协作对接单：`handoff/资产部/`（Word / PDF / Markdown + 模板）。
+- 外部协作对接单：`handoff/assets/`（Word / PDF / Markdown + 模板）。
 - 发布产物：`dist/update_manifest.json`（大小 / sha256 的单一事实源）。

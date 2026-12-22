@@ -34,7 +34,7 @@
 | 品牌商品公开检索快照（21 条：家具 13 / 地板 8） | `src/residential_design/data/brand_catalog.json` | 公开可见的名称、型号、规格、价格、来源 URL；**无商品图、无 3D 模型**；每条 `authorization_status=public_reference_only`，文件头含 `notice / authorization_notice / usage_policy` | 指名性引用公开事实，风险较低；但价格/库存有时效性，不得暗示合作或授权 | 保留作为技术演示数据；README 与文档加免责声明；宣传物料不展示具体品牌与价格 |
 | 地板品牌参考规格（7 条） | `flooring_library.json → brand_references` | 仅品牌、系列、型号、规格文字；**没有品牌实物贴图**，6 套贴图全部为 CC0 | 低 | 保留；文档注明"参考规格、贴图待授权替换" |
 | QA 截图 `docs/qa/v0.4.0/06_plugins_brand_sourcing_1440.png` | `docs/qa/` | 界面演示，含"源氏木语 / H314R01 / ¥1,045 / 顾家"等公开快照文字 | 低–中（公开事实的界面呈现） | 保留为 QA 证据，**但列入宣传禁用素材**；如法务认为不妥可替换为脱敏截图 |
-| 对接单（Word/PDF/MD）中的品牌示例 | `handoff/资产部/` | 授权字段填写示例，含品牌名/型号 | 低 | 保留；宣传物料不整页展示对接单 |
+| 对接单（Word/PDF/MD）中的品牌示例 | `handoff/assets/` | 授权字段填写示例，含品牌名/型号 | 低 | 保留；宣传物料不整页展示对接单 |
 | 文档/评审记录中的品牌名 | `docs/` | 讨论与验收记录 | 低 | 保留；统一免责声明 |
 
 ### 2.3 真实商品资产库（关键结论，2026-12-22 11:05 更新）
@@ -47,7 +47,7 @@
   - 公开处理：**可以随仓库公开**，前提是 `THIRD_PARTY_NOTICES.md` §2.3 的版权声明、许可链接、修改说明随仓库/发行包保留；`scripts/public_release_audit.py` 已把它纳入自动校验。
 - 其余真实商品（淘宝/京东等）与品牌地板实物贴图：**目前不在仓库内**；后续必须经 `scripts/import_real_asset.py` 入库（授权证据、许可范围、到期日、授权人、人工 `--approve`），且只有 `status=approved + render_gate.eligible` 才会被 WebGL/Blender 渲染。资产部若制作了其他品牌资产，在确认许可前不得提交。
 - **重要**：`license_scope.allowed_redistribution` 决定该资产能否随开源仓库再分发。CC BY 4.0 允许再分发（须署名）；若品牌授权仅限"内部使用/效果图展示"（`allowed_redistribution = false`），则该资产只能留在本地 `incoming/` 或私有库，**不得提交到公开仓库**。
-- **宣传口径**：按项目负责人要求，资产部制作的其他品牌资产（包括上述 Wayfair 沙发）**不进入宣传视频/海报**；`handoff/宣传部/assets/` 只收录入库前（纯 CC0/程序化场景）的渲染成图与界面截图。当前工作台旗舰项目已绑定 Wayfair 沙发，**请勿直接录屏当前工作台作为宣传素材**，除非先撤回真实资产或使用隔离的 CC0 演示环境。
+- **宣传口径**：按项目负责人要求，资产部制作的其他品牌资产（包括上述 Wayfair 沙发）**不进入宣传视频/海报**；`handoff/publicity/assets/` 只收录入库前（纯 CC0/程序化场景）的渲染成图与界面截图。当前工作台旗舰项目已绑定 Wayfair 沙发，**请勿直接录屏当前工作台作为宣传素材**，除非先撤回真实资产或使用隔离的 CC0 演示环境。
 
 ### 2.4 本地存在但不进公开仓库的内容（风险源）
 
@@ -82,8 +82,8 @@
 
 ### 3.3 文档与宣传
 
-- `handoff/宣传部/` 提供《宣传部演示视频与宣传物料素材对接清单》，含**禁用素材清单**（品牌资产、品牌选品结果截图、`测试/` 资料、真实授权书、`.env` 等）；
-- `handoff/宣传部/assets/` 只放已确认可公开的素材（CC0 渲染成图、界面截图、对比图、架构图）。
+- `handoff/publicity/` 提供《宣传部演示视频与宣传物料素材对接清单》，含**禁用素材清单**（品牌资产、品牌选品结果截图、`测试/` 资料、真实授权书、`.env` 等）；
+- `handoff/publicity/assets/` 只放已确认可公开的素材（CC0 渲染成图、界面截图、对比图、架构图）。
 
 ### 3.4 事件响应（Takedown）
 
@@ -116,7 +116,7 @@
 1. **许可选择**：是否同意代码以 Apache-2.0 发布、文档随项目许可；是否需要为品牌素材单独制定 CLA/贡献者许可协议。
 2. **商标与指名性使用**：`brand_catalog.json` 中的品牌名称、型号、价格、来源 URL 是否可保留；"品牌选品"功能展示真实品牌名/价格是否需额外免责声明；是否需要在 UI 显著位置标注"非官方、仅供参考、不构成授权或合作"。
 3. **宣传物料**：宣传部视频/海报能否出现品牌名、品牌选品结果界面（当前建议：**不出现**，见宣传清单）；如确需出现，请确认使用方式。
-4. **资产部授权书模板**：现有 `handoff/资产部/` 要求 `allowed_commercial_use / allowed_derivative / allowed_redistribution / territory / expires_at / authorized_by / authorization_evidence` 是否足够；对开源仓库而言，只有 `allowed_redistribution=true` 的素材才能随仓库公开——建议在授权书中明确区分"内部使用/宣传展示/开源再分发"。
+4. **资产部授权书模板**：现有 `handoff/assets/` 要求 `allowed_commercial_use / allowed_derivative / allowed_redistribution / territory / expires_at / authorized_by / authorization_evidence` 是否足够；对开源仓库而言，只有 `allowed_redistribution=true` 的素材才能随仓库公开——建议在授权书中明确区分"内部使用/宣传展示/开源再分发"。
 5. **第三方素材**：Poly Haven CC0、three.js MIT、Lucide ISC、Khronos CC BY 4.0 的署名与使用方式是否合规；`THIRD_PARTY_NOTICES.md` 是否满足要求。
 6. **外部智能体平台与智能体**：`` 中平台地址、APPID、模型名、提示词的公开是否获得平台/学校许可；是否需要脱敏。
 7. **宣传用语**：避免"最先进/第一/完全替代设计师/100% 真实"等绝对化或误导性表述；应注明"AI 辅助设计，结果需专业人员复核"；效果图需注明"计算机渲染示意图，非实景照片"。
@@ -124,7 +124,7 @@
 9. **责任边界**：是否需要在 README/软件内加入"设计结果不构成施工图审查、结构/消防/燃气安全结论，须由具备资质的专业人员复核"的免责声明。
 10. **开源贡献**：是否要求贡献者签署 DCO（Signed-off-by）或 CLA；第三方 PR 引入的素材是否需授权证明。
 
-**建议流程**：法务部先审本文件 + `README.md` + `handoff/宣传部/` 清单 + `handoff/资产部/` 授权模板 → 给出修改意见 → 项目组修订 → 再进行首次公开宣传。
+**建议流程**：法务部先审本文件 + `README.md` + `handoff/publicity/` 清单 + `handoff/assets/` 授权模板 → 给出修改意见 → 项目组修订 → 再进行首次公开宣传。
 
 ## 7. 变更记录
 
