@@ -1440,6 +1440,86 @@ def _real_product_binding(asset):
     return None
 
 
+# Runtime procedural approximations (llm-procedural) share the same catalog
+# bindings as the WebGL workbench. They are optional local user assets: when
+# absent, unreadable or incomplete the Blender worker keeps its bundled CC0 /
+# procedural geometry fallback.
+_PROCEDURAL_CATALOG_BINDINGS = {
+    "sofa": ("sofa_3seat_modern",),
+    "bed": ("bed_queen_soft",),
+    "table": ("dining_table_6",),
+    "cabinet": ("tv_cabinet_1800",),
+}
+_RUNTIME_ASSET_CONFIG = {}
+_PROCEDURAL_BINDINGS = None
+
+
+def runtime_procedural_bindings():
+    """Load local llm-procedural GLB approximations as Blender bindings."""
+    global _PROCEDURAL_BINDINGS
+    if _PROCEDURAL_BINDINGS is not None:
+        return _PROCEDURAL_BINDINGS
+    bindings = {}
+    try:
+        user_asset_path = Path(str(_RUNTIME_ASSET_CONFIG.get("user_asset_path") or ""))
+        model_root = Path(str(_RUNTIME_ASSET_CONFIG.get("procedural_model_root") or ""))
+        if not user_asset_path.is_file() or not model_root.is_dir():
+            _PROCEDURAL_BINDINGS = bindings
+            return bindings
+        model_root = model_root.resolve()
+        payload = json.loads(user_asset_path.read_text(encoding="utf-8"))
+        entries = payload.get("assets") if isinstance(payload, dict) else payload
+        for asset in entries if isinstance(entries, list) else []:
+            if not isinstance(asset, dict):
+                continue
+            spec = asset.get("spec")
+            if not isinstance(spec, dict) or spec.get("kind") != "llm-procedural":
+                continue
+            model_name = Path(str(spec.get("model_file") or "")).name
+            if not model_name or model_name in {".", ".."}:
+                continue
+            model_path = (model_root / model_name).resolve()
+            if model_root not in model_path.parents or not model_path.is_file():
+                continue
+            try:
+                width = float(asset.get("width_mm") or 0.0) / 1000.0
+                depth = float(asset.get("depth_mm") or 0.0) / 1000.0
+                height = float(asset.get("height_mm") or 0.0) / 1000.0
+            except (TypeError, ValueError):
+                continue
+            if not (width > 0 and depth > 0 and height > 0):
+                continue
+            category = str(asset.get("category") or "")
+            raw_bindings = spec.get("bind_catalog_ids")
+            if isinstance(raw_bindings, list):
+                catalog_ids = [str(item) for item in raw_bindings if isinstance(item, str) and item]
+            else:
+                catalog_ids = list(_PROCEDURAL_CATALOG_BINDINGS.get(category, ()))
+            base = {
+                "model_id": f"procedural:{asset.get('id') or ''}",
+                "path": model_path,
+                "mode": "contain",
+                "dims": (width, depth, height),
+                "yaw_offset": 0.0,
+                "y_offset": 0.0,
+            }
+            for catalog_id in catalog_ids:
+                bindings.setdefault(catalog_id, base)
+    except Exception as exc:  # optional runtime assets must never break a render
+        print(f"[blender_worker] Runtime procedural assets unavailable, keeping bundled fallback: {exc}", flush=True)
+        bindings = {}
+    _PROCEDURAL_BINDINGS = bindings
+    return bindings
+
+
+def _procedural_binding(asset):
+    bindings = runtime_procedural_bindings()
+    catalog_id = str(asset.get("catalog_id") or "")
+    if catalog_id and catalog_id in bindings:
+        return bindings[catalog_id]
+    return None
+
+
 def _gltf_world_bounds(objects):
     low = Vector((1e9, 1e9, 1e9))
     high = Vector((-1e9, -1e9, -1e9))
@@ -1506,6 +1586,10 @@ def _place_gltf(
             sx = sy = sz = dims[2] / size.y
         elif mode == "width":
             sx = sy = sz = dims[0] / size.x
+        elif mode == "contain":
+            target_w, target_d, target_h = dims
+            scale_uniform = min(target_w / size.x, target_h / size.y, target_d / size.z)
+            sx = sy = sz = scale_uniform
         else:
             target_w, target_d, target_h = dims
             sx = target_w / size.x
@@ -1561,6 +1645,17 @@ def try_add_gltf_asset(asset, collection):
             label=asset["label"], collection=collection,
             gltf_path=real_binding["path"], y_offset=real_binding["y_offset"],
         )
+    procedural_binding = _procedural_binding(asset)
+    if procedural_binding:
+        x = asset["position"]["x_mm"] / 1000.0
+        z = asset["position"]["y_mm"] / 1000.0
+        return _place_gltf(
+            procedural_binding["model_id"], mode=procedural_binding["mode"], dims=procedural_binding["dims"],
+            yaw_offset=procedural_binding["yaw_offset"], location=(x, 0.0, z),
+            rotation_y=math.radians(asset.get("rotation_deg", 0)),
+            label=asset["label"], collection=collection,
+            gltf_path=procedural_binding["path"], y_offset=procedural_binding["y_offset"],
+        )
     binding = MODEL_GLTF_BINDINGS.get(catalog_id)
     if not binding:
         return None
@@ -1607,7 +1702,7 @@ def try_add_gltf_vignette(index, collection, *, tx, tz, table_angle, px, pz, bas
 
 def add_asset(asset, collection):
     catalog_id = str(asset.get("catalog_id") or "")
-    if catalog_id in MODEL_GLTF_BINDINGS or _real_product_binding(asset) is not None:
+    if catalog_id in MODEL_GLTF_BINDINGS or _real_product_binding(asset) is not None or _procedural_binding(asset) is not None:
         gltf_root = try_add_gltf_asset(asset, collection)
         if gltf_root is not None:
             return gltf_root
@@ -2822,8 +2917,11 @@ def add_lighting(preview, width, depth, height, options):
 
 
 def main(input_path, blend_path, image_path):
+    global _PROCEDURAL_BINDINGS, _RUNTIME_ASSET_CONFIG
     preview = json.loads(Path(input_path).read_text(encoding="utf-8"))
     options = preview.get("render_options", {})
+    _RUNTIME_ASSET_CONFIG = preview.get("runtime_assets") if isinstance(preview.get("runtime_assets"), dict) else {}
+    _PROCEDURAL_BINDINGS = None
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     width = preview["width_mm"] / 1000

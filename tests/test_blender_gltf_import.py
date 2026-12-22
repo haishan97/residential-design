@@ -132,3 +132,40 @@ def test_blender_real_product_bindings_read_manifest_and_fail_closed():
     place = source[source.index("def _place_gltf(") : source.index("def add_asset(")]
     assert "gltf_path=None, y_offset=0.0" in place
     assert "y_offset - low.y * sy" in place
+
+def test_blender_runtime_procedural_bindings_fail_closed_and_match_workbench():
+    source = WORKER.read_text(encoding="utf-8")
+    block = source[
+        source.index("def runtime_procedural_bindings():") : source.index("def _procedural_binding(asset):")
+    ]
+    for needle in (
+        'spec.get("kind") != "llm-procedural"',
+        "model_root not in model_path.parents",
+        'spec.get("bind_catalog_ids")',
+        '"mode": "contain"',
+        'bindings.setdefault(catalog_id, base)',
+        "except Exception as exc:",
+        "bindings = {}",
+    ):
+        assert needle in block, needle
+    for catalog_id in ("sofa_3seat_modern", "bed_queen_soft", "dining_table_6", "tv_cabinet_1800"):
+        assert f'"{catalog_id}"' in source, catalog_id
+    importer = source[source.index("def _place_gltf(") : source.index("def add_asset(")]
+    assert 'elif mode == "contain":' in importer
+    assert "min(target_w / size.x, target_h / size.y, target_d / size.z)" in importer
+    try_add = source[
+        source.index("def try_add_gltf_asset(asset, collection):") : source.index("def add_asset(asset, collection):")
+    ]
+    assert try_add.index("_real_product_binding(asset)") < try_add.index("_procedural_binding(asset)")
+    assert try_add.index("_procedural_binding(asset)") < try_add.index("MODEL_GLTF_BINDINGS.get(catalog_id)")
+    assert 'gltf_path=procedural_binding["path"]' in try_add
+    add_asset = source[source.index("def add_asset(asset, collection):") : source.index("def mm_or(")]
+    assert "_procedural_binding(asset) is not None" in add_asset
+    assert "try_add_gltf_asset(asset, collection)" in add_asset
+    main = source[source.index("def main(input_path, blend_path, image_path):") :]
+    assert 'preview.get("runtime_assets")' in main
+    blender = (ROOT / "src" / "residential_design" / "blender.py").read_text(encoding="utf-8")
+    assert 'payload["runtime_assets"] = {' in blender
+    assert '"procedural_model_root": str(model_root)' in blender
+    assert 'settings.user_asset_path.expanduser().resolve().parent / "procedural_models"' in blender
+
