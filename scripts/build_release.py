@@ -22,13 +22,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = (
     "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "NOTICE",
+    "CITATION.cff",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
     "THIRD_PARTY_NOTICES.md",
     ".env.example",
+    "start.bat",
     "Dockerfile",
     "docker-compose.yml",
     "pyproject.toml",
 )
-SOURCE_DIRS = ("src", "docs", "scripts", "tests", "platforms")
+SOURCE_DIRS = ("src", "docs", "scripts", "tests", "platforms", "tools", "services")
 SKIP_DIRS = {"__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", "build"}
 SKIP_SUFFIXES = {".pyc", ".pyo", ".log", ".tmp", ".keystore"}
 
