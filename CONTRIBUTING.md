@@ -19,7 +19,7 @@ $env:DESIGN_AGENT_MODE = "mock"
 # 打开 http://127.0.0.1:8000/
 ```
 
-- 默认配置（`DESIGN_AGENT_MODE=external`）需要你**自己的**外部语义智能体平台凭据（`.env` 中的 `DESIGN_SEMANTIC_AGENT_*`）。没有凭据时请使用 `mock` 或 `scripts\start.ps1 -Mock` / 根目录的 `一键启动.bat`。
+- 默认配置（`DESIGN_AGENT_MODE=external`）需要你**自己的**外部语义智能体平台凭据（`.env` 中的 `DESIGN_SEMANTIC_AGENT_*`）。没有凭据时请使用 `mock` 或 `scripts\start.ps1 -Mock` / 根目录的 `start.bat`。
 - 原生 Blender 渲染需要本机安装 Blender 5.2+（`DESIGN_BLENDER_EXECUTABLE` 或自动探测）；未安装时其余功能不受影响。
 - 详细开发说明见 [docs/development-manual.md](docs/development-manual.md)。
 

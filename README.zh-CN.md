@@ -20,7 +20,7 @@
 
 ## 架构
 
-![架构图](docs/showcase/assets/08_architecture.png)
+![架构图](docs/showcase/assets/architecture.zh.png)
 
 | 层 | 职责 | 关键模块 |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ residential-design/
 │   └── data/                     资产、地板、品牌与商品清单
 ├── scripts/                      入库、审计、发布、smoke、基准测试
 ├── tests/                        pytest 测试集
-├── docs/                         架构、QA、指南、合规、对接单
+├── docs/                         架构、QA、指南、合规
 ├── platforms/                    桌面与移动外壳
 └── LICENSE · NOTICE · THIRD_PARTY_NOTICES.md · CITATION.cff
 ```
@@ -142,7 +142,7 @@ residential-design/
 .\.venv\Scripts\python.exe scripts\public_release_audit.py
 ```
 
-- pytest 551 条用例全部通过。
+- pytest 547 条用例全部通过。
 - GitHub Actions 在每次 push 与 pull request 时运行静态检查、公开审计与测试。
 - `scripts/public_release_audit.py` 检查密钥、运行数据、个人路径与未清权品牌资产。
 
@@ -155,7 +155,6 @@ residential-design/
 - [资产库](docs/assets/README.md)
 - [真实商品资产规范](docs/assets/real-product-asset-spec.md)
 - [公开合规评估](docs/legal/public-release-compliance.md)
-- [外部资产与接口对接单](docs/handoff/README.md)
 - [Git 上手指南](docs/onboarding/零基础Git上手指南.md)
 - [开发手册](docs/development-manual.md)
 - [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [行为准则](CODE_OF_CONDUCT.md)

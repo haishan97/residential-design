@@ -1,4 +1,4 @@
-# Python
+﻿# Python
 __pycache__/
 *.pyc
 *.pyo
@@ -56,3 +56,6 @@ platforms/android/debug.keystore
 
 # Publicity materials stay local (not published to GitHub)
 docs/publicity/
+
+# Internal department handoff materials stay local (never published)
+handoff/

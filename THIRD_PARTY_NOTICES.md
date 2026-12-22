@@ -119,7 +119,7 @@ Poly Haven 素材均为 **CC0 1.0 Universal（公有领域贡献）**：<https:/
 | 许可 | **CC BY 4.0 International** — <https://creativecommons.org/licenses/by/4.0/>（允许复制、再分发、修改与商用，须署名并注明是否修改） |
 | 本地文件 | `src/residential_design/web/assets/real_products/wayfair_mercer41_frankie_velvet_sofa/model.glb`（SHA-256 `a3797acb2b5b4bc257112e87692c837bc13ad628326a97a3a40e05ad2d6501c9`，3,149,520 B，4,196 三角面，2 张 1024×1024 内嵌贴图）及 `product_images/images/khronos_variants.jpg`（上游面料变体展示图，© 2021 Wayfair, LLC / Khronos glTF Sample Assets，作者 Eric Chadwick） |
 | 修改说明（CC BY 要求注明） | 默认面料设为 Champagne 变体；移除 `KHR_materials_variants` 扩展与展示用 Key Light，以兼容 Blender 5.2 导入器；几何与贴图未改；重新打包为 GLB。上游说明与许可原文见入库证据 `evidence/khronos_readme.md`（记录于 `real_product_library.json`）。 |
-| 用途与限制 | 已通过 `import_real_asset.py --approve`（`approved`、`render_gate.eligible=true`），绑定工作台三人位沙发 `sofa_3seat_modern`；可在保留本署名的前提下随项目分发。**宣传物料中不使用该品牌资产**（见 `docs/publicity/` 禁用清单）。 |
+| 用途与限制 | 已通过 `import_real_asset.py --approve`（`approved`、`render_gate.eligible=true`），绑定工作台三人位沙发 `sofa_3seat_modern`；可在保留本署名的前提下随项目分发。**宣传物料中不使用该品牌资产**（见 `handoff/宣传部/` 禁用清单）。 |
 
 任何再分发者（包括从本仓库构建的发行包、镜像、衍生项目）都必须保留上述版权声明、许可链接与修改说明。该资产不适用 Apache-2.0，仅适用 CC BY 4.0。
 
