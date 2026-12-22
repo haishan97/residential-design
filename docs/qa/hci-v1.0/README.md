@@ -34,3 +34,7 @@ python scripts\capture_hci_shots.py --base http://127.0.0.1:8031
 脚本遵守 `ZX-HCI-OPS-001`：单浏览器、GPU D3D11、串行页面、每语言只冷启动一次。
 
 说明：截图中的项目名称、对话正文、过程轨迹历史摘要等属于后端/用户原始数据，按规范 §8.3 原样展示；界面框架、标签、按钮、状态与错误包装均随语言切换。
+
+## 性能实测
+
+- [performance.md](performance.md)：A7 帧率与 Lighthouse 实测记录。稳态 CAD 60.2 fps、Blender 60.2 fps；交互拖拽合成指针探针 17.5–44.9 fps，未达 ≥50 fps 目标，交互性能与 Lighthouse 仍待 QA 在真实显示环境复核。
