@@ -1212,6 +1212,25 @@ export class BlenderWorkbench {
     canvas.addEventListener("pointerdown", (event) => this.startAssetDrag(event));
     canvas.addEventListener("pointermove", (event) => this.dragAssetMove(event));
     canvas.addEventListener("pointerup", (event) => this.endAssetDrag(event));
+    // Interaction performance: shadow maps only depend on static lights and
+    // geometry, so pause their per-frame refresh while the user is orbiting
+    // or dragging, then refresh once on release. Idle quality is unchanged.
+    this.interacting = false;
+    this.beginInteraction = () => {
+      if (this.interacting) return;
+      this.interacting = true;
+      this.renderer.shadowMap.autoUpdate = false;
+    };
+    this.endInteraction = () => {
+      if (!this.interacting) return;
+      this.interacting = false;
+      this.renderer.shadowMap.autoUpdate = true;
+      this.renderer.shadowMap.needsUpdate = true;
+    };
+    canvas.addEventListener("pointerdown", this.beginInteraction);
+    window.addEventListener("pointerup", this.endInteraction);
+    window.addEventListener("pointercancel", this.endInteraction);
+    window.addEventListener("blur", this.endInteraction);
     this.animate = this.animate.bind(this);
     this.resetModelStatus();
     // Diagnostics hook for QA / Playwright (read-only usage expected).
@@ -3518,6 +3537,12 @@ export class BlenderWorkbench {
   destroy() {
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
+    if (this.beginInteraction) this.canvas.removeEventListener("pointerdown", this.beginInteraction);
+    if (this.endInteraction) {
+      window.removeEventListener("pointerup", this.endInteraction);
+      window.removeEventListener("pointercancel", this.endInteraction);
+      window.removeEventListener("blur", this.endInteraction);
+    }
     this.controls.dispose();
     this.clearRoot();
     activeWorkbenches.delete(this);

@@ -141,7 +141,7 @@ residential-design/
 .\.venv\Scripts\python.exe scripts\public_release_audit.py
 ```
 
-- pytest 608 条用例全部通过。
+- pytest 609 条用例全部通过。
 - GitHub Actions 在每次 push 与 pull request 时运行静态检查、公开审计与测试。
 - `scripts/public_release_audit.py` 检查密钥、运行数据、个人路径与未清权品牌资产。
 
