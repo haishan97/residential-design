@@ -1,0 +1,916 @@
+{
+  "version": 1,
+  "generated_by": "docs/assets/fetch_models.py",
+  "generated_at": "2026-12-22T00:17:42Z",
+  "source": {
+    "name": "Poly Haven",
+    "site": "https://polyhaven.com",
+    "api_assets": "https://api.polyhaven.com/assets?t=models",
+    "api_files": "https://api.polyhaven.com/files/{asset_id}",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "license_policy": "https://polyhaven.com/license",
+    "note": "All Poly Haven assets are CC0 (public domain); attribution is not required but recorded here."
+  },
+  "resolution": "1k",
+  "format": "gltf",
+  "base_path": "src/residential_design/web/assets/models",
+  "web_base": "/assets/assets/models",
+  "model_count": 7,
+  "total_triangles": 61831,
+  "total_bytes": 12035828,
+  "total_files": 38,
+  "models": {
+    "modern_arm_chair_01": {
+      "name": "Modern Arm Chair 01",
+      "author": "Vibrant Nordic",
+      "authors": {
+        "Vibrant Nordic": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modern_arm_chair_01",
+      "api_url": "https://api.polyhaven.com/files/modern_arm_chair_01",
+      "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/modern_arm_chair_01.png?width=256&height=256&format=webp&v=f0268ac6",
+      "asset_id": "modern_arm_chair_01",
+      "resolution": "1k",
+      "format": "gltf",
+      "entry": "assets/models/modern_arm_chair_01/modern_arm_chair_01_1k.gltf",
+      "gltf_file": "modern_arm_chair_01_1k.gltf",
+      "categories": [
+        "furniture",
+        "seating",
+        "office"
+      ],
+      "tags": [
+        "wood",
+        "leather",
+        "fancy",
+        "modern",
+        "chair",
+        "contemporary",
+        "wooden",
+        "lounge"
+      ],
+      "api_polycount": 8916,
+      "triangles": 8916,
+      "unique_mesh_triangles": 8916,
+      "mesh_count": 1,
+      "api_dimensions_mm": [
+        820.3444182872772,
+        986.5616858005524,
+        1022.8520567470696
+      ],
+      "extensions_used": [],
+      "extensions_required": [],
+      "file_count": 8,
+      "gltf_bytes": 5121,
+      "binary_bytes": 240728,
+      "texture_count": 6,
+      "texture_bytes": 2452183,
+      "texture_resolutions": [
+        [
+          1024,
+          1024
+        ]
+      ],
+      "total_bytes": 2698032,
+      "files": [
+        {
+          "path": "modern_arm_chair_01_1k.gltf",
+          "original_filename": "modern_arm_chair_01_1k.gltf",
+          "kind": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modern_arm_chair_01/modern_arm_chair_01_1k.gltf",
+          "md5": "a5ce303bc2962fe98b733fcdfa5a842b",
+          "size_bytes": 5121,
+          "sha256": "d31be520add2603447b43acedbdacf9516866f7c89e9ea9230c9edbac9cc6e6a",
+          "verified": true
+        },
+        {
+          "path": "textures/modern_arm_chair_01_pillow_nor_gl_1k.jpg",
+          "original_filename": "modern_arm_chair_01_pillow_nor_gl_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_arm_chair_01/modern_arm_chair_01_pillow_nor_gl_1k.jpg",
+          "md5": "6804f34108fcc755f0c84dd3c638270c",
+          "size_bytes": 302377,
+          "sha256": "2717b9d22e1d3533e3c7436a0230b00b1d25bf396246679825c8db08edaba0a8",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/modern_arm_chair_01_legs_nor_gl_1k.jpg",
+          "original_filename": "modern_arm_chair_01_legs_nor_gl_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_arm_chair_01/modern_arm_chair_01_legs_nor_gl_1k.jpg",
+          "md5": "7cece7eccf75588af5b5df9b095d2c97",
+          "size_bytes": 560864,
+          "sha256": "af328e8530884907cf0d38a675338bb4e2b03c56ed2d21eb5abf505bb67c11de",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/modern_arm_chair_01_pillow_arm_1k.jpg",
+          "original_filename": "modern_arm_chair_01_pillow_arm_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_arm_chair_01/modern_arm_chair_01_pillow_arm_1k.jpg",
+          "md5": "772495ddbf26ca3de4b31298f10113b9",
+          "size_bytes": 321223,
+          "sha256": "fec333290ddfd70e78428251874d30d5410d6d0a956dd84922b0d3f3596e4b7a",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/modern_arm_chair_01_legs_diff_1k.jpg",
+          "original_filename": "modern_arm_chair_01_legs_diff_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_arm_chair_01/modern_arm_chair_01_legs_diff_1k.jpg",
+          "md5": "778f1897e07ff81b2bc338f3d463ad1f",
+          "size_bytes": 460937,
+          "sha256": "6291421a8db6cd9bbbc8c141aa087465d698427249f813d24c6e5ccdbf0bf536",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/modern_arm_chair_01_legs_arm_1k.jpg",
+          "original_filename": "modern_arm_chair_01_legs_arm_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_arm_chair_01/modern_arm_chair_01_legs_arm_1k.jpg",
+          "md5": "9c69cb001df175bddf6d1c2436567fb7",
+          "size_bytes": 577931,
+          "sha256": "c76b65200a52cf649a865baf7f879dc34277b923edaac7ec8164eaf7c51c935d",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "modern_arm_chair_01.bin",
+          "original_filename": "modern_arm_chair_01.bin",
+          "kind": "binary",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modern_arm_chair_01/modern_arm_chair_01.bin",
+          "md5": "5a8f2ea1c79ea484140e484b2a621670",
+          "size_bytes": 240728,
+          "sha256": "8755f2f498c0bb165660379d1b045465751c16bbeaf553c8dd76bb14c16d1ff6",
+          "verified": true
+        },
+        {
+          "path": "textures/modern_arm_chair_01_pillow_diff_1k.jpg",
+          "original_filename": "modern_arm_chair_01_pillow_diff_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_arm_chair_01/modern_arm_chair_01_pillow_diff_1k.jpg",
+          "md5": "2e4f64c633c3cb1656ad3eabdb3f0607",
+          "size_bytes": 228851,
+          "sha256": "f1935436b460ad5c03ac7ff9d1e1b4aaedcdc9a503d79c257beb8cdac2e9e1f7",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    "mid_century_lounge_chair": {
+      "name": "Mid Century Lounge Chair",
+      "author": "Kuutti Siitonen",
+      "authors": {
+        "Kuutti Siitonen": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/mid_century_lounge_chair",
+      "api_url": "https://api.polyhaven.com/files/mid_century_lounge_chair",
+      "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/mid_century_lounge_chair.png?width=256&height=256&format=webp&v=4b58f3c4",
+      "asset_id": "mid_century_lounge_chair",
+      "resolution": "1k",
+      "format": "gltf",
+      "entry": "assets/models/mid_century_lounge_chair/mid_century_lounge_chair_1k.gltf",
+      "gltf_file": "mid_century_lounge_chair_1k.gltf",
+      "categories": [
+        "furniture",
+        "seating"
+      ],
+      "tags": [
+        "wooden",
+        "leather",
+        "couch",
+        "lounge",
+        "architecture",
+        "modern",
+        "interior design",
+        "home decor",
+        "living room",
+        "comfort",
+        "stylish",
+        "recliner",
+        "retro",
+        "classy"
+      ],
+      "api_polycount": 6148,
+      "triangles": 6148,
+      "unique_mesh_triangles": 6148,
+      "mesh_count": 1,
+      "api_dimensions_mm": [
+        1008.6143612861633,
+        1190.310776233673,
+        1169.0847246776136
+      ],
+      "extensions_used": [],
+      "extensions_required": [],
+      "file_count": 5,
+      "gltf_bytes": 2884,
+      "binary_bytes": 171384,
+      "texture_count": 3,
+      "texture_bytes": 1912751,
+      "texture_resolutions": [
+        [
+          1024,
+          1024
+        ]
+      ],
+      "total_bytes": 2087019,
+      "files": [
+        {
+          "path": "mid_century_lounge_chair_1k.gltf",
+          "original_filename": "mid_century_lounge_chair_1k.gltf",
+          "kind": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/mid_century_lounge_chair/mid_century_lounge_chair_1k.gltf",
+          "md5": "474bed17d25e794f39e60d1748dafcc6",
+          "size_bytes": 2884,
+          "sha256": "47c5769ee4dfa350e2506a6a76d8ef58a1e1060344acda35c503ddff46645d26",
+          "verified": true
+        },
+        {
+          "path": "textures/mid_century_lounge_chair_nor_gl_1k.jpg",
+          "original_filename": "mid_century_lounge_chair_nor_gl_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/mid_century_lounge_chair/mid_century_lounge_chair_nor_gl_1k.jpg",
+          "md5": "2caa258ba4e50a6be6533ac9ff96587e",
+          "size_bytes": 648960,
+          "sha256": "4bb4b325e4478f5d9063e4e061cf34bc6ccc3067abda608c1548c4a367f50397",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/mid_century_lounge_chair_diff_1k.jpg",
+          "original_filename": "mid_century_lounge_chair_diff_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/mid_century_lounge_chair/mid_century_lounge_chair_diff_1k.jpg",
+          "md5": "7ab2bc1b5ac85a7664a82eedf6c85dde",
+          "size_bytes": 627298,
+          "sha256": "ae1f80e964426b49f70b402403c444a655bdaa363d8d43fee5b57fcb3b492c54",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/mid_century_lounge_chair_arm_1k.jpg",
+          "original_filename": "mid_century_lounge_chair_arm_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/mid_century_lounge_chair/mid_century_lounge_chair_arm_1k.jpg",
+          "md5": "a0a839c4ae18eb06a5ececc72c0e066f",
+          "size_bytes": 636493,
+          "sha256": "9fa5fa4af5306576a3a27886767feec5431f41d94df9119f2ccced8f0b024f1a",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "mid_century_lounge_chair.bin",
+          "original_filename": "mid_century_lounge_chair.bin",
+          "kind": "binary",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/mid_century_lounge_chair/mid_century_lounge_chair.bin",
+          "md5": "bded2f717792aefe222dca07633b94ce",
+          "size_bytes": 171384,
+          "sha256": "26346cdc548ad74b1b6db5734c8c231c3c740656b012de2cc3bbc2b3b975200c",
+          "verified": true
+        }
+      ]
+    },
+    "modern_coffee_table_01": {
+      "name": "Modern Coffee Table 01",
+      "author": "Amin",
+      "authors": {
+        "Amin": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modern_coffee_table_01",
+      "api_url": "https://api.polyhaven.com/files/modern_coffee_table_01",
+      "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/modern_coffee_table_01.png?width=256&height=256&format=webp&v=29e2a5b6",
+      "asset_id": "modern_coffee_table_01",
+      "resolution": "1k",
+      "format": "gltf",
+      "entry": "assets/models/modern_coffee_table_01/modern_coffee_table_01_1k.gltf",
+      "gltf_file": "modern_coffee_table_01_1k.gltf",
+      "categories": [
+        "furniture",
+        "table"
+      ],
+      "tags": [
+        "table",
+        "contemporary",
+        "modern",
+        "rectangular",
+        "stone",
+        "wood",
+        "deco",
+        "clean"
+      ],
+      "api_polycount": 4504,
+      "triangles": 4504,
+      "unique_mesh_triangles": 4504,
+      "mesh_count": 1,
+      "api_dimensions_mm": [
+        1201.8300294876099,
+        600.0000834465027,
+        389.99998569488525
+      ],
+      "extensions_used": [],
+      "extensions_required": [],
+      "file_count": 5,
+      "gltf_bytes": 2771,
+      "binary_bytes": 154864,
+      "texture_count": 3,
+      "texture_bytes": 1173662,
+      "texture_resolutions": [
+        [
+          1024,
+          1024
+        ]
+      ],
+      "total_bytes": 1331297,
+      "files": [
+        {
+          "path": "modern_coffee_table_01_1k.gltf",
+          "original_filename": "modern_coffee_table_01_1k.gltf",
+          "kind": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modern_coffee_table_01/modern_coffee_table_01_1k.gltf",
+          "md5": "f1c079ab5bc307630258cf3b40910511",
+          "size_bytes": 2771,
+          "sha256": "a35d811da4c174d0c888f23353dda21501763dbf5505c66f57fef4b3f613e50c",
+          "verified": true
+        },
+        {
+          "path": "modern_coffee_table_01.bin",
+          "original_filename": "modern_coffee_table_01.bin",
+          "kind": "binary",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modern_coffee_table_01/modern_coffee_table_01.bin",
+          "md5": "6e8f65bff935af308eab9eff062f6daa",
+          "size_bytes": 154864,
+          "sha256": "b8fe0d49041b879a5d5962685a39e3daf009679f7b6a88ced1347e6dc6c0851e",
+          "verified": true
+        },
+        {
+          "path": "textures/modern_coffee_table_01_rough_1k.jpg",
+          "original_filename": "modern_coffee_table_01_rough_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_coffee_table_01/modern_coffee_table_01_rough_1k.jpg",
+          "md5": "6ccbc448fa0e2bed32eac52511e84e2c",
+          "size_bytes": 403959,
+          "sha256": "8013b48b0ebb845907f840afcae9cbc915a5205ac82ed99cbba31771febacb0f",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/modern_coffee_table_01_diff_1k.jpg",
+          "original_filename": "modern_coffee_table_01_diff_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_coffee_table_01/modern_coffee_table_01_diff_1k.jpg",
+          "md5": "356014e027b59c21b3c99ac112e645f9",
+          "size_bytes": 410569,
+          "sha256": "069b89dd3ef03ddcbb7b2e6a124b1903aa7848394509121aa19f87bd0ef0218c",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/modern_coffee_table_01_nor_gl_1k.jpg",
+          "original_filename": "modern_coffee_table_01_nor_gl_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_coffee_table_01/modern_coffee_table_01_nor_gl_1k.jpg",
+          "md5": "d263e6131abc518760d6771390bc5066",
+          "size_bytes": 359134,
+          "sha256": "43e0d317d0f8418b130c0058c645225ee83b808b1dc0e5e7236bead3bdd77139",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    "modern_wooden_cabinet": {
+      "name": "Modern Wooden Cabinet",
+      "author": "Patrik Pangerl",
+      "authors": {
+        "Patrik Pangerl": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modern_wooden_cabinet",
+      "api_url": "https://api.polyhaven.com/files/modern_wooden_cabinet",
+      "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/modern_wooden_cabinet.png?width=256&height=256&format=webp&v=dbf3e77b",
+      "asset_id": "modern_wooden_cabinet",
+      "resolution": "1k",
+      "format": "gltf",
+      "entry": "assets/models/modern_wooden_cabinet/modern_wooden_cabinet_1k.gltf",
+      "gltf_file": "modern_wooden_cabinet_1k.gltf",
+      "categories": [
+        "furniture",
+        "table"
+      ],
+      "tags": [
+        "cabinet",
+        "wood",
+        "modern",
+        "minimalist",
+        "interrior",
+        "living room",
+        "contemporary",
+        "design"
+      ],
+      "api_polycount": 24976,
+      "triangles": 24976,
+      "unique_mesh_triangles": 24976,
+      "mesh_count": 3,
+      "api_dimensions_mm": [
+        2440.0004148483276,
+        520.0000107288361,
+        680.1425069570541
+      ],
+      "extensions_used": [],
+      "extensions_required": [],
+      "file_count": 5,
+      "gltf_bytes": 10960,
+      "binary_bytes": 1170136,
+      "texture_count": 3,
+      "texture_bytes": 1674426,
+      "texture_resolutions": [
+        [
+          1024,
+          1024
+        ]
+      ],
+      "total_bytes": 2855522,
+      "files": [
+        {
+          "path": "modern_wooden_cabinet_1k.gltf",
+          "original_filename": "modern_wooden_cabinet_1k.gltf",
+          "kind": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modern_wooden_cabinet/modern_wooden_cabinet_1k.gltf",
+          "md5": "623406579e948eb75ff52ec1498085c8",
+          "size_bytes": 10960,
+          "sha256": "9c0765063297018e854d11bc27da3cbab3c33904a3be2f5c15f46635df7e857f",
+          "verified": true
+        },
+        {
+          "path": "modern_wooden_cabinet.bin",
+          "original_filename": "modern_wooden_cabinet.bin",
+          "kind": "binary",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modern_wooden_cabinet/modern_wooden_cabinet.bin",
+          "md5": "0a619e6311e6b04b92e9f226f3d0978d",
+          "size_bytes": 1170136,
+          "sha256": "04e664a95f52c48d0caa8c3148ab7e4ad4a0554b37a2a5c0e39dc6ed6c46cafe",
+          "verified": true
+        },
+        {
+          "path": "textures/modern_wooden_cabinet_nor_gl_1k.jpg",
+          "original_filename": "modern_wooden_cabinet_nor_gl_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_wooden_cabinet/modern_wooden_cabinet_nor_gl_1k.jpg",
+          "md5": "62477103e44ac1b2746c9bb201f89e06",
+          "size_bytes": 430053,
+          "sha256": "f08b3d0619a60e2eac19c9d9c0d7dc0e3eb75af2692d84b32ddfd12d857c15ab",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/modern_wooden_cabinet_arm_1k.jpg",
+          "original_filename": "modern_wooden_cabinet_arm_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_wooden_cabinet/modern_wooden_cabinet_arm_1k.jpg",
+          "md5": "bb821c89979d89ce2421df13af67fb07",
+          "size_bytes": 574020,
+          "sha256": "fad6df227ec6d431387b10bd244a0d087e89e6dce0b1c732df5c87f0a1def3f5",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/modern_wooden_cabinet_diff_1k.jpg",
+          "original_filename": "modern_wooden_cabinet_diff_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_wooden_cabinet/modern_wooden_cabinet_diff_1k.jpg",
+          "md5": "9c7e897741dd9aea6382f04e710d739b",
+          "size_bytes": 670353,
+          "sha256": "e494b67439da73775413d6aaea369ae05a8ebd7705be8df08dbcd2ee4fd545e4",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    "modern_ceiling_lamp_01": {
+      "name": "Modern Ceiling Lamp 01",
+      "author": "James Ray Cock",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "api_url": "https://api.polyhaven.com/files/modern_ceiling_lamp_01",
+      "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/modern_ceiling_lamp_01.png?width=256&height=256&format=webp&v=6450c4b1",
+      "asset_id": "modern_ceiling_lamp_01",
+      "resolution": "1k",
+      "format": "gltf",
+      "entry": "assets/models/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf",
+      "gltf_file": "modern_ceiling_lamp_01_1k.gltf",
+      "categories": [
+        "lighting"
+      ],
+      "tags": [
+        "lighting",
+        "light",
+        "modern",
+        "glass",
+        "round",
+        "hanging",
+        "hanging lamp",
+        "ceiling lamp",
+        "decorative lighting",
+        "modern decor",
+        "interior design"
+      ],
+      "api_polycount": 5602,
+      "triangles": 5602,
+      "unique_mesh_triangles": 5602,
+      "mesh_count": 1,
+      "api_dimensions_mm": [
+        431.6493272781372,
+        431.6607564687729,
+        951.5514969825745
+      ],
+      "extensions_used": [],
+      "extensions_required": [],
+      "file_count": 5,
+      "gltf_bytes": 6177,
+      "binary_bytes": 146828,
+      "texture_count": 3,
+      "texture_bytes": 283060,
+      "texture_resolutions": [
+        [
+          1024,
+          1024
+        ]
+      ],
+      "total_bytes": 436065,
+      "files": [
+        {
+          "path": "modern_ceiling_lamp_01_1k.gltf",
+          "original_filename": "modern_ceiling_lamp_01_1k.gltf",
+          "kind": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf",
+          "md5": "b85c212ffcc2cb9c74b9e68f314fec3b",
+          "size_bytes": 6177,
+          "sha256": "f88b5d0a81fa813457a77474e7e4e812f97ad5fac2109ba03ddb183274be3f8c",
+          "verified": true
+        },
+        {
+          "path": "textures/modern_ceiling_lamp_01_arm_1k.jpg",
+          "original_filename": "modern_ceiling_lamp_01_arm_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_ceiling_lamp_01/modern_ceiling_lamp_01_arm_1k.jpg",
+          "md5": "6667aa4091a273a041715dccd3b83bc8",
+          "size_bytes": 124022,
+          "sha256": "f4c6a8e7c86b1deaaf0f74099539ff635063b63f594b0fadfc3ec8fac805df4e",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/modern_ceiling_lamp_01_diff_1k.jpg",
+          "original_filename": "modern_ceiling_lamp_01_diff_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_ceiling_lamp_01/modern_ceiling_lamp_01_diff_1k.jpg",
+          "md5": "7197acc141761c4c417023b9fb58db95",
+          "size_bytes": 79705,
+          "sha256": "c08bfbf7576a86a4a09d386ae9f0a92965fc652bf82f3a8dba1c796b1aa9e535",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "modern_ceiling_lamp_01.bin",
+          "original_filename": "modern_ceiling_lamp_01.bin",
+          "kind": "binary",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modern_ceiling_lamp_01/modern_ceiling_lamp_01.bin",
+          "md5": "48b86e7e6db78e6d3dfd85b765c3ab68",
+          "size_bytes": 146828,
+          "sha256": "ae5140a64e12e639554158901a5e92340bb37c706096ff255804e3220fb96367",
+          "verified": true
+        },
+        {
+          "path": "textures/modern_ceiling_lamp_01_nor_gl_1k.jpg",
+          "original_filename": "modern_ceiling_lamp_01_nor_gl_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modern_ceiling_lamp_01/modern_ceiling_lamp_01_nor_gl_1k.jpg",
+          "md5": "f3ebd90aa565968ce1faf25a03b1f912",
+          "size_bytes": 79333,
+          "sha256": "dd75bd21a901581325f5c363bd89b45430b8531cb27dead314cd087196a33c27",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    "side_table_01": {
+      "name": "Side Table 01",
+      "author": "James Ray Cock",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/side_table_01",
+      "api_url": "https://api.polyhaven.com/files/side_table_01",
+      "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/side_table_01.png?width=256&height=256&format=webp&v=9269bde4",
+      "asset_id": "side_table_01",
+      "resolution": "1k",
+      "format": "gltf",
+      "entry": "assets/models/side_table_01/side_table_01_1k.gltf",
+      "gltf_file": "side_table_01_1k.gltf",
+      "categories": [
+        "furniture",
+        "table"
+      ],
+      "tags": [
+        "table",
+        "wood",
+        "minimalist",
+        "modern",
+        "decor",
+        "living room",
+        "bedroom",
+        "shelf",
+        "contemporary",
+        "interior",
+        "home",
+        "wooden"
+      ],
+      "api_polycount": 2756,
+      "triangles": 2756,
+      "unique_mesh_triangles": 2756,
+      "mesh_count": 1,
+      "api_dimensions_mm": [
+        550.0000715255737,
+        450.00001788139343,
+        550.6622816901654
+      ],
+      "extensions_used": [],
+      "extensions_required": [],
+      "file_count": 5,
+      "gltf_bytes": 2700,
+      "binary_bytes": 117784,
+      "texture_count": 3,
+      "texture_bytes": 384784,
+      "texture_resolutions": [
+        [
+          1024,
+          1024
+        ]
+      ],
+      "total_bytes": 505268,
+      "files": [
+        {
+          "path": "side_table_01_1k.gltf",
+          "original_filename": "side_table_01_1k.gltf",
+          "kind": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/side_table_01/side_table_01_1k.gltf",
+          "md5": "4f72b88ca0cb4329d09d87788df495f3",
+          "size_bytes": 2700,
+          "sha256": "a441125a4f660a23a31601aedd9aa379c6febf2b35171c08814187b5ec5a3309",
+          "verified": true
+        },
+        {
+          "path": "side_table_01.bin",
+          "original_filename": "side_table_01.bin",
+          "kind": "binary",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/side_table_01/side_table_01.bin",
+          "md5": "344e55dbf8dc39b1bca0ca66b956a8dc",
+          "size_bytes": 117784,
+          "sha256": "b1f2a0519fc61cded1fdeac8169ac5b077836052671cd39a35cb56576c9aa11e",
+          "verified": true
+        },
+        {
+          "path": "textures/side_table_01_diff_1k.jpg",
+          "original_filename": "side_table_01_diff_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/side_table_01/side_table_01_diff_1k.jpg",
+          "md5": "858d3b2c5f7f4c733a5c6a32183b11de",
+          "size_bytes": 183315,
+          "sha256": "e0d9f2f91bede592868f9b89d141f5e8542524b8356f1b68f0f5c6bb6447731d",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/side_table_01_nor_gl_1k.jpg",
+          "original_filename": "side_table_01_nor_gl_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/side_table_01/side_table_01_nor_gl_1k.jpg",
+          "md5": "9252911489f1024faad8bb1443d31d9e",
+          "size_bytes": 71744,
+          "sha256": "14850c49ae1e06cf8701eac4fed2163c2ad075978d2878fcaa079dffe1fd1195",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/side_table_01_arm_1k.jpg",
+          "original_filename": "side_table_01_arm_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/side_table_01/side_table_01_arm_1k.jpg",
+          "md5": "79435258a51369b735349763689f1cba",
+          "size_bytes": 129725,
+          "sha256": "ebaef894800faa2e09df7001c1536055c97648428410a9de76bb191aec00c014",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    "potted_plant_04": {
+      "name": "Potted Plant 04",
+      "author": "James Ray Cock",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/potted_plant_04",
+      "api_url": "https://api.polyhaven.com/files/potted_plant_04",
+      "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/potted_plant_04.png?width=256&height=256&format=webp&v=0458b049",
+      "asset_id": "potted_plant_04",
+      "resolution": "1k",
+      "format": "gltf",
+      "entry": "assets/models/potted_plant_04/potted_plant_04_1k.gltf",
+      "gltf_file": "potted_plant_04_1k.gltf",
+      "categories": [
+        "decorative",
+        "plants",
+        "potted plants",
+        "succulent",
+        "nature"
+      ],
+      "tags": [
+        "cactus",
+        "aloe",
+        "succulent",
+        "potplant",
+        "small",
+        "pot",
+        "plant",
+        "decor"
+      ],
+      "api_polycount": 6097,
+      "triangles": 8929,
+      "unique_mesh_triangles": 8929,
+      "mesh_count": 4,
+      "api_dimensions_mm": [
+        170.27407884597778,
+        185.9453096985817,
+        267.5964875961654
+      ],
+      "extensions_used": [],
+      "extensions_required": [],
+      "file_count": 5,
+      "gltf_bytes": 7081,
+      "binary_bytes": 241800,
+      "texture_count": 3,
+      "texture_bytes": 1873744,
+      "texture_resolutions": [
+        [
+          1024,
+          1024
+        ]
+      ],
+      "total_bytes": 2122625,
+      "files": [
+        {
+          "path": "potted_plant_04_1k.gltf",
+          "original_filename": "potted_plant_04_1k.gltf",
+          "kind": "gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_04/potted_plant_04_1k.gltf",
+          "md5": "077d481764145f6e5e256593aab427bb",
+          "size_bytes": 7081,
+          "sha256": "b3a3bc3e97da75844999c4da07b7104b6c023f729a7c045979929b9504184339",
+          "verified": true
+        },
+        {
+          "path": "potted_plant_04.bin",
+          "original_filename": "potted_plant_04.bin",
+          "kind": "binary",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/potted_plant_04/potted_plant_04.bin",
+          "md5": "03774ca8e28e2aa30fb26cb68d5e0093",
+          "size_bytes": 241800,
+          "sha256": "158c1d27503d4845eb3573f00c01ae3f4f77f1d6ca8754c67bf1762745946f7f",
+          "verified": true
+        },
+        {
+          "path": "textures/potted_plant_04_nor_gl_1k.jpg",
+          "original_filename": "potted_plant_04_nor_gl_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_04/potted_plant_04_nor_gl_1k.jpg",
+          "md5": "1c0b87906fd92c7b7ce5508110976474",
+          "size_bytes": 817786,
+          "sha256": "66e4627f6691a2d8104a6c53a39b41daddbd5bad8103e73f372c39166a3dcb07",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/potted_plant_04_arm_1k.jpg",
+          "original_filename": "potted_plant_04_arm_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_04/potted_plant_04_arm_1k.jpg",
+          "md5": "ed0030c6085bba45b6f63f3043b0b237",
+          "size_bytes": 478413,
+          "sha256": "7f3288345570ef700c851ea382ed267490ffc8c901ccc31f2ec5507e4d098e48",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "textures/potted_plant_04_diff_1k.jpg",
+          "original_filename": "potted_plant_04_diff_1k.jpg",
+          "kind": "texture",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_04/potted_plant_04_diff_1k.jpg",
+          "md5": "4a72fb3667fd3686ca4014f6676f59c4",
+          "size_bytes": 577545,
+          "sha256": "8693a971557fbafb12a24a2e23c1a04ab6b04ecdc4d26808c5ad3516a4971f24",
+          "verified": true,
+          "texture_size_px": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    }
+  }
+}

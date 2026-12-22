@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC','Segoe UI',sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#8A6A45"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5B7A5E"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#3A2E22" flood-opacity="0.10"/>
+    </filter>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF8F2"/>
+      <stop offset="1" stop-color="#F3EDE3"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="860" fill="url(#paper)"/>
+  <text x="40" y="52" font-size="28" font-weight="700" fill="#2A211A">Residential Design · 融合架构</text>
+  <text x="40" y="80" font-size="14.5" fill="#7A6E60">AI 只做语义理解 · 确定性引擎产出几何、规则与版本 · 同一份 Scene IR 驱动 CAD / WebGL / Blender · 资产、选品、审计、发布在同一工作台闭环</text>
+  <text x="1240" y="52" font-size="14" fill="#8A6A45" text-anchor="end" font-weight="600">v0.4.0 · ZX-ARCH-001</text>
+
+  <!-- Row 1: inputs -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="106" width="250" height="92" rx="14" fill="#FFFDF9" stroke="#D9CBB6"/>
+    <rect x="310" y="106" width="250" height="92" rx="14" fill="#FFFDF9" stroke="#D9CBB6"/>
+    <rect x="580" y="106" width="250" height="92" rx="14" fill="#FFFDF9" stroke="#D9CBB6"/>
+  </g>
+  <text x="60" y="133" font-size="12.5" fill="#8A6A45" font-weight="700">① 输入（普通人也用得顺手）</text>
+  <text x="60" y="159" font-size="15.5" fill="#2A211A" font-weight="600">一句话需求</text>
+  <text x="60" y="181" font-size="12" fill="#6E6458">“三室两厅，封闭厨房，放冰箱…”</text>
+  <text x="330" y="133" font-size="12.5" fill="#8A6A45" font-weight="700">① 输入（普通人也用得顺手）</text>
+  <text x="330" y="159" font-size="15.5" fill="#2A211A" font-weight="600">户型海报 / 手绘平面</text>
+  <text x="330" y="181" font-size="12" fill="#6E6458">PNG/JPG → 房间与尺寸候选</text>
+  <text x="600" y="133" font-size="12.5" fill="#8A6A45" font-weight="700">① 输入（普通人也用得顺手）</text>
+  <text x="600" y="159" font-size="15.5" fill="#2A211A" font-weight="600">品牌 / 型号 / 品类</text>
+  <text x="600" y="181" font-size="12" fill="#6E6458">“想找一张 1.6 米的岩板餐桌”</text>
+
+  <path d="M165 198 L165 228 L435 228 L435 256" fill="none" stroke="#8A6A45" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M435 198 L435 256" fill="none" stroke="#8A6A45" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M705 198 L705 228 L700 228 L700 256" fill="none" stroke="#5B7A5E" stroke-width="2" marker-end="url(#arrowGreen)"/>
+
+  <!-- Row 2: agent + deterministic engine -->
+  <g filter="url(#shadow)">
+    <rect x="310" y="260" width="250" height="104" rx="14" fill="#FFF7EA" stroke="#D8B98A"/>
+    <rect x="590" y="260" width="650" height="104" rx="14" fill="#F6F1E6" stroke="#C9B99F"/>
+  </g>
+  <text x="330" y="287" font-size="12.5" fill="#8A6A45" font-weight="700">② 语义智能体（可选，可替换）</text>
+  <text x="330" y="310" font-size="13.5" fill="#2A211A" font-weight="600">外接语义服务 / OpenAI 兼容</text>
+  <text x="330" y="330" font-size="13.5" fill="#2A211A" font-weight="600">离线 mock 可零配置演示</text>
+  <text x="330" y="351" font-size="11.5" fill="#8A6A45" font-family="Consolas, monospace">agents.py · vision.py</text>
+
+  <text x="610" y="287" font-size="12.5" fill="#8A6A45" font-weight="700">③ 确定性引擎（Python，不依赖大模型）</text>
+  <text x="610" y="311" font-size="14" fill="#2A211A" font-weight="600">澄清追问 → 默认值假设 → 规则审查 → 布局/几何编译 → 版本化存储</text>
+  <text x="610" y="332" font-size="12.5" fill="#6E6458">墙体拓扑 · 门窗冲突 · 家具净空 · 水电点位 · 风格变体 · 审美评分</text>
+  <text x="610" y="351" font-size="11.5" fill="#8A6A45" font-family="Consolas, monospace">rules.py · guard.py · preview.py · store.py</text>
+
+  <path d="M435 364 L435 392 L640 392 L640 420" fill="none" stroke="#8A6A45" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Row 3: Scene IR -->
+  <g filter="url(#shadow)">
+    <rect x="380" y="424" width="520" height="78" rx="16" fill="#EFE3D0" stroke="#B99B6E" stroke-width="1.4"/>
+  </g>
+  <text x="640" y="453" font-size="17" fill="#2A211A" font-weight="700" text-anchor="middle">单一事实源 · Scene IR（ProjectPreview）</text>
+  <text x="640" y="476" font-size="12.5" fill="#5E5245" text-anchor="middle">CAD 平面 / 水电 / 标注、WebGL 三维、Blender 场景、穿模审计与图纸全部消费同一份数据</text>
+  <text x="640" y="493" font-size="11.5" fill="#8A6A45" text-anchor="middle" font-family="Consolas, monospace">src/residential_design/preview.py · build_preview()</text>
+
+  <path d="M470 502 L470 524 L210 524 L210 548" fill="none" stroke="#8A6A45" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M640 502 L640 548" fill="none" stroke="#8A6A45" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M810 502 L810 524 L1050 524 L1050 548" fill="none" stroke="#8A6A45" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Row 4: three workbenches -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="552" width="340" height="118" rx="14" fill="#FFFDF9" stroke="#D9CBB6"/>
+    <rect x="410" y="552" width="420" height="118" rx="14" fill="#FFFDF9" stroke="#D9CBB6"/>
+    <rect x="860" y="552" width="380" height="118" rx="14" fill="#FFFDF9" stroke="#D9CBB6"/>
+  </g>
+  <text x="60" y="580" font-size="15.5" fill="#2A211A" font-weight="700">CAD 工作台</text>
+  <text x="60" y="602" font-size="12" fill="#6E6458">建筑 / 水电视图 · 图层显隐 · 测量 · A3 图纸</text>
+  <text x="60" y="620" font-size="12" fill="#6E6458">DXF / DWG / PDF 输出（ezdxf / AutoCAD）</text>
+  <text x="60" y="646" font-size="11.5" fill="#8A6A45" font-family="Consolas, monospace">web/app.js · cad.py · api.py（74 路由）</text>
+
+  <text x="430" y="580" font-size="15.5" fill="#2A211A" font-weight="700">WebGL 工作台（three.js r179，本地 vendor）</text>
+  <text x="430" y="602" font-size="12" fill="#6E6458">PBR 地板 · 接触阴影 · 线性 bump · CC0 扫描家具</text>
+  <text x="430" y="620" font-size="12" fill="#6E6458">真实商品门禁优先于 CC0 / 程序化；无素材自动回退</text>
+  <text x="430" y="646" font-size="11.5" fill="#8A6A45" font-family="Consolas, monospace">workbench.js · real-products-gate.js · sw.js（PWA v11）</text>
+
+  <text x="880" y="580" font-size="15.5" fill="#2A211A" font-weight="700">Blender 原生 Worker（5.2 LTS）</text>
+  <text x="880" y="602" font-size="12" fill="#6E6458">EEVEE Next ≈16 s / Cycles GPU ≈50 s</text>
+  <text x="880" y="620" font-size="12" fill="#6E6458">Cycles final 1600×1024 ≈160 s；7 个 CC0 模型全导入</text>
+  <text x="880" y="646" font-size="11.5" fill="#8A6A45" font-family="Consolas, monospace">blender_worker.py · configure_cycles()</text>
+
+  <!-- Row 5: asset / sourcing / audit band -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="696" width="400" height="128" rx="14" fill="#F3F7F1" stroke="#AFC2AE"/>
+    <rect x="460" y="696" width="420" height="128" rx="14" fill="#F3F7F1" stroke="#AFC2AE"/>
+    <rect x="900" y="696" width="340" height="128" rx="14" fill="#F3F7F1" stroke="#AFC2AE"/>
+  </g>
+  <text x="60" y="723" font-size="12.5" fill="#4F6E52" font-weight="700">④ 资产与选品（本地优先，不伪造）</text>
+  <text x="60" y="745" font-size="12" fill="#2A211A">品牌选品：本地 21 条公开快照 + 可选外部搜索</text>
+  <text x="60" y="764" font-size="12" fill="#2A211A">无厂商模型 / provider 时明确“待建模、needs_provider”</text>
+  <text x="60" y="783" font-size="12" fill="#2A211A">建模请求状态机：queued → processing → ready / failed</text>
+  <text x="60" y="806" font-size="11.5" fill="#4F6E52" font-family="Consolas, monospace">sourcing.py · brand_sourcing.py · plugins.html</text>
+
+  <text x="480" y="723" font-size="12.5" fill="#4F6E52" font-weight="700">⑤ 真实商品入库与渲染门禁</text>
+  <text x="480" y="745" font-size="12" fill="#2A211A">import_real_asset.py：授权证据 + 许可范围 + 几何校验</text>
+  <text x="480" y="764" font-size="12" fill="#2A211A">approve 才渲染；过期 / 撤回自动失效；已入库 1 件 CC BY 沙发</text>
+  <text x="480" y="783" font-size="12" fill="#2A211A">GET /v1/assets/real-products 只暴露门禁字段</text>
+  <text x="480" y="806" font-size="11.5" fill="#4F6E52" font-family="Consolas, monospace">import_real_asset.py · catalog.py · real-products-gate.js</text>
+
+  <text x="920" y="723" font-size="12.5" fill="#4F6E52" font-weight="700">⑥ 穿模审计与 QA</text>
+  <text x="920" y="745" font-size="12" fill="#2A211A">逐房间逐构件：2D 多边形 + 竖向区间</text>
+  <text x="920" y="764" font-size="12" fill="#2A211A">90 / 128 / 160㎡ 三户型 0 违规（白名单 13）</text>
+  <text x="920" y="783" font-size="12" fill="#2A211A">554 条 pytest · 62 项在线 smoke · 发布构建</text>
+  <text x="920" y="806" font-size="11.5" fill="#4F6E52" font-family="Consolas, monospace">scripts/audit_clipping.py · docs/qa/</text>
+
+  <text x="40" y="848" font-size="11.5" fill="#8A7A68">开源许可 Apache-2.0（代码） · 第三方素材 CC0 / MIT / ISC 详见 THIRD_PARTY_NOTICES.md · 品牌名称仅作指名性引用，不代表合作或授权</text>
+</svg>

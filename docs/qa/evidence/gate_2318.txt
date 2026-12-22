@@ -1,0 +1,40 @@
+﻿F...FF....F.F....                                                        [100%]
+================================== FAILURES ===================================
+________ test_preview_walls_have_no_zero_length_duplicates_or_overlaps ________
+tests\test_release_quality.py:123: in test_preview_walls_have_no_zero_length_duplicates_or_overlaps
+    _assert_pass(checks, WALL_CHECKS, label)
+tests\test_release_quality.py:99: in _assert_pass
+    assert not failures, (f"[{context}] " if context else "") + "\n".join(failures)
+E   AssertionError: [90m2] topology.audit_fields: FAIL — 发现 audit 字段 $.construction.wall_audit, $.render.wall_topology；报告异常: $.construction.wall_audit.deduplicated_edges=22; $.render.wall_topology.deduplicated_edges=22；几何自算冲突项=0
+E   assert not ['topology.audit_fields: FAIL — 发现 audit 字段 $.construction.wall_audit, $.render.wall_topology；报告异常: $.construction.wall_audit.deduplicated_edges=22; $.render.wall_topology.deduplicated_edges=22；几何自算冲突项=0']
+_____________ test_floor_furniture_does_not_penetrate_wall_solids _____________
+tests\test_release_quality.py:205: in test_floor_furniture_does_not_penetrate_wall_solids
+    _assert_pass(checks, ["furniture.no_wall_penetration"], label)
+tests\test_release_quality.py:99: in _assert_pass
+    assert not failures, (f"[{context}] " if context else "") + "\n".join(failures)
+E   AssertionError: [90m2] furniture.no_wall_penetration: FAIL — asset_room_living_tvcabinet(tv_cabinet) 嵌入 wall_4 深 30mm / 54000mm²; asset_room_bath_1_vanity(cabinet) 嵌入 wall_11 深 60mm / 31200mm²
+E   assert not ['furniture.no_wall_penetration: FAIL — asset_room_living_tvcabinet(tv_cabinet) 嵌入 wall_4 深 30mm / 54000mm²; asset_room_bath_1_vanity(cabinet) 嵌入 wall_11 深 60mm / 31200mm²']
+____________ test_floor_furniture_keeps_door_approach_zones_clear _____________
+tests\test_release_quality.py:214: in test_floor_furniture_keeps_door_approach_zones_clear
+    _assert_pass(checks, ["furniture.no_door_blocking"], label)
+tests\test_release_quality.py:99: in _assert_pass
+    assert not failures, (f"[{context}] " if context else "") + "\n".join(failures)
+E   AssertionError: [90m2] furniture.no_door_blocking: FAIL — door_entry 被 asset_room_living_sofa(sofa) 阻挡 232260mm²（≥20000）; door_kitchen 被 asset_room_living_dining(table) 阻挡 39050mm²（≥20000）; door_kitchen 被 asset_room_kitchen_counter(cabinet) 阻挡 496000mm²（≥20000）; door_bath_1 被 asset_room_bath_1_vanity(cabinet) 阻挡 67500mm²（≥20000）
+E   assert not ['furniture.no_door_blocking: FAIL — door_entry 被 asset_room_living_sofa(sofa) 阻挡 232260mm²（≥20000）; door_kitchen 被 as...om_kitchen_counter(cabinet) 阻挡 496000mm²（≥20000）; door_bath_1 被 asset_room_bath_1_vanity(cabinet) 阻挡 67500mm²（≥20000）']
+____ test_workbench_material_colors_cover_catalog_with_professional_colors ____
+tests\test_release_quality.py:349: in test_workbench_material_colors_cover_catalog_with_professional_colors
+    assert not missing, f"workbench.js MATERIAL_COLORS 缺少目录材质（将回落 #8b918d）: {missing}"
+E   AssertionError: workbench.js MATERIAL_COLORS 缺少目录材质（将回落 #8b918d）: ['mat_fabric_gray', 'mat_fabric_terracotta', 'mat_leather_black', 'mat_leather_brown', 'mat_leather_cream', 'mat_paint_clay', 'mat_paint_sage', 'mat_paint_warmwhite']
+E   assert not ['mat_fabric_gray', 'mat_fabric_terracotta', 'mat_leather_black', 'mat_leather_brown', 'mat_leather_cream', 'mat_paint_clay', ...]
+________ test_index_and_plugins_pages_keep_dom_contract_and_references ________
+tests\test_release_quality.py:415: in test_index_and_plugins_pages_keep_dom_contract_and_references
+    assert not broken, f"页面引用的本地资源不存在: {broken}"
+E   AssertionError: 页面引用的本地资源不存在: ['index.html → /plugins']
+E   assert not ['index.html → /plugins']
+=========================== short test summary info ===========================
+FAILED tests/test_release_quality.py::test_preview_walls_have_no_zero_length_duplicates_or_overlaps
+FAILED tests/test_release_quality.py::test_floor_furniture_does_not_penetrate_wall_solids
+FAILED tests/test_release_quality.py::test_floor_furniture_keeps_door_approach_zones_clear
+FAILED tests/test_release_quality.py::test_workbench_material_colors_cover_catalog_with_professional_colors
+FAILED tests/test_release_quality.py::test_index_and_plugins_pages_keep_dom_contract_and_references
+5 failed, 12 passed in 1.06s

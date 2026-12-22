@@ -1,0 +1,7 @@
+{
+  "version": "0.1.0",
+  "released_at": "2026-11-24",
+  "notes": "插件平台初始版本；尚未发布二进制安装包。运行 scripts/build_release.py 后会生成 dist/update_manifest.json。",
+  "mandatory": false,
+  "platforms": {}
+}

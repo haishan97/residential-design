@@ -1,0 +1,2 @@
+﻿序号,地板ID(小写字母数字下划线),品牌,系列,型号,品名,规格mm(长×宽×厚),表面工艺,铺装方式,颜色/色号,albedo文件,normal文件,roughness文件,可选贴图(ao/height/specular),分辨率,授权范围(商用/衍生/再分发),授权到期日,授权人/证据文件,来源URL,备注
+示例,senxiang_weq9955y,圣象,【填写系列】,WEQ9955Y-CD,【填写品名】,1900×190×15,柔光/手抓纹,直铺,【填写】,senxiang_weq9955y_albedo.jpg,senxiang_weq9955y_normal.jpg,senxiang_weq9955y_roughness.jpg,,2048,商用=是;衍生=是;再分发=否,【YYYY-MM-DD】,【授权人/证据文件名】,【来源URL】,示例行请替换

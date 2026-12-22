@@ -1,0 +1,8 @@
+﻿src\residential_design\preview.py:1084:25: RUF046 Value being cast to `int` is already an integer
+src\residential_design\preview.py:1084:46: RUF046 Value being cast to `int` is already an integer
+src\residential_design\preview.py:1201:42: B023 Function definition does not bind loop variable `room`
+src\residential_design\preview.py:1202:37: B023 Function definition does not bind loop variable `living_x`
+src\residential_design\preview.py:1204:31: B023 Function definition does not bind loop variable `room`
+src\residential_design\preview.py:1230:19: RUF046 Value being cast to `int` is already an integer
+Found 6 errors.
+No fixes available (3 hidden fixes can be enabled with the `--unsafe-fixes` option).

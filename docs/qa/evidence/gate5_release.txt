@@ -1,0 +1,8 @@
+﻿....FF...........                                                        [100%]
+================================== FAILURES ===================================
+E:\residential-design\tests\test_release_quality.py:99: AssertionError: [90m2] furniture.no_wall_penetration: FAIL — asset_room_living_tvcabinet(tv_cabinet) 嵌入 wall_4 深 30mm / 54000mm²; asset_room_bath_1_vanity(cabinet) 嵌入 wall_11 深 60mm / 31200mm²
+E:\residential-design\tests\test_release_quality.py:99: AssertionError: [90m2] furniture.no_door_blocking: FAIL — door_entry 被 asset_room_living_sofa(sofa) 阻挡 232260mm²（≥20000）; door_kitchen 被 asset_room_living_dining(table) 阻挡 39050mm²（≥20000）; door_kitchen 被 asset_room_kitchen_counter(cabinet) 阻挡 496000mm²（≥20000）; door_bath_1 被 asset_room_bath_1_vanity(cabinet) 阻挡 67500mm²（≥20000）
+=========================== short test summary info ===========================
+FAILED tests/test_release_quality.py::test_floor_furniture_does_not_penetrate_wall_solids
+FAILED tests/test_release_quality.py::test_floor_furniture_keeps_door_approach_zones_clear
+2 failed, 15 passed in 0.98s

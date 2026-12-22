@@ -1,0 +1,2 @@
+﻿批次号,编号(H1/H2/H3/H4/H5),asset_id或floor_id,文件名,相对路径,类型(model/glb/gltf/texture/evidence/image/meta/key-desc),字节数,SHA256,授权到期日,备注
+2026-12-23-01,H1,taobao_example_sofa_01,model.glb,H1/taobao_example_sofa_01/model.glb,model,0,【用 Get-FileHash 计算】,【YYYY-MM-DD】,示例行请替换

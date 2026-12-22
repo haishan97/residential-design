@@ -1,0 +1,518 @@
+{
+  "schema": "clipping-audit/v1",
+  "version": "0.4.0",
+  "title": "90㎡ 代表项目（1 卫）",
+  "summary": {
+    "violations_total": 0,
+    "by_severity": {
+      "S1": 0,
+      "S2": 0,
+      "S3": 0
+    },
+    "by_owner": {},
+    "by_type": {},
+    "preview_owned_s1_s2": 0,
+    "external_owned_s1_s2": 0,
+    "true_clipping_s1_s2": 0,
+    "design_overlaps_whitelisted": 13,
+    "whitelist_by_category": {
+      "downlight_trim_recessed": 5,
+      "plant_on_side_table": 1,
+      "rug_in_door_approach": 2,
+      "rug_under_furniture": 3,
+      "side_table_on_rug": 1,
+      "tv_wall_bracket_anchor": 1
+    },
+    "whitelist_registry_version": "0.4.0",
+    "whitelist_unregistered": [],
+    "objects_checked": {
+      "walls": 19,
+      "openings": 6,
+      "assets": 11,
+      "floor_assets": 9,
+      "wall_mounted_assets": 2,
+      "derived_decor_and_fixtures": 27,
+      "ceiling_zones": 5,
+      "light_fixtures": 5
+    },
+    "curtain_rule": "workbench"
+  },
+  "rooms": [
+    {
+      "room": "客餐厅",
+      "objects_checked": {
+        "assets": 6,
+        "decor_and_fixtures": 15,
+        "ceiling_zones": 2
+      },
+      "violations_total": 0,
+      "by_severity": {},
+      "violations": [],
+      "whitelisted_total": 10,
+      "whitelisted": [
+        {
+          "room": "客餐厅",
+          "objects": [
+            "fixture_zone_1:trim",
+            "ceiling_asset_room_living_sofa"
+          ],
+          "type": "design_overlap",
+          "category": "downlight_trim_recessed",
+          "overlap_area_mm2": 20988.6,
+          "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+          "owner": "workbench.js addLightFixture",
+          "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        },
+        {
+          "room": "客餐厅",
+          "objects": [
+            "fixture_zone_2:trim",
+            "ceiling_asset_room_living_dining"
+          ],
+          "type": "design_overlap",
+          "category": "downlight_trim_recessed",
+          "overlap_area_mm2": 41281.1,
+          "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+          "owner": "workbench.js addLightFixture",
+          "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        },
+        {
+          "room": "客餐厅",
+          "objects": [
+            "plant_asset_room_living_sofa",
+            "decor_side_table_asset_room_living_sofa"
+          ],
+          "type": "design_overlap",
+          "category": "plant_on_side_table",
+          "overlap_area_mm2": 50504.0,
+          "detail": "多肉盆栽坐落在边几台面上（底面 550.7 mm = 台面顶 550.7 mm，投影完全在台面内）",
+          "owner": "workbench.js addSideTableVignette",
+          "reason": "多肉盆栽底面（550.7 mm）与边几台面顶（550.7 mm）等高，属坐落在台面上的接触；要求盆栽水平投影完全位于 550×450 台面内，越界即计为 S2 悬浮/越界。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        },
+        {
+          "room": "客餐厅",
+          "objects": [
+            "rug_asset_room_living_dining",
+            "door_courtyard"
+          ],
+          "type": "design_overlap",
+          "category": "rug_in_door_approach",
+          "overlap_area_mm2": 182575.0,
+          "detail": "平铺地毯为可行走软质地面层，延伸入门扇/通行净空区 182575 mm²（不阻挡门扇，非穿模）",
+          "owner": "workbench.js addDecorations / preview.py asset placement",
+          "reason": "平铺地毯延伸入门扇/通行净空方形内仍可正常行走、不阻挡门扇开启，属软质地面层设计性延伸；仅当地毯本身进入墙体实体或铺出房间时才计为违规。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        },
+        {
+          "room": "客餐厅",
+          "objects": [
+            "rug_asset_room_living_dining",
+            "door_kitchen"
+          ],
+          "type": "design_overlap",
+          "category": "rug_in_door_approach",
+          "overlap_area_mm2": 228900.0,
+          "detail": "平铺地毯为可行走软质地面层，延伸入门扇/通行净空区 228900 mm²（不阻挡门扇，非穿模）",
+          "owner": "workbench.js addDecorations / preview.py asset placement",
+          "reason": "平铺地毯延伸入门扇/通行净空方形内仍可正常行走、不阻挡门扇开启，属软质地面层设计性延伸；仅当地毯本身进入墙体实体或铺出房间时才计为违规。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        },
+        {
+          "room": "客餐厅",
+          "objects": [
+            "rug_asset_room_living_dining",
+            "asset_room_living_dining"
+          ],
+          "type": "design_overlap",
+          "category": "rug_under_furniture",
+          "overlap_area_mm2": 1620000.0,
+          "detail": "六人位黑胡桃餐桌 · 1.8m 压在地毯上（设计性叠放，地毯厚 34 mm，家具落地脚正常压毯）",
+          "owner": "workbench.js addDecorations / preview.py asset placement",
+          "reason": "落地家具（沙发、茶几、餐椅、餐桌）正常压在地毯上：地毯是 24–34 mm 厚的可行走软质地面层，家具落地脚/底座与地毯的投影重叠属设计性叠放，不是实体穿模。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        },
+        {
+          "room": "客餐厅",
+          "objects": [
+            "rug_asset_room_living_sofa",
+            "asset_room_living_coffee"
+          ],
+          "type": "design_overlap",
+          "category": "rug_under_furniture",
+          "overlap_area_mm2": 701280.0,
+          "detail": "罗马洞石茶几 · 1.2m 压在地毯上（设计性叠放，地毯厚 34 mm，家具落地脚正常压毯）",
+          "owner": "workbench.js addDecorations / preview.py asset placement",
+          "reason": "落地家具（沙发、茶几、餐椅、餐桌）正常压在地毯上：地毯是 24–34 mm 厚的可行走软质地面层，家具落地脚/底座与地毯的投影重叠属设计性叠放，不是实体穿模。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        },
+        {
+          "room": "客餐厅",
+          "objects": [
+            "rug_asset_room_living_sofa",
+            "asset_room_living_sofa"
+          ],
+          "type": "design_overlap",
+          "category": "rug_under_furniture",
+          "overlap_area_mm2": 1832640.0,
+          "detail": "三人位低靠背亚麻沙发 · 2.4m 压在地毯上（设计性叠放，地毯厚 34 mm，家具落地脚正常压毯）",
+          "owner": "workbench.js addDecorations / preview.py asset placement",
+          "reason": "落地家具（沙发、茶几、餐椅、餐桌）正常压在地毯上：地毯是 24–34 mm 厚的可行走软质地面层，家具落地脚/底座与地毯的投影重叠属设计性叠放，不是实体穿模。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        },
+        {
+          "room": "客餐厅",
+          "objects": [
+            "decor_side_table_asset_room_living_sofa",
+            "rug_asset_room_living_sofa"
+          ],
+          "type": "design_overlap",
+          "category": "side_table_on_rug",
+          "overlap_area_mm2": 18936.5,
+          "detail": "边几落地腿压在地毯上（设计性叠放，重叠 18937 mm²）",
+          "owner": "workbench.js addSideTableVignette",
+          "reason": "边几四条落地腿压在沙发地毯上属设计性叠放（地毯为地面软装层）。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        },
+        {
+          "room": "客餐厅",
+          "objects": [
+            "asset_room_living_tv:bracket",
+            "wall_4"
+          ],
+          "type": "design_overlap",
+          "category": "tv_wall_bracket_anchor",
+          "overlap_area_mm2": 5800.0,
+          "detail": "电视壁挂支架按安装锚入墙体 12.5 mm（设计性锚固，非穿模）",
+          "owner": "preview.py wall-mounted TV placement / workbench.js addCatalogAsset(tv)",
+          "reason": "壁挂电视支架（45 mm 深，中心 +40 mm）按安装工艺锚入墙体 ≤25 mm；电视机身与墙面仍须保持净距，支架压入量 >25 mm 即计为违规。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        }
+      ]
+    },
+    {
+      "room": "厨房",
+      "objects_checked": {
+        "assets": 1,
+        "decor_and_fixtures": 2,
+        "ceiling_zones": 1
+      },
+      "violations_total": 0,
+      "by_severity": {},
+      "violations": [],
+      "whitelisted_total": 1,
+      "whitelisted": [
+        {
+          "room": "厨房",
+          "objects": [
+            "fixture_zone_5:trim",
+            "ceiling_asset_room_kitchen_counter"
+          ],
+          "type": "design_overlap",
+          "category": "downlight_trim_recessed",
+          "overlap_area_mm2": 20988.6,
+          "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+          "owner": "workbench.js addLightFixture",
+          "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        }
+      ]
+    },
+    {
+      "room": "天井",
+      "objects_checked": {
+        "assets": 0,
+        "decor_and_fixtures": 0,
+        "ceiling_zones": 0
+      },
+      "violations_total": 0,
+      "by_severity": {},
+      "violations": [],
+      "whitelisted_total": 0,
+      "whitelisted": []
+    },
+    {
+      "room": "卫生间",
+      "objects_checked": {
+        "assets": 2,
+        "decor_and_fixtures": 0,
+        "ceiling_zones": 0
+      },
+      "violations_total": 0,
+      "by_severity": {},
+      "violations": [],
+      "whitelisted_total": 0,
+      "whitelisted": []
+    },
+    {
+      "room": "次卧",
+      "objects_checked": {
+        "assets": 1,
+        "decor_and_fixtures": 2,
+        "ceiling_zones": 1
+      },
+      "violations_total": 0,
+      "by_severity": {},
+      "violations": [],
+      "whitelisted_total": 1,
+      "whitelisted": [
+        {
+          "room": "次卧",
+          "objects": [
+            "fixture_zone_3:trim",
+            "ceiling_asset_room_bed_1_bed"
+          ],
+          "type": "design_overlap",
+          "category": "downlight_trim_recessed",
+          "overlap_area_mm2": 20988.6,
+          "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+          "owner": "workbench.js addLightFixture",
+          "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        }
+      ]
+    },
+    {
+      "room": "主卧",
+      "objects_checked": {
+        "assets": 1,
+        "decor_and_fixtures": 8,
+        "ceiling_zones": 1
+      },
+      "violations_total": 0,
+      "by_severity": {},
+      "violations": [],
+      "whitelisted_total": 1,
+      "whitelisted": [
+        {
+          "room": "主卧",
+          "objects": [
+            "fixture_zone_4:trim",
+            "ceiling_asset_room_bed_2_bed"
+          ],
+          "type": "design_overlap",
+          "category": "downlight_trim_recessed",
+          "overlap_area_mm2": 20988.6,
+          "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+          "owner": "workbench.js addLightFixture",
+          "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+          "expires_at": "v0.5.0",
+          "registered": true
+        }
+      ]
+    }
+  ],
+  "violations": [],
+  "whitelisted": [
+    {
+      "room": "客餐厅",
+      "objects": [
+        "fixture_zone_1:trim",
+        "ceiling_asset_room_living_sofa"
+      ],
+      "type": "design_overlap",
+      "category": "downlight_trim_recessed",
+      "overlap_area_mm2": 20988.6,
+      "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+      "owner": "workbench.js addLightFixture",
+      "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "客餐厅",
+      "objects": [
+        "fixture_zone_2:trim",
+        "ceiling_asset_room_living_dining"
+      ],
+      "type": "design_overlap",
+      "category": "downlight_trim_recessed",
+      "overlap_area_mm2": 41281.1,
+      "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+      "owner": "workbench.js addLightFixture",
+      "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "客餐厅",
+      "objects": [
+        "plant_asset_room_living_sofa",
+        "decor_side_table_asset_room_living_sofa"
+      ],
+      "type": "design_overlap",
+      "category": "plant_on_side_table",
+      "overlap_area_mm2": 50504.0,
+      "detail": "多肉盆栽坐落在边几台面上（底面 550.7 mm = 台面顶 550.7 mm，投影完全在台面内）",
+      "owner": "workbench.js addSideTableVignette",
+      "reason": "多肉盆栽底面（550.7 mm）与边几台面顶（550.7 mm）等高，属坐落在台面上的接触；要求盆栽水平投影完全位于 550×450 台面内，越界即计为 S2 悬浮/越界。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "客餐厅",
+      "objects": [
+        "rug_asset_room_living_dining",
+        "door_courtyard"
+      ],
+      "type": "design_overlap",
+      "category": "rug_in_door_approach",
+      "overlap_area_mm2": 182575.0,
+      "detail": "平铺地毯为可行走软质地面层，延伸入门扇/通行净空区 182575 mm²（不阻挡门扇，非穿模）",
+      "owner": "workbench.js addDecorations / preview.py asset placement",
+      "reason": "平铺地毯延伸入门扇/通行净空方形内仍可正常行走、不阻挡门扇开启，属软质地面层设计性延伸；仅当地毯本身进入墙体实体或铺出房间时才计为违规。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "客餐厅",
+      "objects": [
+        "rug_asset_room_living_dining",
+        "door_kitchen"
+      ],
+      "type": "design_overlap",
+      "category": "rug_in_door_approach",
+      "overlap_area_mm2": 228900.0,
+      "detail": "平铺地毯为可行走软质地面层，延伸入门扇/通行净空区 228900 mm²（不阻挡门扇，非穿模）",
+      "owner": "workbench.js addDecorations / preview.py asset placement",
+      "reason": "平铺地毯延伸入门扇/通行净空方形内仍可正常行走、不阻挡门扇开启，属软质地面层设计性延伸；仅当地毯本身进入墙体实体或铺出房间时才计为违规。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "客餐厅",
+      "objects": [
+        "rug_asset_room_living_dining",
+        "asset_room_living_dining"
+      ],
+      "type": "design_overlap",
+      "category": "rug_under_furniture",
+      "overlap_area_mm2": 1620000.0,
+      "detail": "六人位黑胡桃餐桌 · 1.8m 压在地毯上（设计性叠放，地毯厚 34 mm，家具落地脚正常压毯）",
+      "owner": "workbench.js addDecorations / preview.py asset placement",
+      "reason": "落地家具（沙发、茶几、餐椅、餐桌）正常压在地毯上：地毯是 24–34 mm 厚的可行走软质地面层，家具落地脚/底座与地毯的投影重叠属设计性叠放，不是实体穿模。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "客餐厅",
+      "objects": [
+        "rug_asset_room_living_sofa",
+        "asset_room_living_coffee"
+      ],
+      "type": "design_overlap",
+      "category": "rug_under_furniture",
+      "overlap_area_mm2": 701280.0,
+      "detail": "罗马洞石茶几 · 1.2m 压在地毯上（设计性叠放，地毯厚 34 mm，家具落地脚正常压毯）",
+      "owner": "workbench.js addDecorations / preview.py asset placement",
+      "reason": "落地家具（沙发、茶几、餐椅、餐桌）正常压在地毯上：地毯是 24–34 mm 厚的可行走软质地面层，家具落地脚/底座与地毯的投影重叠属设计性叠放，不是实体穿模。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "客餐厅",
+      "objects": [
+        "rug_asset_room_living_sofa",
+        "asset_room_living_sofa"
+      ],
+      "type": "design_overlap",
+      "category": "rug_under_furniture",
+      "overlap_area_mm2": 1832640.0,
+      "detail": "三人位低靠背亚麻沙发 · 2.4m 压在地毯上（设计性叠放，地毯厚 34 mm，家具落地脚正常压毯）",
+      "owner": "workbench.js addDecorations / preview.py asset placement",
+      "reason": "落地家具（沙发、茶几、餐椅、餐桌）正常压在地毯上：地毯是 24–34 mm 厚的可行走软质地面层，家具落地脚/底座与地毯的投影重叠属设计性叠放，不是实体穿模。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "客餐厅",
+      "objects": [
+        "decor_side_table_asset_room_living_sofa",
+        "rug_asset_room_living_sofa"
+      ],
+      "type": "design_overlap",
+      "category": "side_table_on_rug",
+      "overlap_area_mm2": 18936.5,
+      "detail": "边几落地腿压在地毯上（设计性叠放，重叠 18937 mm²）",
+      "owner": "workbench.js addSideTableVignette",
+      "reason": "边几四条落地腿压在沙发地毯上属设计性叠放（地毯为地面软装层）。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "客餐厅",
+      "objects": [
+        "asset_room_living_tv:bracket",
+        "wall_4"
+      ],
+      "type": "design_overlap",
+      "category": "tv_wall_bracket_anchor",
+      "overlap_area_mm2": 5800.0,
+      "detail": "电视壁挂支架按安装锚入墙体 12.5 mm（设计性锚固，非穿模）",
+      "owner": "preview.py wall-mounted TV placement / workbench.js addCatalogAsset(tv)",
+      "reason": "壁挂电视支架（45 mm 深，中心 +40 mm）按安装工艺锚入墙体 ≤25 mm；电视机身与墙面仍须保持净距，支架压入量 >25 mm 即计为违规。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "厨房",
+      "objects": [
+        "fixture_zone_5:trim",
+        "ceiling_asset_room_kitchen_counter"
+      ],
+      "type": "design_overlap",
+      "category": "downlight_trim_recessed",
+      "overlap_area_mm2": 20988.6,
+      "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+      "owner": "workbench.js addLightFixture",
+      "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "次卧",
+      "objects": [
+        "fixture_zone_3:trim",
+        "ceiling_asset_room_bed_1_bed"
+      ],
+      "type": "design_overlap",
+      "category": "downlight_trim_recessed",
+      "overlap_area_mm2": 20988.6,
+      "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+      "owner": "workbench.js addLightFixture",
+      "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    },
+    {
+      "room": "主卧",
+      "objects": [
+        "fixture_zone_4:trim",
+        "ceiling_asset_room_bed_2_bed"
+      ],
+      "type": "design_overlap",
+      "category": "downlight_trim_recessed",
+      "overlap_area_mm2": 20988.6,
+      "detail": "筒灯灯杯顶面嵌入吊顶底面 6.0 mm（≤10 mm，嵌入式安装，S3 记录不阻断）",
+      "owner": "workbench.js addLightFixture",
+      "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+      "expires_at": "v0.5.0",
+      "registered": true
+    }
+  ],
+  "pending_external": []
+}

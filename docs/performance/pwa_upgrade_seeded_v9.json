@@ -1,0 +1,301 @@
+{
+  "schema": "residential-design/pwa-upgrade-verification/v1",
+  "mode": "seeded",
+  "generated_at": "2026-12-22T08:25:02+08:00",
+  "generated_at_utc": "2026-12-22T00:25:02+00:00",
+  "base_url": "http://127.0.0.1:8001",
+  "old_cache": "rd-shell-v8",
+  "new_cache": "rd-shell-v9",
+  "checks": {
+    "initial_sw_ready": true,
+    "initial_page_controlled": true,
+    "new_worker_initially_active": true,
+    "old_cache_seeded_before_reload": true,
+    "old_cache_deleted": true,
+    "new_cache_present": true,
+    "new_worker_reactivated_and_claimed": true,
+    "caches_after_reload_only_new": true,
+    "cached_assets_match_network": true,
+    "offline_reload_ok": true
+  },
+  "passed": true,
+  "browser_version": "151.0.7922.34",
+  "server_sw_at_start": {
+    "status": 200,
+    "bytes": 4837,
+    "sha256": "839adb9272bd972dc95cc5bb6b5b3727e5bc64cf35b83201bc19437bec182297",
+    "cache_name": "rd-shell-v9",
+    "shell": [
+      "/",
+      "/plugins",
+      "/assets/styles.css",
+      "/assets/app.js",
+      "/assets/workbench.js",
+      "/assets/manifest.webmanifest",
+      "/assets/icons/icon.svg",
+      "/assets/icons/icon-192.png",
+      "/assets/icons/icon-512.png",
+      "/assets/icons/icon-maskable-512.png",
+      "/assets/icons/apple-touch-icon.png",
+      "/assets/vendor/lucide.min.js",
+      "/assets/vendor/three.module.js",
+      "/assets/vendor/three.core.min.js",
+      "/assets/vendor/OrbitControls.js",
+      "/assets/vendor/GLTFLoader.js",
+      "/assets/vendor/BufferGeometryUtils.js"
+    ],
+    "cache_control": "no-cache"
+  },
+  "sw_served_at_start": {
+    "status": 200,
+    "bytes": 4837,
+    "sha256": "839adb9272bd972dc95cc5bb6b5b3727e5bc64cf35b83201bc19437bec182297",
+    "cache_name": "rd-shell-v9",
+    "shell": [
+      "/",
+      "/plugins",
+      "/assets/styles.css",
+      "/assets/app.js",
+      "/assets/workbench.js",
+      "/assets/manifest.webmanifest",
+      "/assets/icons/icon.svg",
+      "/assets/icons/icon-192.png",
+      "/assets/icons/icon-512.png",
+      "/assets/icons/icon-maskable-512.png",
+      "/assets/icons/apple-touch-icon.png",
+      "/assets/vendor/lucide.min.js",
+      "/assets/vendor/three.module.js",
+      "/assets/vendor/three.core.min.js",
+      "/assets/vendor/OrbitControls.js",
+      "/assets/vendor/GLTFLoader.js",
+      "/assets/vendor/BufferGeometryUtils.js"
+    ],
+    "cache_control": "no-cache"
+  },
+  "initial_http_status": 200,
+  "before": {
+    "supported": true,
+    "controller": "http://127.0.0.1:8001/sw.js",
+    "activeState": "activated",
+    "activeScriptURL": "http://127.0.0.1:8001/sw.js",
+    "installing": false,
+    "waiting": false,
+    "cacheNames": [
+      "rd-shell-v9"
+    ],
+    "cachesDetail": [
+      {
+        "name": "rd-shell-v9",
+        "entries": [
+          "/",
+          "/assets/app.js",
+          "/assets/icons/apple-touch-icon.png",
+          "/assets/icons/icon-192.png",
+          "/assets/icons/icon-512.png",
+          "/assets/icons/icon-maskable-512.png",
+          "/assets/icons/icon.svg",
+          "/assets/manifest.webmanifest",
+          "/assets/styles.css",
+          "/assets/vendor/BufferGeometryUtils.js",
+          "/assets/vendor/GLTFLoader.js",
+          "/assets/vendor/OrbitControls.js",
+          "/assets/vendor/lucide.min.js",
+          "/assets/vendor/three.core.min.js",
+          "/assets/vendor/three.module.js",
+          "/assets/workbench.js",
+          "/plugins"
+        ]
+      }
+    ],
+    "controllerChangeEvents": []
+  },
+  "seeded_cleanup": {
+    "seeded": {
+      "unregistered": true,
+      "names": [
+        "rd-shell-v8",
+        "rd-shell-v9"
+      ]
+    },
+    "before_reload": {
+      "supported": true,
+      "controller": "http://127.0.0.1:8001/sw.js",
+      "activeState": "activated",
+      "activeScriptURL": "http://127.0.0.1:8001/sw.js",
+      "installing": false,
+      "waiting": false,
+      "cacheNames": [
+        "rd-shell-v8",
+        "rd-shell-v9"
+      ],
+      "cachesDetail": [
+        {
+          "name": "rd-shell-v9",
+          "entries": [
+            "/",
+            "/assets/app.js",
+            "/assets/icons/apple-touch-icon.png",
+            "/assets/icons/icon-192.png",
+            "/assets/icons/icon-512.png",
+            "/assets/icons/icon-maskable-512.png",
+            "/assets/icons/icon.svg",
+            "/assets/manifest.webmanifest",
+            "/assets/styles.css",
+            "/assets/vendor/BufferGeometryUtils.js",
+            "/assets/vendor/GLTFLoader.js",
+            "/assets/vendor/OrbitControls.js",
+            "/assets/vendor/lucide.min.js",
+            "/assets/vendor/three.core.min.js",
+            "/assets/vendor/three.module.js",
+            "/assets/workbench.js",
+            "/plugins"
+          ]
+        },
+        {
+          "name": "rd-shell-v8",
+          "entries": [
+            "/",
+            "/assets/app.js"
+          ]
+        }
+      ],
+      "controllerChangeEvents": []
+    },
+    "after_reload": {
+      "supported": true,
+      "controller": "http://127.0.0.1:8001/sw.js",
+      "activeState": "activated",
+      "activeScriptURL": "http://127.0.0.1:8001/sw.js",
+      "installing": false,
+      "waiting": false,
+      "cacheNames": [
+        "rd-shell-v9"
+      ],
+      "cachesDetail": [
+        {
+          "name": "rd-shell-v9",
+          "entries": [
+            "/",
+            "/assets/app.js",
+            "/assets/icons/apple-touch-icon.png",
+            "/assets/icons/icon-192.png",
+            "/assets/icons/icon-512.png",
+            "/assets/icons/icon-maskable-512.png",
+            "/assets/icons/icon.svg",
+            "/assets/manifest.webmanifest",
+            "/assets/styles.css",
+            "/assets/vendor/BufferGeometryUtils.js",
+            "/assets/vendor/GLTFLoader.js",
+            "/assets/vendor/OrbitControls.js",
+            "/assets/vendor/lucide.min.js",
+            "/assets/vendor/three.core.min.js",
+            "/assets/vendor/three.module.js",
+            "/assets/workbench.js",
+            "/plugins"
+          ]
+        }
+      ],
+      "controllerChangeEvents": []
+    },
+    "cleanup_ok": true
+  },
+  "after_reload": {
+    "supported": true,
+    "controller": "http://127.0.0.1:8001/sw.js",
+    "activeState": "activated",
+    "activeScriptURL": "http://127.0.0.1:8001/sw.js",
+    "installing": false,
+    "waiting": false,
+    "cacheNames": [
+      "rd-shell-v9"
+    ],
+    "cachesDetail": [
+      {
+        "name": "rd-shell-v9",
+        "entries": [
+          "/",
+          "/assets/app.js",
+          "/assets/icons/apple-touch-icon.png",
+          "/assets/icons/icon-192.png",
+          "/assets/icons/icon-512.png",
+          "/assets/icons/icon-maskable-512.png",
+          "/assets/icons/icon.svg",
+          "/assets/manifest.webmanifest",
+          "/assets/styles.css",
+          "/assets/vendor/BufferGeometryUtils.js",
+          "/assets/vendor/GLTFLoader.js",
+          "/assets/vendor/OrbitControls.js",
+          "/assets/vendor/lucide.min.js",
+          "/assets/vendor/three.core.min.js",
+          "/assets/vendor/three.module.js",
+          "/assets/workbench.js",
+          "/plugins"
+        ]
+      }
+    ],
+    "controllerChangeEvents": [],
+    "title": "住宅设计工作台"
+  },
+  "cached_vs_network": {
+    "/": {
+      "cached": {
+        "length": 32084,
+        "sha256": "02a022c878cea863abd40e5cfe8f685566cfd907db08f624c931d684fc2544de"
+      },
+      "network": {
+        "status": 200,
+        "length": 32084,
+        "sha256": "02a022c878cea863abd40e5cfe8f685566cfd907db08f624c931d684fc2544de"
+      },
+      "match": true
+    },
+    "/assets/app.js": {
+      "cached": {
+        "length": 124133,
+        "sha256": "fa5a6d8e789570f6b24ca4b7b370aaba1e8105e0dcc81c43e079ae2b397f60a6"
+      },
+      "network": {
+        "status": 200,
+        "length": 124133,
+        "sha256": "fa5a6d8e789570f6b24ca4b7b370aaba1e8105e0dcc81c43e079ae2b397f60a6"
+      },
+      "match": true
+    },
+    "/assets/workbench.js": {
+      "cached": {
+        "length": 142707,
+        "sha256": "b66461c48a7993e8c4cb2cf46c5893cab5f9643b60f365ef50e206e3724f1ce6"
+      },
+      "network": {
+        "status": 200,
+        "length": 142707,
+        "sha256": "b66461c48a7993e8c4cb2cf46c5893cab5f9643b60f365ef50e206e3724f1ce6"
+      },
+      "match": true
+    },
+    "/assets/styles.css": {
+      "cached": {
+        "length": 97876,
+        "sha256": "365330ed00c5a8c6f9d76dac60ab1bc7a3e0677cdb822b84473056a7fdcbe473"
+      },
+      "network": {
+        "status": 200,
+        "length": 97876,
+        "sha256": "365330ed00c5a8c6f9d76dac60ab1bc7a3e0677cdb822b84473056a7fdcbe473"
+      },
+      "match": true
+    }
+  },
+  "offline_reload": {
+    "attempted": true,
+    "reload_ok": true,
+    "title": "住宅设计工作台",
+    "controller": "http://127.0.0.1:8001/sw.js",
+    "body_text_length": 313
+  },
+  "console_errors": [
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  ],
+  "page_errors": []
+}

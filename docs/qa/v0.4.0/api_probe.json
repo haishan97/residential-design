@@ -1,0 +1,337 @@
+{
+ "base_url": "http://127.0.0.1:8001",
+ "at": "2026-12-22T00:43:00+00:00",
+ "checks": {
+  "health": {
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "service": "residential-design",
+    "database": "ok"
+   }
+  },
+  "semantic_agent": {
+   "status": 200,
+   "body": {
+    "mode": "external",
+    "source": "external-agent:demo-app-id",
+    "base_url": "https://agent-platform.example.com/api/proxy/api/v1",
+    "app_id": "demo-app-id",
+    "agent_label": "住宅设计语义服务智能体",
+    "credentials_available": true,
+    "vision_enabled": false
+   }
+  },
+  "vision_agent_status": {
+   "status": 200,
+   "body": {
+    "mode": "disabled",
+    "enabled": false,
+    "available": false,
+    "vision_available": false,
+    "label": "住宅设计视觉智能体",
+    "model": null,
+    "base_url": null,
+    "app_id": null,
+    "credentials_configured": false,
+    "api_key_configured": false,
+    "error": null,
+    "image_url_input_enabled": false,
+    "max_image_bytes": 4194304
+   }
+  },
+  "vision_agent_probe": {
+   "status": 200,
+   "body": {
+    "ok": false,
+    "mode": "disabled",
+    "source": null,
+    "label": "住宅设计视觉智能体",
+    "model": null,
+    "latency_ms": 0,
+    "error_code": "disabled",
+    "error": "视觉智能体未启用（DESIGN_VISION_AGENT_MODE=disabled）。",
+    "app_version": null
+   }
+  },
+  "projects": {
+   "status": 200,
+   "count": 3,
+   "items": [
+    {
+     "project_id": "prj_d049d31606214521a987262739fca210",
+     "name": "澄园 128 平方米新房",
+     "latest_spec_version": 1,
+     "outcome": "ask",
+     "status": "clarifying",
+     "open_question_count": 0,
+     "updated_at": "2026-12-22T00:41:56.881588Z"
+    },
+    {
+     "project_id": "prj_de7a8b41275b4f409c32870ab8ffc436",
+     "name": "澄园 128 平方米新房",
+     "latest_spec_version": 1,
+     "outcome": "ask",
+     "status": "clarifying",
+     "open_question_count": 0,
+     "updated_at": "2026-12-22T00:29:29.010713Z"
+    },
+    {
+     "project_id": "prj_9f752736e5e24a74ac7bf25fb2e179e7",
+     "name": "128平方米新房",
+     "latest_spec_version": 2,
+     "outcome": "ask",
+     "status": "clarifying",
+     "open_question_count": 0,
+     "updated_at": "2026-12-21T15:58:49.489197Z"
+    }
+   ]
+  },
+  "flagship": {
+   "detail_status": 200,
+   "spec_version": 1,
+   "name": "澄园 128 平方米新房",
+   "outcome": "ask",
+   "source_text": "澄园 128 平方米新房，三室两厅两卫，层高 2.9 米，框架结构，封闭厨房，客厅朝南，主卧带衣帽间和主卫，需要三人沙发、茶几、电视柜、六人餐桌、冰箱、洗衣机和中央空调。",
+   "room_count": 0,
+   "messages": [
+    {
+     "role": "user",
+     "model": null,
+     "agent_source": null,
+     "created_at": "2026-12-22T00:41:56.884027Z",
+     "content_len": 85,
+     "content_head": "澄园 128 平方米新房，三室两厅两卫，层高 2.9 米，框架结构，封闭厨房，客厅朝南，主卧带衣帽间和主卫，需要三人沙发、茶几、电视柜、六人餐桌、冰箱、洗衣机和中央空调。"
+    },
+    {
+     "role": "assistant",
+     "model": null,
+     "agent_source": null,
+     "created_at": "2026-12-22T00:41:56.884534Z",
+     "content_len": 86,
+     "content_head": "已将本轮关于沙发、茶几、电视柜、餐桌、冰箱、洗衣机、空调、桌几的需求合并至规格 v1，并完成确定性重编译。 本轮未新增阻塞项；规则建议仍保留来源与复核状态，供设计决策参考。"
+    }
+   ],
+   "preview_status": 200,
+   "preview": {
+    "spec_version": 1,
+    "width_mm": 10000,
+    "height_mm": 12000,
+    "rooms": 7,
+    "walls": 22,
+    "wall_kinds": {
+     "exterior": 9,
+     "partition": 13
+    },
+    "wall_widths": [
+     120,
+     240
+    ],
+    "openings": 7,
+    "openings_status": {
+     "pass": 7
+    },
+    "assets": 13,
+    "asset_materials": [
+     "mat_cabinet_white",
+     "mat_linen_warm",
+     "mat_metal_black",
+     "mat_stone_light",
+     "mat_walnut"
+    ],
+    "cameras": 4,
+    "wall_height_mm": 2900,
+    "wall_audit_ok": true,
+    "wall_audit_after": 22,
+    "wall_audit_overlap_after": 0,
+    "wall_topology_ok": true,
+    "mep_points": 24,
+    "mep_routes": 22
+   }
+  },
+  "legacy_regression": {
+   "detail_status": 200,
+   "spec_version": 2,
+   "name": "128平方米新房",
+   "outcome": "ask",
+   "source_text": "128平方米新房，三室两厅两卫，层高2.9米，框架结构，封闭厨房，客厅朝南，主卧带衣帽间和主卫，需要三人沙发、茶几、电视柜、六人餐桌、冰箱、洗衣机和中央空调\n请以专业、克制的口吻总结当前方案，并给出下一步最值得确认的三项设计决策。",
+   "room_count": 0,
+   "messages": [
+    {
+     "role": "user",
+     "model": null,
+     "agent_source": null,
+     "created_at": "2026-12-21T14:58:19.656999Z",
+     "content_len": 78,
+     "content_head": "128平方米新房，三室两厅两卫，层高2.9米，框架结构，封闭厨房，客厅朝南，主卧带衣帽间和主卫，需要三人沙发、茶几、电视柜、六人餐桌、冰箱、洗衣机和中央空调"
+    },
+    {
+     "role": "assistant",
+     "model": null,
+     "agent_source": null,
+     "created_at": "2026-12-21T14:58:19.657293Z",
+     "content_len": 56,
+     "content_head": "我已经把这轮关于ac、table、tv的要求合并到规格 v1。 没有新的阻塞项；规则建议仍会保留来源和复核状态。"
+    },
+    {
+     "role": "user",
+     "model": null,
+     "agent_source": null,
+     "created_at": "2026-12-21T15:58:49.770122Z",
+     "content_len": 36,
+     "content_head": "请以专业、克制的口吻总结当前方案，并给出下一步最值得确认的三项设计决策。"
+    },
+    {
+     "role": "assistant",
+     "model": null,
+     "agent_source": null,
+     "created_at": "2026-12-21T15:59:03.063024Z",
+     "content_len": 803,
+     "content_head": "以下是当前方案的简要总结与建议确认项。  一、当前方案状态（第 2 版规格） 本轮没有新的明确参数提交，因此规格保持不变，仅重新做了规则检查。已编译事实：128 ㎡、层高 2900 mm、框架结构、新房、封闭式厨房、两个卫生间（其中一间在主卧内）。场景几何：22 面墙体、7 处门窗洞口（7 处均已满足生成洞口预览的条件"
+    }
+   ],
+   "preview_status": 200,
+   "preview": {
+    "spec_version": 2,
+    "width_mm": 10000,
+    "height_mm": 12000,
+    "rooms": 7,
+    "walls": 22,
+    "wall_kinds": {
+     "exterior": 9,
+     "partition": 13
+    },
+    "wall_widths": [
+     120,
+     240
+    ],
+    "openings": 7,
+    "openings_status": {
+     "pass": 7
+    },
+    "assets": 13,
+    "asset_materials": [
+     "mat_cabinet_white",
+     "mat_linen_warm",
+     "mat_metal_black",
+     "mat_stone_light",
+     "mat_walnut"
+    ],
+    "cameras": 4,
+    "wall_height_mm": 2900,
+    "wall_audit_ok": true,
+    "wall_audit_after": 22,
+    "wall_audit_overlap_after": 0,
+    "wall_topology_ok": true,
+    "mep_points": 24,
+    "mep_routes": 22
+   }
+  },
+  "catalog": {
+   "status": 200,
+   "body": {
+    "materials": 18,
+    "assets": 24,
+    "keys": [
+     "assets",
+     "design_language",
+     "materials"
+    ]
+   }
+  },
+  "licenses_summary": {
+   "status": 200,
+   "body": {
+    "total": 45,
+    "by_kind": {
+     "asset": 24,
+     "material": 18,
+     "remote": 3
+    },
+    "by_license": {
+     "Project-Internal-Demo-1.0": 42,
+     "CC-BY-4.0": 2,
+     "CC0-1.0": 1
+    },
+    "commercial_use": 3,
+    "allowed_licenses": [
+     "CC-BY-4.0",
+     "CC0-1.0",
+     "Project-Internal-Demo-1.0",
+     "User-Provided-1.0"
+    ]
+   }
+  },
+  "remote_assets": {
+   "status": 200,
+   "body": {
+    "type": "dict",
+    "len": 4,
+    "bytes": 2053,
+    "mentions_model_library": false,
+    "head": "{\"assets\": [{\"asset_id\": \"khronos_chair_damask\", \"name\": \"大马士革椅\", \"license\": \"CC-BY-4.0\", \"license_label\": \"CC BY 4.0 署名\", \"source\": \"Khronos glTF Sample Assets\", \"attribution\": \"Khronos glTF Sample Assets\", \"commercial_use\": true, \"redistributable\": true, \"url\": \"https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/Models/ChairDamaskPurplegold/glTF-Binary/ChairDamaskPurplegold.glb\", \"kind\": \"remote\", \"category\": \"chair\", \"size_bytes\": 2028924, \"tags\": [\"chair\", \"fabric\", \"accent\"], "
+   }
+  },
+  "system_update": {
+   "status": 200,
+   "body": {
+    "current": "0.0.0",
+    "latest": "0.3.0",
+    "released_at": "2026-12-21",
+    "notes": "v0.3.0 专业产品化升级：墙体拓扑/门窗/家具净空修复，暖木静奢软装与 PBR 渲染，浅暖专业工作台与插件页，外接智能体 v1.0.1",
+    "update_available": true,
+    "mandatory": false,
+    "platform": "web",
+    "artifact": {
+     "url": "/downloads/rd-web-0.3.0.zip",
+     "sha256": "103c8f1ac64cdcb6d7efc944e836167b91b80d81b2af63798340d5820509ee2e",
+     "size_bytes": 410164,
+     "min_version": null,
+     "notes": "PWA 静态资源包；解压后覆盖 residential_design/web。"
+    }
+   }
+  },
+  "sw": {
+   "status": 200,
+   "content_type": "application/javascript",
+   "cache_control": "no-cache",
+   "service_worker_allowed": "/",
+   "bytes": 4837,
+   "sha256": "839adb9272bd972dc95cc5bb6b5b3727e5bc64cf35b83201bc19437bec182297",
+   "matches_disk": true,
+   "cache_names": [
+    "rd-shell-v9"
+   ],
+   "has_skip_waiting": true,
+   "has_clients_claim": true
+  },
+  "static": {
+   "/": {
+    "status": 200,
+    "bytes": 32084,
+    "content_type": "text/html"
+   },
+   "/plugins": {
+    "status": 200,
+    "bytes": 74121,
+    "content_type": "text/html"
+   },
+   "/assets/workbench.js": {
+    "status": 200,
+    "bytes": 142957,
+    "content_type": "application/javascript"
+   },
+   "/assets/vendor/GLTFLoader.js": {
+    "status": 200,
+    "bytes": 114642,
+    "content_type": "application/javascript"
+   },
+   "/assets/assets/models/modern_arm_chair_01/modern_arm_chair_01_1k.gltf": {
+    "status": 200,
+    "bytes": 5121,
+    "content_type": "application/octet-stream"
+   }
+  }
+ },
+ "problems": []
+}

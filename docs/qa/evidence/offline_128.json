@@ -1,0 +1,2887 @@
+{
+ "project_id": "prj_87b9c26efeea4de5a65af4d73154a720",
+ "spec_version": 1,
+ "width_mm": 10000,
+ "height_mm": 12000,
+ "construction": {
+  "rooms": [
+   {
+    "id": "room_living",
+    "name": "客餐厅",
+    "type": "living_room",
+    "boundary": [
+     {
+      "x_mm": 0,
+      "y_mm": 0
+     },
+     {
+      "x_mm": 6000,
+      "y_mm": 0
+     },
+     {
+      "x_mm": 6000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 0,
+      "y_mm": 6600
+     }
+    ]
+   },
+   {
+    "id": "room_kitchen",
+    "name": "厨房",
+    "type": "kitchen",
+    "boundary": [
+     {
+      "x_mm": 6000,
+      "y_mm": 0
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 0
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 6000,
+      "y_mm": 4080
+     }
+    ]
+   },
+   {
+    "id": "room_courtyard",
+    "name": "天井",
+    "type": "courtyard",
+    "boundary": [
+     {
+      "x_mm": 6000,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 7100,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 7100,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 6000,
+      "y_mm": 6600
+     }
+    ]
+   },
+   {
+    "id": "room_bath_1",
+    "name": "公卫",
+    "type": "bathroom",
+    "boundary": [
+     {
+      "x_mm": 7100,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 8550,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 8550,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 7100,
+      "y_mm": 6600
+     }
+    ]
+   },
+   {
+    "id": "room_bath_2",
+    "name": "主卫",
+    "type": "bathroom",
+    "boundary": [
+     {
+      "x_mm": 8550,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 8550,
+      "y_mm": 6600
+     }
+    ]
+   },
+   {
+    "id": "room_bed_1",
+    "name": "次卧",
+    "type": "bedroom",
+    "boundary": [
+     {
+      "x_mm": 0,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 5000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 5000,
+      "y_mm": 12000
+     },
+     {
+      "x_mm": 0,
+      "y_mm": 12000
+     }
+    ]
+   },
+   {
+    "id": "room_bed_2",
+    "name": "主卧",
+    "type": "bedroom",
+    "boundary": [
+     {
+      "x_mm": 5000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 12000
+     },
+     {
+      "x_mm": 5000,
+      "y_mm": 12000
+     }
+    ]
+   }
+  ],
+  "walls": [
+   {
+    "id": "wall_1",
+    "start": {
+     "x_mm": 0,
+     "y_mm": 0
+    },
+    "end": {
+     "x_mm": 6000,
+     "y_mm": 0
+    },
+    "kind": "exterior",
+    "width_mm": 240,
+    "renderable": true,
+    "is_exterior": true,
+    "thickness_mm": 240,
+    "trim_start_mm": -120,
+    "trim_end_mm": 0,
+    "run_id": "run_7"
+   },
+   {
+    "id": "wall_2",
+    "start": {
+     "x_mm": 6000,
+     "y_mm": 0
+    },
+    "end": {
+     "x_mm": 6000,
+     "y_mm": 4080
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 120,
+    "trim_end_mm": 60,
+    "run_id": "run_4"
+   },
+   {
+    "id": "wall_3",
+    "start": {
+     "x_mm": 6000,
+     "y_mm": 4080
+    },
+    "end": {
+     "x_mm": 6000,
+     "y_mm": 6600
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 60,
+    "trim_end_mm": 60,
+    "run_id": "run_4"
+   },
+   {
+    "id": "wall_4",
+    "start": {
+     "x_mm": 0,
+     "y_mm": 6600
+    },
+    "end": {
+     "x_mm": 5000,
+     "y_mm": 6600
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 120,
+    "trim_end_mm": 0,
+    "run_id": "run_9"
+   },
+   {
+    "id": "wall_5",
+    "start": {
+     "x_mm": 5000,
+     "y_mm": 6600
+    },
+    "end": {
+     "x_mm": 6000,
+     "y_mm": 6600
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 0,
+    "trim_end_mm": 0,
+    "run_id": "run_9"
+   },
+   {
+    "id": "wall_6",
+    "start": {
+     "x_mm": 0,
+     "y_mm": 0
+    },
+    "end": {
+     "x_mm": 0,
+     "y_mm": 6600
+    },
+    "kind": "exterior",
+    "width_mm": 240,
+    "renderable": true,
+    "is_exterior": true,
+    "thickness_mm": 240,
+    "trim_start_mm": 120,
+    "trim_end_mm": 0,
+    "run_id": "run_6"
+   },
+   {
+    "id": "wall_7",
+    "start": {
+     "x_mm": 6000,
+     "y_mm": 0
+    },
+    "end": {
+     "x_mm": 10000,
+     "y_mm": 0
+    },
+    "kind": "exterior",
+    "width_mm": 240,
+    "renderable": true,
+    "is_exterior": true,
+    "thickness_mm": 240,
+    "trim_start_mm": 0,
+    "trim_end_mm": -120,
+    "run_id": "run_7"
+   },
+   {
+    "id": "wall_8",
+    "start": {
+     "x_mm": 10000,
+     "y_mm": 0
+    },
+    "end": {
+     "x_mm": 10000,
+     "y_mm": 4080
+    },
+    "kind": "exterior",
+    "width_mm": 240,
+    "renderable": true,
+    "is_exterior": true,
+    "thickness_mm": 240,
+    "trim_start_mm": 120,
+    "trim_end_mm": 0,
+    "run_id": "run_1"
+   },
+   {
+    "id": "wall_9",
+    "start": {
+     "x_mm": 6000,
+     "y_mm": 4080
+    },
+    "end": {
+     "x_mm": 7100,
+     "y_mm": 4080
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": -60,
+    "trim_end_mm": 0,
+    "run_id": "run_8"
+   },
+   {
+    "id": "wall_10",
+    "start": {
+     "x_mm": 7100,
+     "y_mm": 4080
+    },
+    "end": {
+     "x_mm": 8550,
+     "y_mm": 4080
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 0,
+    "trim_end_mm": 0,
+    "run_id": "run_8"
+   },
+   {
+    "id": "wall_11",
+    "start": {
+     "x_mm": 8550,
+     "y_mm": 4080
+    },
+    "end": {
+     "x_mm": 10000,
+     "y_mm": 4080
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 0,
+    "trim_end_mm": 120,
+    "run_id": "run_8"
+   },
+   {
+    "id": "wall_12",
+    "start": {
+     "x_mm": 7100,
+     "y_mm": 4080
+    },
+    "end": {
+     "x_mm": 7100,
+     "y_mm": 6600
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 60,
+    "trim_end_mm": 60,
+    "run_id": "run_3"
+   },
+   {
+    "id": "wall_13",
+    "start": {
+     "x_mm": 6000,
+     "y_mm": 6600
+    },
+    "end": {
+     "x_mm": 7100,
+     "y_mm": 6600
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 0,
+    "trim_end_mm": 0,
+    "run_id": "run_9"
+   },
+   {
+    "id": "wall_14",
+    "start": {
+     "x_mm": 8550,
+     "y_mm": 4080
+    },
+    "end": {
+     "x_mm": 8550,
+     "y_mm": 6600
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 60,
+    "trim_end_mm": 60,
+    "run_id": "run_2"
+   },
+   {
+    "id": "wall_15",
+    "start": {
+     "x_mm": 7100,
+     "y_mm": 6600
+    },
+    "end": {
+     "x_mm": 8550,
+     "y_mm": 6600
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 0,
+    "trim_end_mm": 0,
+    "run_id": "run_9"
+   },
+   {
+    "id": "wall_16",
+    "start": {
+     "x_mm": 10000,
+     "y_mm": 4080
+    },
+    "end": {
+     "x_mm": 10000,
+     "y_mm": 6600
+    },
+    "kind": "exterior",
+    "width_mm": 240,
+    "renderable": true,
+    "is_exterior": true,
+    "thickness_mm": 240,
+    "trim_start_mm": 0,
+    "trim_end_mm": 0,
+    "run_id": "run_1"
+   },
+   {
+    "id": "wall_17",
+    "start": {
+     "x_mm": 8550,
+     "y_mm": 6600
+    },
+    "end": {
+     "x_mm": 10000,
+     "y_mm": 6600
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 0,
+    "trim_end_mm": 120,
+    "run_id": "run_9"
+   },
+   {
+    "id": "wall_18",
+    "start": {
+     "x_mm": 5000,
+     "y_mm": 6600
+    },
+    "end": {
+     "x_mm": 5000,
+     "y_mm": 12000
+    },
+    "kind": "partition",
+    "width_mm": 120,
+    "renderable": true,
+    "is_exterior": false,
+    "thickness_mm": 120,
+    "trim_start_mm": 60,
+    "trim_end_mm": 120,
+    "run_id": "run_5"
+   },
+   {
+    "id": "wall_19",
+    "start": {
+     "x_mm": 0,
+     "y_mm": 12000
+    },
+    "end": {
+     "x_mm": 5000,
+     "y_mm": 12000
+    },
+    "kind": "exterior",
+    "width_mm": 240,
+    "renderable": true,
+    "is_exterior": true,
+    "thickness_mm": 240,
+    "trim_start_mm": -120,
+    "trim_end_mm": 0,
+    "run_id": "run_10"
+   },
+   {
+    "id": "wall_20",
+    "start": {
+     "x_mm": 0,
+     "y_mm": 6600
+    },
+    "end": {
+     "x_mm": 0,
+     "y_mm": 12000
+    },
+    "kind": "exterior",
+    "width_mm": 240,
+    "renderable": true,
+    "is_exterior": true,
+    "thickness_mm": 240,
+    "trim_start_mm": 0,
+    "trim_end_mm": 120,
+    "run_id": "run_6"
+   },
+   {
+    "id": "wall_21",
+    "start": {
+     "x_mm": 10000,
+     "y_mm": 6600
+    },
+    "end": {
+     "x_mm": 10000,
+     "y_mm": 12000
+    },
+    "kind": "exterior",
+    "width_mm": 240,
+    "renderable": true,
+    "is_exterior": true,
+    "thickness_mm": 240,
+    "trim_start_mm": 0,
+    "trim_end_mm": 120,
+    "run_id": "run_1"
+   },
+   {
+    "id": "wall_22",
+    "start": {
+     "x_mm": 5000,
+     "y_mm": 12000
+    },
+    "end": {
+     "x_mm": 10000,
+     "y_mm": 12000
+    },
+    "kind": "exterior",
+    "width_mm": 240,
+    "renderable": true,
+    "is_exterior": true,
+    "thickness_mm": 240,
+    "trim_start_mm": 0,
+    "trim_end_mm": -120,
+    "run_id": "run_10"
+   }
+  ],
+  "openings": [
+   {
+    "id": "door_entry",
+    "kind": "door",
+    "position": {
+     "x_mm": 3000,
+     "y_mm": 0
+    },
+    "source_position": null,
+    "width_mm": 1100,
+    "height_mm": 2200,
+    "rotation_deg": 0,
+    "source_rotation_deg": null,
+    "host_wall_id": "wall_1",
+    "is_entry": true,
+    "sill_height_mm": null,
+    "eligible_for_blender": true,
+    "validation_status": "pass",
+    "validation_issues": [],
+    "knowledge_refs": [],
+    "source_entity_ids": []
+   },
+   {
+    "id": "door_kitchen",
+    "kind": "door",
+    "position": {
+     "x_mm": 6000,
+     "y_mm": 2040
+    },
+    "source_position": null,
+    "width_mm": 800,
+    "height_mm": 2100,
+    "rotation_deg": -90,
+    "source_rotation_deg": null,
+    "host_wall_id": "wall_2",
+    "is_entry": false,
+    "sill_height_mm": null,
+    "eligible_for_blender": true,
+    "validation_status": "pass",
+    "validation_issues": [],
+    "knowledge_refs": [],
+    "source_entity_ids": []
+   },
+   {
+    "id": "window_living",
+    "kind": "window",
+    "position": {
+     "x_mm": 4600,
+     "y_mm": 0
+    },
+    "source_position": null,
+    "width_mm": 1800,
+    "height_mm": 1420,
+    "rotation_deg": 0,
+    "source_rotation_deg": null,
+    "host_wall_id": "wall_1",
+    "is_entry": false,
+    "sill_height_mm": null,
+    "eligible_for_blender": true,
+    "validation_status": "pass",
+    "validation_issues": [],
+    "knowledge_refs": [],
+    "source_entity_ids": []
+   },
+   {
+    "id": "window_bed",
+    "kind": "window",
+    "position": {
+     "x_mm": 7500,
+     "y_mm": 12000
+    },
+    "source_position": null,
+    "width_mm": 1800,
+    "height_mm": 1420,
+    "rotation_deg": 0,
+    "source_rotation_deg": null,
+    "host_wall_id": "wall_22",
+    "is_entry": false,
+    "sill_height_mm": null,
+    "eligible_for_blender": true,
+    "validation_status": "pass",
+    "validation_issues": [],
+    "knowledge_refs": [],
+    "source_entity_ids": []
+   },
+   {
+    "id": "door_courtyard",
+    "kind": "door",
+    "position": {
+     "x_mm": 6000,
+     "y_mm": 5340
+    },
+    "source_position": null,
+    "width_mm": 800,
+    "height_mm": 2100,
+    "rotation_deg": -90,
+    "source_rotation_deg": null,
+    "host_wall_id": "wall_3",
+    "is_entry": false,
+    "sill_height_mm": null,
+    "eligible_for_blender": true,
+    "validation_status": "pass",
+    "validation_issues": [],
+    "knowledge_refs": [],
+    "source_entity_ids": []
+   },
+   {
+    "id": "door_bath_1",
+    "kind": "door",
+    "position": {
+     "x_mm": 7100,
+     "y_mm": 5340
+    },
+    "source_position": null,
+    "width_mm": 700,
+    "height_mm": 2100,
+    "rotation_deg": -90,
+    "source_rotation_deg": null,
+    "host_wall_id": "wall_12",
+    "is_entry": false,
+    "sill_height_mm": null,
+    "eligible_for_blender": true,
+    "validation_status": "pass",
+    "validation_issues": [],
+    "knowledge_refs": [],
+    "source_entity_ids": []
+   },
+   {
+    "id": "door_bath_2",
+    "kind": "door",
+    "position": {
+     "x_mm": 9275,
+     "y_mm": 6600
+    },
+    "source_position": null,
+    "width_mm": 700,
+    "height_mm": 2100,
+    "rotation_deg": 0,
+    "source_rotation_deg": null,
+    "host_wall_id": "wall_17",
+    "is_entry": false,
+    "sill_height_mm": null,
+    "eligible_for_blender": true,
+    "validation_status": "pass",
+    "validation_issues": [],
+    "knowledge_refs": [],
+    "source_entity_ids": []
+   }
+  ],
+  "source": "generated",
+  "source_file_id": null,
+  "cad_entities": [],
+  "wall_audit": {
+   "schema_version": 1,
+   "source": "generated",
+   "normalization_applied": true,
+   "cad_facts_preserved": null,
+   "walls_before": 28,
+   "walls_after": 22,
+   "deduplicated_edges": 25,
+   "merged_runs": 10,
+   "merged_away_segments": 6,
+   "duplicate_walls": 0,
+   "zero_length_walls": 0,
+   "collinear_overlap_pairs": 0,
+   "overlap_conflicts": 0,
+   "overlap_conflicts_after": 0,
+   "overlap_area_mm2": 0.0,
+   "untrimmed_overlap_pairs": 28,
+   "untrimmed_overlap_area_mm2": 180000.0,
+   "exterior_walls": 9,
+   "interior_walls": 13,
+   "exterior_thickness_mm": 240,
+   "interior_thickness_mm": 120,
+   "renderable_walls": 22,
+   "suppressed_short_walls": [],
+   "junction_count": 16,
+   "junction_types": {
+    "L": 4,
+    "T": 12,
+    "cross": 0,
+    "straight": 0,
+    "multi": 0,
+    "dangling": 0
+   },
+   "continuous_runs": [
+    {
+     "run_id": "run_1",
+     "kind": "exterior",
+     "is_exterior": true,
+     "thickness_mm": 240,
+     "start": {
+      "x_mm": 10000,
+      "y_mm": 0
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 12000
+     },
+     "length_mm": 12000.0,
+     "wall_ids": [
+      "wall_8",
+      "wall_16",
+      "wall_21"
+     ],
+     "segments": 3
+    },
+    {
+     "run_id": "run_2",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 8550,
+      "y_mm": 4080
+     },
+     "end": {
+      "x_mm": 8550,
+      "y_mm": 6600
+     },
+     "length_mm": 2520.0,
+     "wall_ids": [
+      "wall_14"
+     ],
+     "segments": 1
+    },
+    {
+     "run_id": "run_3",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 7100,
+      "y_mm": 4080
+     },
+     "end": {
+      "x_mm": 7100,
+      "y_mm": 6600
+     },
+     "length_mm": 2520.0,
+     "wall_ids": [
+      "wall_12"
+     ],
+     "segments": 1
+    },
+    {
+     "run_id": "run_4",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 6000,
+      "y_mm": 0
+     },
+     "end": {
+      "x_mm": 6000,
+      "y_mm": 6600
+     },
+     "length_mm": 6600.0,
+     "wall_ids": [
+      "wall_2",
+      "wall_3"
+     ],
+     "segments": 2
+    },
+    {
+     "run_id": "run_5",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 5000,
+      "y_mm": 6600
+     },
+     "end": {
+      "x_mm": 5000,
+      "y_mm": 12000
+     },
+     "length_mm": 5400.0,
+     "wall_ids": [
+      "wall_18"
+     ],
+     "segments": 1
+    },
+    {
+     "run_id": "run_6",
+     "kind": "exterior",
+     "is_exterior": true,
+     "thickness_mm": 240,
+     "start": {
+      "x_mm": 0,
+      "y_mm": 0
+     },
+     "end": {
+      "x_mm": 0,
+      "y_mm": 12000
+     },
+     "length_mm": 12000.0,
+     "wall_ids": [
+      "wall_6",
+      "wall_20"
+     ],
+     "segments": 2
+    },
+    {
+     "run_id": "run_7",
+     "kind": "exterior",
+     "is_exterior": true,
+     "thickness_mm": 240,
+     "start": {
+      "x_mm": 0,
+      "y_mm": 0
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 0
+     },
+     "length_mm": 10000.0,
+     "wall_ids": [
+      "wall_1",
+      "wall_7"
+     ],
+     "segments": 2
+    },
+    {
+     "run_id": "run_8",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 6000,
+      "y_mm": 4080
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 4080
+     },
+     "length_mm": 4000.0,
+     "wall_ids": [
+      "wall_9",
+      "wall_10",
+      "wall_11"
+     ],
+     "segments": 3
+    },
+    {
+     "run_id": "run_9",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 0,
+      "y_mm": 6600
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 6600
+     },
+     "length_mm": 10000.0,
+     "wall_ids": [
+      "wall_4",
+      "wall_5",
+      "wall_13",
+      "wall_15",
+      "wall_17"
+     ],
+     "segments": 5
+    },
+    {
+     "run_id": "run_10",
+     "kind": "exterior",
+     "is_exterior": true,
+     "thickness_mm": 240,
+     "start": {
+      "x_mm": 0,
+      "y_mm": 12000
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 12000
+     },
+     "length_mm": 10000.0,
+     "wall_ids": [
+      "wall_19",
+      "wall_22"
+     ],
+     "segments": 2
+    }
+   ],
+   "render_extent_convention": "render_start = start + u * trim_start_mm; render_end = end - u * trim_end_mm; u = (end - start) / |end - start|; positive trim pulls back to the node face, negative trim runs past the node to close an outside corner",
+   "overlap_check": "plan-view extruded solids of renderable walls, pairwise intersection area > 1 mm^2",
+   "openings": {
+    "total": 7,
+    "with_valid_host": 7,
+    "missing_host": [],
+    "outside_render_extent": [],
+    "conflicts": []
+   },
+   "ok": true
+  }
+ },
+ "mep": {
+  "points": [
+   {
+    "id": "mep_panel",
+    "system": "power",
+    "label": "配电箱",
+    "position": {
+     "x_mm": 650,
+     "y_mm": 650
+    },
+    "elevation_mm": 1800,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "distribution_panel",
+    "circuit_id": null,
+    "knowledge_refs": []
+   },
+   {
+    "id": "mep_kitchen_socket",
+    "system": "power",
+    "label": "厨房专用插座",
+    "position": {
+     "x_mm": 7680,
+     "y_mm": 1900
+    },
+    "elevation_mm": 1200,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "socket",
+    "circuit_id": "E-KITCHEN-01",
+    "knowledge_refs": [
+     "CN.ELECTRIC.CIRCUIT.KITCHEN"
+    ]
+   },
+   {
+    "id": "mep_media",
+    "system": "weak_current",
+    "label": "弱电 / 电视",
+    "position": {
+     "x_mm": 3000,
+     "y_mm": 2880
+    },
+    "elevation_mm": 300,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "data_outlet",
+    "circuit_id": "ELV-LIVING-01",
+    "knowledge_refs": []
+   },
+   {
+    "id": "mep_manifold",
+    "system": "cold_water",
+    "label": "给水分水器",
+    "position": {
+     "x_mm": 9350,
+     "y_mm": 4840
+    },
+    "elevation_mm": 500,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "manifold",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_heater",
+    "system": "hot_water",
+    "label": "热水器 / 热源建议位",
+    "position": {
+     "x_mm": 9350,
+     "y_mm": 5840
+    },
+    "elevation_mm": 1500,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "heat_source",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_sink_cold",
+    "system": "cold_water",
+    "label": "水槽冷水",
+    "position": {
+     "x_mm": 8200,
+     "y_mm": 2280
+    },
+    "elevation_mm": 450,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_sink_hot",
+    "system": "hot_water",
+    "label": "水槽热水",
+    "position": {
+     "x_mm": 8460,
+     "y_mm": 2280
+    },
+    "elevation_mm": 450,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_floor_drain",
+    "system": "drainage",
+    "label": "地漏 DN50",
+    "position": {
+     "x_mm": 9275,
+     "y_mm": 5340
+    },
+    "elevation_mm": 0,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "floor_drain",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "CN.WATER.TRAP.SEAL",
+     "CN.WATER.DRAIN.DN50.SLOPE"
+    ]
+   },
+   {
+    "id": "mep_floor_drain_2",
+    "system": "drainage",
+    "label": "地漏 DN50（2）",
+    "position": {
+     "x_mm": 7825,
+     "y_mm": 5340
+    },
+    "elevation_mm": 0,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "floor_drain",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "CN.WATER.TRAP.SEAL",
+     "CN.WATER.DRAIN.DN50.SLOPE"
+    ]
+   },
+   {
+    "id": "mep_riser",
+    "system": "drainage",
+    "label": "排水立管",
+    "position": {
+     "x_mm": 9780,
+     "y_mm": 5340
+    },
+    "elevation_mm": 0,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "riser",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "CN.WATER.DRAIN.DN50.SLOPE"
+    ]
+   },
+   {
+    "id": "mep_gas",
+    "system": "gas",
+    "label": "燃气点位",
+    "position": {
+     "x_mm": 8720,
+     "y_mm": 2700
+    },
+    "elevation_mm": 900,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "gas_terminal",
+    "circuit_id": null,
+    "knowledge_refs": []
+   },
+   {
+    "id": "mep_asset_room_kitchen_counter_cold_water_1",
+    "system": "cold_water",
+    "label": "水槽冷水角阀",
+    "position": {
+     "x_mm": 7970,
+     "y_mm": 450
+    },
+    "elevation_mm": 450,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_asset_room_kitchen_counter_hot_water_2",
+    "system": "hot_water",
+    "label": "水槽热水角阀",
+    "position": {
+     "x_mm": 7970,
+     "y_mm": 450
+    },
+    "elevation_mm": 450,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_asset_room_kitchen_counter_drainage_3",
+    "system": "drainage",
+    "label": "水槽排水支管",
+    "position": {
+     "x_mm": 7970,
+     "y_mm": 450
+    },
+    "elevation_mm": 0,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "drain_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_1_vanity_cold_water_1",
+    "system": "cold_water",
+    "label": "台盆冷水角阀",
+    "position": {
+     "x_mm": 7825,
+     "y_mm": 4420
+    },
+    "elevation_mm": 450,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_1_vanity_hot_water_2",
+    "system": "hot_water",
+    "label": "台盆热水角阀",
+    "position": {
+     "x_mm": 7825,
+     "y_mm": 4420
+    },
+    "elevation_mm": 450,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_1_vanity_drainage_3",
+    "system": "drainage",
+    "label": "台盆排水支管",
+    "position": {
+     "x_mm": 7825,
+     "y_mm": 4420
+    },
+    "elevation_mm": 0,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "drain_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_1_wc_cold_water_1",
+    "system": "cold_water",
+    "label": "马桶冷水角阀",
+    "position": {
+     "x_mm": 8280,
+     "y_mm": 6160
+    },
+    "elevation_mm": 250,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_1_wc_drainage_2",
+    "system": "drainage",
+    "label": "马桶排污支管",
+    "position": {
+     "x_mm": 8280,
+     "y_mm": 6160
+    },
+    "elevation_mm": 0,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "drain_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_2_vanity_cold_water_1",
+    "system": "cold_water",
+    "label": "台盆冷水角阀",
+    "position": {
+     "x_mm": 9245,
+     "y_mm": 4420
+    },
+    "elevation_mm": 450,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_2_vanity_hot_water_2",
+    "system": "hot_water",
+    "label": "台盆热水角阀",
+    "position": {
+     "x_mm": 9245,
+     "y_mm": 4420
+    },
+    "elevation_mm": 450,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_2_vanity_drainage_3",
+    "system": "drainage",
+    "label": "台盆排水支管",
+    "position": {
+     "x_mm": 9245,
+     "y_mm": 4420
+    },
+    "elevation_mm": 0,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "drain_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_2_wc_cold_water_1",
+    "system": "cold_water",
+    "label": "马桶冷水角阀",
+    "position": {
+     "x_mm": 9500,
+     "y_mm": 5340
+    },
+    "elevation_mm": 250,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "water_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "mep_asset_room_bath_2_wc_drainage_2",
+    "system": "drainage",
+    "label": "马桶排污支管",
+    "position": {
+     "x_mm": 9500,
+     "y_mm": 5340
+    },
+    "elevation_mm": 0,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "point_kind": "drain_terminal",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   }
+  ],
+  "routes": [
+   {
+    "id": "route_power",
+    "system": "power",
+    "label": "厨房独立回路 16A + RCD",
+    "points": [
+     {
+      "x_mm": 650,
+      "y_mm": 650
+     },
+     {
+      "x_mm": 650,
+      "y_mm": 1900
+     },
+     {
+      "x_mm": 7680,
+      "y_mm": 1900
+     }
+    ],
+    "diameter_mm": null,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "circuit",
+    "circuit_id": "E-KITCHEN-01",
+    "knowledge_refs": [
+     "CN.ELECTRIC.CIRCUIT.KITCHEN"
+    ]
+   },
+   {
+    "id": "route_weak",
+    "system": "weak_current",
+    "label": "弱电独立走线",
+    "points": [
+     {
+      "x_mm": 650,
+      "y_mm": 950
+     },
+     {
+      "x_mm": 3000,
+      "y_mm": 950
+     },
+     {
+      "x_mm": 3000,
+      "y_mm": 2880
+     }
+    ],
+    "diameter_mm": null,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "circuit",
+    "circuit_id": "ELV-LIVING-01",
+    "knowledge_refs": [
+     "PRACTICE.MEP.ROUTE_COORDINATION"
+    ]
+   },
+   {
+    "id": "route_cold_trunk",
+    "system": "cold_water",
+    "label": "冷水主干 DN20",
+    "points": [
+     {
+      "x_mm": 9350,
+      "y_mm": 4840
+     },
+     {
+      "x_mm": 9455,
+      "y_mm": 4840
+     },
+     {
+      "x_mm": 9455,
+      "y_mm": 2280
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "trunk",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_cold_branch",
+    "system": "cold_water",
+    "label": "水槽冷水支管",
+    "points": [
+     {
+      "x_mm": 9455,
+      "y_mm": 2280
+     },
+     {
+      "x_mm": 8200,
+      "y_mm": 2280
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_hot_trunk",
+    "system": "hot_water",
+    "label": "热水主干 DN20",
+    "points": [
+     {
+      "x_mm": 9350,
+      "y_mm": 5840
+     },
+     {
+      "x_mm": 9095,
+      "y_mm": 5840
+     },
+     {
+      "x_mm": 9095,
+      "y_mm": 2280
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "trunk",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_hot_branch",
+    "system": "hot_water",
+    "label": "水槽热水支管",
+    "points": [
+     {
+      "x_mm": 9095,
+      "y_mm": 2280
+     },
+     {
+      "x_mm": 8460,
+      "y_mm": 2280
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_drain",
+    "system": "drainage",
+    "label": "排水 DN50 i=0.035",
+    "points": [
+     {
+      "x_mm": 9275,
+      "y_mm": 5340
+     },
+     {
+      "x_mm": 9780,
+      "y_mm": 5340
+     }
+    ],
+    "diameter_mm": 50,
+    "slope": 0.035,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "CN.WATER.DRAIN.DN50.SLOPE",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "route_drain_2",
+    "system": "drainage",
+    "label": "公卫排水 DN50 i=0.035",
+    "points": [
+     {
+      "x_mm": 7825,
+      "y_mm": 5340
+     },
+     {
+      "x_mm": 9780,
+      "y_mm": 5340
+     }
+    ],
+    "diameter_mm": 50,
+    "slope": 0.035,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "CN.WATER.DRAIN.DN50.SLOPE",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "route_gas",
+    "system": "gas",
+    "label": "燃气支管",
+    "points": [
+     {
+      "x_mm": 10000,
+      "y_mm": 2700
+     },
+     {
+      "x_mm": 8720,
+      "y_mm": 2700
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "connection",
+    "circuit_id": null,
+    "knowledge_refs": []
+   },
+   {
+    "id": "route_asset_room_kitchen_counter_cold_water_1",
+    "system": "cold_water",
+    "label": "水槽冷水角阀（厨房地柜与岩板台面 · 1.8m）",
+    "points": [
+     {
+      "x_mm": 8200,
+      "y_mm": 2280
+     },
+     {
+      "x_mm": 7970,
+      "y_mm": 450
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_asset_room_kitchen_counter_hot_water_2",
+    "system": "hot_water",
+    "label": "水槽热水角阀（厨房地柜与岩板台面 · 1.8m）",
+    "points": [
+     {
+      "x_mm": 8460,
+      "y_mm": 2280
+     },
+     {
+      "x_mm": 7970,
+      "y_mm": 450
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_asset_room_kitchen_counter_drainage_3",
+    "system": "drainage",
+    "label": "水槽排水支管（厨房地柜与岩板台面 · 1.8m）",
+    "points": [
+     {
+      "x_mm": 7825,
+      "y_mm": 5340
+     },
+     {
+      "x_mm": 7970,
+      "y_mm": 450
+     }
+    ],
+    "diameter_mm": 50,
+    "slope": 0.035,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_1_vanity_cold_water_1",
+    "system": "cold_water",
+    "label": "台盆冷水角阀（悬空黑胡桃浴室柜 · 0.9m）",
+    "points": [
+     {
+      "x_mm": 9350,
+      "y_mm": 4840
+     },
+     {
+      "x_mm": 7825,
+      "y_mm": 4420
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_1_vanity_hot_water_2",
+    "system": "hot_water",
+    "label": "台盆热水角阀（悬空黑胡桃浴室柜 · 0.9m）",
+    "points": [
+     {
+      "x_mm": 9350,
+      "y_mm": 5840
+     },
+     {
+      "x_mm": 7825,
+      "y_mm": 4420
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_1_vanity_drainage_3",
+    "system": "drainage",
+    "label": "台盆排水支管（悬空黑胡桃浴室柜 · 0.9m）",
+    "points": [
+     {
+      "x_mm": 7825,
+      "y_mm": 5340
+     },
+     {
+      "x_mm": 7825,
+      "y_mm": 4420
+     }
+    ],
+    "diameter_mm": 50,
+    "slope": 0.035,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_1_wc_cold_water_1",
+    "system": "cold_water",
+    "label": "马桶冷水角阀（一体式智能马桶）",
+    "points": [
+     {
+      "x_mm": 9350,
+      "y_mm": 4840
+     },
+     {
+      "x_mm": 8280,
+      "y_mm": 6160
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_1_wc_drainage_2",
+    "system": "drainage",
+    "label": "马桶排污支管（一体式智能马桶）",
+    "points": [
+     {
+      "x_mm": 7825,
+      "y_mm": 5340
+     },
+     {
+      "x_mm": 8280,
+      "y_mm": 6160
+     }
+    ],
+    "diameter_mm": 110,
+    "slope": 0.02,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_2_vanity_cold_water_1",
+    "system": "cold_water",
+    "label": "台盆冷水角阀（悬空黑胡桃浴室柜 · 0.9m）",
+    "points": [
+     {
+      "x_mm": 9350,
+      "y_mm": 4840
+     },
+     {
+      "x_mm": 9245,
+      "y_mm": 4420
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_2_vanity_hot_water_2",
+    "system": "hot_water",
+    "label": "台盆热水角阀（悬空黑胡桃浴室柜 · 0.9m）",
+    "points": [
+     {
+      "x_mm": 7825,
+      "y_mm": 4420
+     },
+     {
+      "x_mm": 9245,
+      "y_mm": 4420
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_2_vanity_drainage_3",
+    "system": "drainage",
+    "label": "台盆排水支管（悬空黑胡桃浴室柜 · 0.9m）",
+    "points": [
+     {
+      "x_mm": 9275,
+      "y_mm": 5340
+     },
+     {
+      "x_mm": 9245,
+      "y_mm": 4420
+     }
+    ],
+    "diameter_mm": 50,
+    "slope": 0.035,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_2_wc_cold_water_1",
+    "system": "cold_water",
+    "label": "马桶冷水角阀（一体式智能马桶）",
+    "points": [
+     {
+      "x_mm": 9350,
+      "y_mm": 4840
+     },
+     {
+      "x_mm": 9500,
+      "y_mm": 5340
+     }
+    ],
+    "diameter_mm": 20,
+    "slope": null,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD"
+    ]
+   },
+   {
+    "id": "route_asset_room_bath_2_wc_drainage_2",
+    "system": "drainage",
+    "label": "马桶排污支管（一体式智能马桶）",
+    "points": [
+     {
+      "x_mm": 9275,
+      "y_mm": 5340
+     },
+     {
+      "x_mm": 9500,
+      "y_mm": 5340
+     }
+    ],
+    "diameter_mm": 110,
+    "slope": 0.02,
+    "provenance": "rule_generated",
+    "confidence": 0.6,
+    "route_kind": "branch",
+    "circuit_id": null,
+    "knowledge_refs": [
+     "PRACTICE.WATER.MANIFOLD",
+     "CN.WATER.TRAP.SEAL"
+    ]
+   }
+  ]
+ },
+ "render": {
+  "wall_height_mm": 2800,
+  "rooms": [
+   {
+    "id": "room_living",
+    "name": "客餐厅",
+    "type": "living_room",
+    "boundary": [
+     {
+      "x_mm": 0,
+      "y_mm": 0
+     },
+     {
+      "x_mm": 6000,
+      "y_mm": 0
+     },
+     {
+      "x_mm": 6000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 0,
+      "y_mm": 6600
+     }
+    ]
+   },
+   {
+    "id": "room_kitchen",
+    "name": "厨房",
+    "type": "kitchen",
+    "boundary": [
+     {
+      "x_mm": 6000,
+      "y_mm": 0
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 0
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 6000,
+      "y_mm": 4080
+     }
+    ]
+   },
+   {
+    "id": "room_courtyard",
+    "name": "天井",
+    "type": "courtyard",
+    "boundary": [
+     {
+      "x_mm": 6000,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 7100,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 7100,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 6000,
+      "y_mm": 6600
+     }
+    ]
+   },
+   {
+    "id": "room_bath_1",
+    "name": "公卫",
+    "type": "bathroom",
+    "boundary": [
+     {
+      "x_mm": 7100,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 8550,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 8550,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 7100,
+      "y_mm": 6600
+     }
+    ]
+   },
+   {
+    "id": "room_bath_2",
+    "name": "主卫",
+    "type": "bathroom",
+    "boundary": [
+     {
+      "x_mm": 8550,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 4080
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 8550,
+      "y_mm": 6600
+     }
+    ]
+   },
+   {
+    "id": "room_bed_1",
+    "name": "次卧",
+    "type": "bedroom",
+    "boundary": [
+     {
+      "x_mm": 0,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 5000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 5000,
+      "y_mm": 12000
+     },
+     {
+      "x_mm": 0,
+      "y_mm": 12000
+     }
+    ]
+   },
+   {
+    "id": "room_bed_2",
+    "name": "主卧",
+    "type": "bedroom",
+    "boundary": [
+     {
+      "x_mm": 5000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 6600
+     },
+     {
+      "x_mm": 10000,
+      "y_mm": 12000
+     },
+     {
+      "x_mm": 5000,
+      "y_mm": 12000
+     }
+    ]
+   }
+  ],
+  "style": "warm_modern",
+  "north_angle_deg": 0,
+  "assets": [
+   {
+    "id": "asset_room_living_sofa",
+    "catalog_id": "sofa_3seat_modern",
+    "label": "三人位低靠背亚麻沙发 · 2.4m",
+    "category": "sofa",
+    "position": {
+     "x_mm": 2040,
+     "y_mm": 2088
+    },
+    "width_mm": 2400,
+    "depth_mm": 920,
+    "height_mm": 780,
+    "rotation_deg": 180,
+    "material_id": "mat_linen_warm",
+    "room_name": "客餐厅",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_living_coffee",
+    "catalog_id": "coffee_table_stone",
+    "label": "罗马洞石茶几 · 1.2m",
+    "category": "table",
+    "position": {
+     "x_mm": 2040,
+     "y_mm": 3273
+    },
+    "width_mm": 1200,
+    "depth_mm": 650,
+    "height_mm": 380,
+    "rotation_deg": 0,
+    "material_id": "mat_stone_light",
+    "room_name": "客餐厅",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_living_tvcabinet",
+    "catalog_id": "tv_cabinet_1800",
+    "label": "悬浮黑胡桃电视柜 · 1.8m",
+    "category": "tv_cabinet",
+    "position": {
+     "x_mm": 2040,
+     "y_mm": 6330
+    },
+    "width_mm": 1800,
+    "depth_mm": 380,
+    "height_mm": 420,
+    "rotation_deg": 0,
+    "material_id": "mat_walnut",
+    "room_name": "客餐厅",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_living_tv",
+    "catalog_id": "tv_wall_65",
+    "label": "65 英寸壁挂电视",
+    "category": "tv",
+    "position": {
+     "x_mm": 2040,
+     "y_mm": 6490
+    },
+    "width_mm": 1450,
+    "depth_mm": 90,
+    "height_mm": 840,
+    "rotation_deg": 0,
+    "material_id": "mat_metal_black",
+    "room_name": "客餐厅",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_living_ac",
+    "catalog_id": "ac_wall_mounted",
+    "label": "壁挂式空调 · 1.5 匹",
+    "category": "ac",
+    "position": {
+     "x_mm": 580,
+     "y_mm": 245
+    },
+    "width_mm": 880,
+    "depth_mm": 210,
+    "height_mm": 300,
+    "rotation_deg": 180,
+    "material_id": "mat_cabinet_white",
+    "room_name": "客餐厅",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_living_dining",
+    "catalog_id": "dining_table_6",
+    "label": "六人位黑胡桃餐桌 · 1.8m",
+    "category": "table",
+    "position": {
+     "x_mm": 4800,
+     "y_mm": 3350
+    },
+    "width_mm": 1800,
+    "depth_mm": 900,
+    "height_mm": 760,
+    "rotation_deg": 90,
+    "material_id": "mat_walnut",
+    "room_name": "客餐厅",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_kitchen_counter",
+    "catalog_id": "kitchen_base_1800",
+    "label": "厨房地柜与岩板台面 · 1.8m",
+    "category": "cabinet",
+    "position": {
+     "x_mm": 7970,
+     "y_mm": 450
+    },
+    "width_mm": 1800,
+    "depth_mm": 620,
+    "height_mm": 900,
+    "rotation_deg": 0,
+    "material_id": "mat_cabinet_white",
+    "room_name": "厨房",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_bath_1_vanity",
+    "catalog_id": "bath_vanity_900",
+    "label": "悬空黑胡桃浴室柜 · 0.9m",
+    "category": "cabinet",
+    "position": {
+     "x_mm": 7825,
+     "y_mm": 4420
+    },
+    "width_mm": 900,
+    "depth_mm": 520,
+    "height_mm": 850,
+    "rotation_deg": 0,
+    "material_id": "mat_walnut",
+    "room_name": "公卫",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_bath_1_wc",
+    "catalog_id": "wc_one_piece",
+    "label": "一体式智能马桶",
+    "category": "toilet",
+    "position": {
+     "x_mm": 8280,
+     "y_mm": 6160
+    },
+    "width_mm": 380,
+    "depth_mm": 720,
+    "height_mm": 750,
+    "rotation_deg": 180,
+    "material_id": "mat_cabinet_white",
+    "room_name": "公卫",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_bath_2_vanity",
+    "catalog_id": "bath_vanity_900",
+    "label": "悬空黑胡桃浴室柜 · 0.9m",
+    "category": "cabinet",
+    "position": {
+     "x_mm": 9245,
+     "y_mm": 4420
+    },
+    "width_mm": 900,
+    "depth_mm": 520,
+    "height_mm": 850,
+    "rotation_deg": 0,
+    "material_id": "mat_walnut",
+    "room_name": "主卫",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_bath_2_wc",
+    "catalog_id": "wc_one_piece",
+    "label": "一体式智能马桶",
+    "category": "toilet",
+    "position": {
+     "x_mm": 9500,
+     "y_mm": 5340
+    },
+    "width_mm": 380,
+    "depth_mm": 720,
+    "height_mm": 750,
+    "rotation_deg": 90,
+    "material_id": "mat_cabinet_white",
+    "room_name": "主卫",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_bed_1_bed",
+    "catalog_id": "bed_queen_soft",
+    "label": "软包靠背双人床 · 1.8m",
+    "category": "bed",
+    "position": {
+     "x_mm": 2500,
+     "y_mm": 10805
+    },
+    "width_mm": 1900,
+    "depth_mm": 2150,
+    "height_mm": 1050,
+    "rotation_deg": 0,
+    "material_id": "mat_linen_warm",
+    "room_name": "次卧",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   },
+   {
+    "id": "asset_room_bed_2_bed",
+    "catalog_id": "bed_queen_soft",
+    "label": "软包靠背双人床 · 1.8m",
+    "category": "bed",
+    "position": {
+     "x_mm": 7500,
+     "y_mm": 10805
+    },
+    "width_mm": 1900,
+    "depth_mm": 2150,
+    "height_mm": 1050,
+    "rotation_deg": 0,
+    "material_id": "mat_linen_warm",
+    "room_name": "主卧",
+    "movable": true,
+    "provenance": "catalog_placeholder",
+    "confidence": 0.62,
+    "custom_params": null
+   }
+  ],
+  "staircases": [],
+  "camera_views": [
+   {
+    "id": "camera_human_1",
+    "label": "客厅人眼视角",
+    "position": {
+     "x_mm": 740,
+     "y_mm": 1550,
+     "z_mm": 4340
+    },
+    "target": {
+     "x_mm": 2040,
+     "y_mm": 1000,
+     "z_mm": 2088
+    },
+    "lens_mm": 24,
+    "fov_deg": 73.74
+   },
+   {
+    "id": "camera_human_2",
+    "label": "卧室人眼视角",
+    "position": {
+     "x_mm": 5600,
+     "y_mm": 1550,
+     "z_mm": 7514
+    },
+    "target": {
+     "x_mm": 7500,
+     "y_mm": 1000,
+     "z_mm": 10805
+    },
+    "lens_mm": 24,
+    "fov_deg": 73.74
+   },
+   {
+    "id": "camera_human_3",
+    "label": "餐区人眼视角",
+    "position": {
+     "x_mm": 994,
+     "y_mm": 1550,
+     "z_mm": 5125
+    },
+    "target": {
+     "x_mm": 4800,
+     "y_mm": 1000,
+     "z_mm": 3350
+    },
+    "lens_mm": 24,
+    "fov_deg": 73.74
+   },
+   {
+    "id": "camera_overview",
+    "label": "全屋鸟瞰",
+    "position": {
+     "x_mm": 5000,
+     "y_mm": 12000,
+     "z_mm": -4000
+    },
+    "target": {
+     "x_mm": 5000,
+     "y_mm": 0,
+     "z_mm": 6000
+    },
+    "lens_mm": 34,
+    "fov_deg": 55.79
+   }
+  ],
+  "ceiling_zones": [
+   {
+    "id": "ceiling_asset_room_living_sofa",
+    "label": "三人位低靠背亚麻沙发 · 2.4m上方吊顶",
+    "center": {
+     "x_mm": 2040,
+     "y_mm": 2088
+    },
+    "width_mm": 5200,
+    "depth_mm": 4200,
+    "elevation_mm": 2800,
+    "drop_mm": 120,
+    "rotation_deg": 180
+   },
+   {
+    "id": "ceiling_asset_room_living_dining",
+    "label": "六人位黑胡桃餐桌 · 1.8m上方吊顶",
+    "center": {
+     "x_mm": 4800,
+     "y_mm": 3350
+    },
+    "width_mm": 4400,
+    "depth_mm": 3400,
+    "elevation_mm": 2800,
+    "drop_mm": 120,
+    "rotation_deg": 90
+   },
+   {
+    "id": "ceiling_asset_room_bed_1_bed",
+    "label": "软包靠背双人床 · 1.8m上方吊顶",
+    "center": {
+     "x_mm": 2500,
+     "y_mm": 10805
+    },
+    "width_mm": 4200,
+    "depth_mm": 4200,
+    "elevation_mm": 2800,
+    "drop_mm": 120,
+    "rotation_deg": 0
+   },
+   {
+    "id": "ceiling_asset_room_bed_2_bed",
+    "label": "软包靠背双人床 · 1.8m上方吊顶",
+    "center": {
+     "x_mm": 7500,
+     "y_mm": 10805
+    },
+    "width_mm": 4200,
+    "depth_mm": 4200,
+    "elevation_mm": 2800,
+    "drop_mm": 120,
+    "rotation_deg": 0
+   },
+   {
+    "id": "ceiling_asset_room_bath_1_vanity",
+    "label": "悬空黑胡桃浴室柜 · 0.9m上方吊顶",
+    "center": {
+     "x_mm": 7825,
+     "y_mm": 4420
+    },
+    "width_mm": 3600,
+    "depth_mm": 2800,
+    "elevation_mm": 2800,
+    "drop_mm": 120,
+    "rotation_deg": 0
+   },
+   {
+    "id": "ceiling_asset_room_kitchen_counter",
+    "label": "厨房地柜与岩板台面 · 1.8m上方吊顶",
+    "center": {
+     "x_mm": 7970,
+     "y_mm": 450
+    },
+    "width_mm": 3600,
+    "depth_mm": 2800,
+    "elevation_mm": 2800,
+    "drop_mm": 120,
+    "rotation_deg": 0
+   }
+  ],
+  "light_fixtures": [
+   {
+    "id": "fixture_zone_1",
+    "label": "三人位低靠背亚麻沙发 · 2.4m上方吊顶灯具",
+    "position": {
+     "x_mm": 2040,
+     "y_mm": 2088
+    },
+    "elevation_mm": 2655,
+    "kind": "downlight",
+    "group": "ceiling",
+    "power_w": 9
+   },
+   {
+    "id": "fixture_zone_2",
+    "label": "六人位黑胡桃餐桌 · 1.8m上方吊顶灯具",
+    "position": {
+     "x_mm": 4800,
+     "y_mm": 3350
+    },
+    "elevation_mm": 2655,
+    "kind": "pendant",
+    "group": "ceiling",
+    "power_w": 24
+   },
+   {
+    "id": "fixture_zone_3",
+    "label": "软包靠背双人床 · 1.8m上方吊顶灯具",
+    "position": {
+     "x_mm": 2500,
+     "y_mm": 10805
+    },
+    "elevation_mm": 2655,
+    "kind": "downlight",
+    "group": "accent",
+    "power_w": 9
+   },
+   {
+    "id": "fixture_zone_4",
+    "label": "软包靠背双人床 · 1.8m上方吊顶灯具",
+    "position": {
+     "x_mm": 7500,
+     "y_mm": 10805
+    },
+    "elevation_mm": 2655,
+    "kind": "downlight",
+    "group": "ceiling",
+    "power_w": 9
+   },
+   {
+    "id": "fixture_zone_5",
+    "label": "悬空黑胡桃浴室柜 · 0.9m上方吊顶灯具",
+    "position": {
+     "x_mm": 7825,
+     "y_mm": 4420
+    },
+    "elevation_mm": 2655,
+    "kind": "downlight",
+    "group": "ceiling",
+    "power_w": 9
+   },
+   {
+    "id": "fixture_zone_6",
+    "label": "厨房地柜与岩板台面 · 1.8m上方吊顶灯具",
+    "position": {
+     "x_mm": 7970,
+     "y_mm": 450
+    },
+    "elevation_mm": 2655,
+    "kind": "downlight",
+    "group": "accent",
+    "power_w": 9
+   }
+  ],
+  "floor_slabs": [
+   {
+    "id": "floor_slab_main",
+    "label": "结构楼板",
+    "elevation_mm": 0,
+    "thickness_mm": 140,
+    "width_mm": 10000,
+    "depth_mm": 12000,
+    "finish_thickness_mm": 18,
+    "finish_material_id": "mat_oak"
+   }
+  ],
+  "floor_zones": [],
+  "material_ids": [
+   "mat_oak",
+   "mat_walnut",
+   "mat_linen_green",
+   "mat_linen_warm",
+   "mat_stone_light",
+   "mat_cabinet_white",
+   "mat_metal_black",
+   "mat_glass",
+   "mat_gray_oak",
+   "mat_herringbone",
+   "mat_leather_black",
+   "mat_leather_brown",
+   "mat_leather_cream",
+   "mat_fabric_gray",
+   "mat_fabric_terracotta",
+   "mat_paint_warmwhite",
+   "mat_paint_sage",
+   "mat_paint_clay"
+  ],
+  "wall_color_hex": null,
+  "wall_topology": {
+   "schema_version": 1,
+   "source": "generated",
+   "normalization_applied": true,
+   "cad_facts_preserved": null,
+   "walls_before": 28,
+   "walls_after": 22,
+   "deduplicated_edges": 25,
+   "merged_runs": 10,
+   "merged_away_segments": 6,
+   "duplicate_walls": 0,
+   "zero_length_walls": 0,
+   "collinear_overlap_pairs": 0,
+   "overlap_conflicts": 0,
+   "overlap_conflicts_after": 0,
+   "overlap_area_mm2": 0.0,
+   "untrimmed_overlap_pairs": 28,
+   "untrimmed_overlap_area_mm2": 180000.0,
+   "exterior_walls": 9,
+   "interior_walls": 13,
+   "exterior_thickness_mm": 240,
+   "interior_thickness_mm": 120,
+   "renderable_walls": 22,
+   "suppressed_short_walls": [],
+   "junction_count": 16,
+   "junction_types": {
+    "L": 4,
+    "T": 12,
+    "cross": 0,
+    "straight": 0,
+    "multi": 0,
+    "dangling": 0
+   },
+   "ok": true,
+   "render_extent_convention": "render_start = start + u * trim_start_mm; render_end = end - u * trim_end_mm; u = (end - start) / |end - start|; positive trim pulls back to the node face, negative trim runs past the node to close an outside corner",
+   "openings": {
+    "total": 7,
+    "with_valid_host": 7,
+    "missing_host": [],
+    "outside_render_extent": [],
+    "conflicts": []
+   },
+   "continuous_centerlines": [
+    {
+     "run_id": "run_1",
+     "kind": "exterior",
+     "is_exterior": true,
+     "thickness_mm": 240,
+     "start": {
+      "x_mm": 10000,
+      "y_mm": 0
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 12000
+     },
+     "length_mm": 12000.0,
+     "wall_ids": [
+      "wall_8",
+      "wall_16",
+      "wall_21"
+     ],
+     "segments": 3
+    },
+    {
+     "run_id": "run_2",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 8550,
+      "y_mm": 4080
+     },
+     "end": {
+      "x_mm": 8550,
+      "y_mm": 6600
+     },
+     "length_mm": 2520.0,
+     "wall_ids": [
+      "wall_14"
+     ],
+     "segments": 1
+    },
+    {
+     "run_id": "run_3",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 7100,
+      "y_mm": 4080
+     },
+     "end": {
+      "x_mm": 7100,
+      "y_mm": 6600
+     },
+     "length_mm": 2520.0,
+     "wall_ids": [
+      "wall_12"
+     ],
+     "segments": 1
+    },
+    {
+     "run_id": "run_4",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 6000,
+      "y_mm": 0
+     },
+     "end": {
+      "x_mm": 6000,
+      "y_mm": 6600
+     },
+     "length_mm": 6600.0,
+     "wall_ids": [
+      "wall_2",
+      "wall_3"
+     ],
+     "segments": 2
+    },
+    {
+     "run_id": "run_5",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 5000,
+      "y_mm": 6600
+     },
+     "end": {
+      "x_mm": 5000,
+      "y_mm": 12000
+     },
+     "length_mm": 5400.0,
+     "wall_ids": [
+      "wall_18"
+     ],
+     "segments": 1
+    },
+    {
+     "run_id": "run_6",
+     "kind": "exterior",
+     "is_exterior": true,
+     "thickness_mm": 240,
+     "start": {
+      "x_mm": 0,
+      "y_mm": 0
+     },
+     "end": {
+      "x_mm": 0,
+      "y_mm": 12000
+     },
+     "length_mm": 12000.0,
+     "wall_ids": [
+      "wall_6",
+      "wall_20"
+     ],
+     "segments": 2
+    },
+    {
+     "run_id": "run_7",
+     "kind": "exterior",
+     "is_exterior": true,
+     "thickness_mm": 240,
+     "start": {
+      "x_mm": 0,
+      "y_mm": 0
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 0
+     },
+     "length_mm": 10000.0,
+     "wall_ids": [
+      "wall_1",
+      "wall_7"
+     ],
+     "segments": 2
+    },
+    {
+     "run_id": "run_8",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 6000,
+      "y_mm": 4080
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 4080
+     },
+     "length_mm": 4000.0,
+     "wall_ids": [
+      "wall_9",
+      "wall_10",
+      "wall_11"
+     ],
+     "segments": 3
+    },
+    {
+     "run_id": "run_9",
+     "kind": "partition",
+     "is_exterior": false,
+     "thickness_mm": 120,
+     "start": {
+      "x_mm": 0,
+      "y_mm": 6600
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 6600
+     },
+     "length_mm": 10000.0,
+     "wall_ids": [
+      "wall_4",
+      "wall_5",
+      "wall_13",
+      "wall_15",
+      "wall_17"
+     ],
+     "segments": 5
+    },
+    {
+     "run_id": "run_10",
+     "kind": "exterior",
+     "is_exterior": true,
+     "thickness_mm": 240,
+     "start": {
+      "x_mm": 0,
+      "y_mm": 12000
+     },
+     "end": {
+      "x_mm": 10000,
+      "y_mm": 12000
+     },
+     "length_mm": 10000.0,
+     "wall_ids": [
+      "wall_19",
+      "wall_22"
+     ],
+     "segments": 2
+    }
+   ]
+  }
+ }
+}

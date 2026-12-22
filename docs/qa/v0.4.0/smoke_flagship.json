@@ -1,0 +1,543 @@
+{
+ "base_url": "http://127.0.0.1:8001",
+ "project_id": "prj_d049d31606214521a987262739fca210",
+ "started_at": "2026-12-22T00:44:06+00:00",
+ "finished_at": "2026-12-22T00:44:06+00:00",
+ "summary": {
+  "total": 62,
+  "passed": 62,
+  "failed": 0,
+  "warned": 0,
+  "ok": true,
+  "failed_checks": [],
+  "warned_checks": []
+ },
+ "metrics": {
+  "agent_mode": "external",
+  "catalog_materials": 18,
+  "catalog_assets": 24,
+  "width_mm": 10000.0,
+  "height_mm": 12000.0,
+  "rooms": 7,
+  "walls": 22,
+  "wall_kinds": {
+   "exterior": 9,
+   "partition": 13
+  },
+  "walls_exterior_geometric": 9,
+  "walls_interior_geometric": 13,
+  "walls_stray_geometric": 0,
+  "walls_min_length_mm": 1000.0,
+  "walls_max_length_mm": 6600.0,
+  "wall_widths_mm": [
+   120.0,
+   240.0
+  ],
+  "wall_components": 1,
+  "openings": 7,
+  "assets": 13,
+  "cameras": 4,
+  "materials_in_render": 18,
+  "rooms_total_area_m2": 120.0,
+  "footprint_area_m2": 120.0,
+  "rooms_coverage_ratio": 1.0,
+  "doors": 5,
+  "windows": 2,
+  "opening_conflicts": [],
+  "furniture_floor_assets_checked": 11,
+  "furniture_wall_hung_skipped": [
+   "asset_room_living_tv",
+   "asset_room_living_ac"
+  ],
+  "furniture_wall_conflicts": [],
+  "furniture_door_conflicts": [],
+  "furniture_door_minor": [],
+  "camera_views": [
+   {
+    "id": "camera_human_1",
+    "label": "客厅人眼视角",
+    "plan": [
+     2700,
+     5590
+    ],
+    "eye_height_mm": 1550,
+    "target_plan": [
+     2040,
+     1848
+    ]
+   },
+   {
+    "id": "camera_human_2",
+    "label": "卧室人眼视角",
+    "plan": [
+     5600,
+     7514
+    ],
+    "eye_height_mm": 1550,
+    "target_plan": [
+     7500,
+     10805
+    ]
+   },
+   {
+    "id": "camera_human_3",
+    "label": "餐区人眼视角",
+    "plan": [
+     994,
+     5125
+    ],
+    "eye_height_mm": 1550,
+    "target_plan": [
+     4800,
+     3350
+    ]
+   }
+  ],
+  "wall_height_mm": 2900
+ },
+ "agent": {
+  "mode": "external",
+  "source": "external-agent:demo-app-id",
+  "agent_label": "住宅设计语义服务智能体",
+  "credentials_available": true,
+  "vision_enabled": false
+ },
+ "projects": [
+  {
+   "project_id": "prj_d049d31606214521a987262739fca210",
+   "name": "澄园 128 平方米新房",
+   "latest_spec_version": 1,
+   "status": "clarifying",
+   "outcome": "ask"
+  },
+  {
+   "project_id": "prj_de7a8b41275b4f409c32870ab8ffc436",
+   "name": "澄园 128 平方米新房",
+   "latest_spec_version": 1,
+   "status": "clarifying",
+   "outcome": "ask"
+  },
+  {
+   "project_id": "prj_9f752736e5e24a74ac7bf25fb2e179e7",
+   "name": "128平方米新房",
+   "latest_spec_version": 2,
+   "status": "clarifying",
+   "outcome": "ask"
+  }
+ ],
+ "fetched_assets": {
+  "/": 200,
+  "/assets/app.js": 200,
+  "/assets/icons/apple-touch-icon.png": 200,
+  "/assets/icons/icon.svg": 200,
+  "/assets/manifest.webmanifest": 200,
+  "/assets/remote-assets.html": 200,
+  "/assets/styles.css": 200,
+  "/assets/vendor/OrbitControls.js": 200,
+  "/assets/vendor/lucide.min.js": 200,
+  "/assets/vendor/three.core.min.js": 200,
+  "/assets/vendor/three.module.js": 200,
+  "/assets/workbench.js": 200,
+  "/plugins": 200,
+  "/sw.js": 200
+ },
+ "requests": [
+  "/health",
+  "/v1/system/agent",
+  "/v1/projects",
+  "/v1/catalog/assets",
+  "/v1/projects/prj_d049d31606214521a987262739fca210/preview",
+  "/",
+  "/plugins",
+  "/sw.js",
+  "/assets/styles.css",
+  "/",
+  "/assets/app.js",
+  "/assets/icons/apple-touch-icon.png",
+  "/assets/icons/icon.svg",
+  "/assets/manifest.webmanifest",
+  "/assets/remote-assets.html",
+  "/assets/styles.css",
+  "/assets/vendor/OrbitControls.js",
+  "/assets/vendor/lucide.min.js",
+  "/assets/vendor/three.core.min.js",
+  "/assets/vendor/three.module.js",
+  "/assets/workbench.js",
+  "/plugins",
+  "/sw.js"
+ ],
+ "checks": [
+  {
+   "section": "API",
+   "name": "api.health",
+   "status": "PASS",
+   "detail": "HTTP 200 status=ok database=ok"
+  },
+  {
+   "section": "API",
+   "name": "api.agent_info",
+   "status": "PASS",
+   "detail": "HTTP 200 mode=external source=external-agent:demo-app-id credentials_available=True"
+  },
+  {
+   "section": "API",
+   "name": "api.projects_list",
+   "status": "PASS",
+   "detail": "HTTP 200 项目数=3 选中=prj_d049d31606214521a987262739fca210"
+  },
+  {
+   "section": "API",
+   "name": "api.catalog",
+   "status": "PASS",
+   "detail": "HTTP 200 materials=18 assets=24"
+  },
+  {
+   "section": "CATALOG",
+   "name": "catalog.ids_unique",
+   "status": "PASS",
+   "detail": "materials=18 assets=24"
+  },
+  {
+   "section": "CATALOG",
+   "name": "catalog.material_fields_valid",
+   "status": "PASS",
+   "detail": "全部材质字段合法"
+  },
+  {
+   "section": "CATALOG",
+   "name": "catalog.palette_professional",
+   "status": "PASS",
+   "detail": "最大饱和度 0.514（mat_leather_brown #6B4A34），阈值 S≤0.72"
+  },
+  {
+   "section": "CATALOG",
+   "name": "catalog.asset_refs_valid",
+   "status": "PASS",
+   "detail": "24 条目录资产的材质/饰面/尺寸均合法"
+  },
+  {
+   "section": "API",
+   "name": "api.project_preview",
+   "status": "PASS",
+   "detail": "HTTP 200 spec_version=1 户型=10000×12000mm"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.present",
+   "status": "PASS",
+   "detail": "墙段数=22"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.count_reasonable",
+   "status": "PASS",
+   "detail": "22 段（合理区间 4–400）"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.no_zero_length",
+   "status": "PASS",
+   "detail": "无零长度墙"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.no_duplicates",
+   "status": "PASS",
+   "detail": "无重复墙段"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.no_collinear_overlap",
+   "status": "PASS",
+   "detail": "无共线重叠"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.no_interior_crossing",
+   "status": "PASS",
+   "detail": "无墙段内部交叉"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.connected",
+   "status": "PASS",
+   "detail": "连通分量=1 节点=16"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.no_dangling_endpoints",
+   "status": "PASS",
+   "detail": "所有墙端点均与其他墙相接"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.classification_present",
+   "status": "PASS",
+   "detail": "已分类 22/22 段，kind 分布={'exterior': 9, 'partition': 13}"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.classification_matches_geometry",
+   "status": "PASS",
+   "detail": "外墙/内墙分类与房间并集几何一致"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.exterior_interior_counts",
+   "status": "PASS",
+   "detail": "几何外墙=9 内墙=13 游离=0"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.widths_reasonable",
+   "status": "PASS",
+   "detail": "墙厚取值=[120, 240]"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "walls.renderable_majority",
+   "status": "PASS",
+   "detail": "renderable=22/22"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "topology.audit_fields",
+   "status": "PASS",
+   "detail": "发现 audit 字段 $.construction.wall_audit, $.render.wall_topology；报告无冲突；几何自算冲突项=0"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "rooms.count_reasonable",
+   "status": "PASS",
+   "detail": "房间数=7（合理区间 3–24）"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "rooms.boundary_valid",
+   "status": "PASS",
+   "detail": "所有房间边界合法且面积>0.2㎡"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "rooms.no_overlap",
+   "status": "PASS",
+   "detail": "房间无面积重叠"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "rooms.required_types",
+   "status": "PASS",
+   "detail": "房间类型分布={'living_room': 1, 'kitchen': 1, 'courtyard': 1, 'bathroom': 2, 'bedroom': 2}"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "rooms.coverage_reasonable",
+   "status": "PASS",
+   "detail": "房间总面积 120.00㎡ / 外轮廓 120.00㎡ = 1.000（合理区间 0.5–1.02）"
+  },
+  {
+   "section": "GEOMETRY",
+   "name": "rooms.render_matches_construction",
+   "status": "PASS",
+   "detail": "construction=7 render=7"
+  },
+  {
+   "section": "OPENINGS",
+   "name": "openings.count_reasonable",
+   "status": "PASS",
+   "detail": "门窗合计=7（门=5 窗=2，合理区间 4–120）"
+  },
+  {
+   "section": "OPENINGS",
+   "name": "openings.dimensions_valid",
+   "status": "PASS",
+   "detail": "门窗尺寸/类型合法"
+  },
+  {
+   "section": "OPENINGS",
+   "name": "openings.host_wall_valid",
+   "status": "PASS",
+   "detail": "7 个洞口均绑定到存在的宿主墙"
+  },
+  {
+   "section": "OPENINGS",
+   "name": "openings.on_host_wall",
+   "status": "PASS",
+   "detail": "洞口均落在宿主墙段内且轴线对齐"
+  },
+  {
+   "section": "OPENINGS",
+   "name": "openings.no_host_conflict",
+   "status": "PASS",
+   "detail": "同宿主墙洞口净距均 ≥100mm"
+  },
+  {
+   "section": "OPENINGS",
+   "name": "openings.validation_status",
+   "status": "PASS",
+   "detail": "洞口校验状态与几何一致"
+  },
+  {
+   "section": "ASSETS",
+   "name": "assets.render_materials_registered",
+   "status": "PASS",
+   "detail": "render.material_ids=18 catalog.materials=18"
+  },
+  {
+   "section": "ASSETS",
+   "name": "assets.count_reasonable",
+   "status": "PASS",
+   "detail": "软装资产=13（合理区间 6–200）"
+  },
+  {
+   "section": "ASSETS",
+   "name": "assets.ids_unique",
+   "status": "PASS",
+   "detail": "13 个资产 id 唯一"
+  },
+  {
+   "section": "ASSETS",
+   "name": "assets.catalog_refs_valid",
+   "status": "PASS",
+   "detail": "13 件资产的 catalog_id/category/material_id 均合法"
+  },
+  {
+   "section": "ASSETS",
+   "name": "assets.materials_professional",
+   "status": "PASS",
+   "detail": "实际使用 5 种材质，均无高饱和卡通色"
+  },
+  {
+   "section": "ASSETS",
+   "name": "assets.dimensions_reasonable",
+   "status": "PASS",
+   "detail": "资产尺寸/朝向合法"
+  },
+  {
+   "section": "ASSETS",
+   "name": "assets.within_footprint",
+   "status": "PASS",
+   "detail": "资产中心均在户型轮廓内"
+  },
+  {
+   "section": "ASSETS",
+   "name": "assets.rooms_furnished",
+   "status": "PASS",
+   "detail": "客厅/卧室/厨房/卫生间均有软装"
+  },
+  {
+   "section": "FURNITURE",
+   "name": "furniture.no_wall_penetration",
+   "status": "PASS",
+   "detail": "11 件落地家具均未嵌入墙体实体（容差 25mm；壁挂 2 件不计）"
+  },
+  {
+   "section": "FURNITURE",
+   "name": "furniture.no_door_blocking",
+   "status": "PASS",
+   "detail": "所有门洞两侧净空区（洞宽×一个门扇宽）无落地家具阻挡"
+  },
+  {
+   "section": "FURNITURE",
+   "name": "furniture.door_clearance_minor",
+   "status": "PASS",
+   "detail": "门洞净空区无轻微侵入"
+  },
+  {
+   "section": "CAMERAS",
+   "name": "cameras.count_reasonable",
+   "status": "PASS",
+   "detail": "相机=4（人眼=3 鸟瞰=1，要求总数 4–24、人眼≥3、鸟瞰≥1）"
+  },
+  {
+   "section": "CAMERAS",
+   "name": "cameras.lens_and_target_valid",
+   "status": "PASS",
+   "detail": "镜头焦段 16–85mm、目标有效"
+  },
+  {
+   "section": "CAMERAS",
+   "name": "cameras.human_inside_rooms",
+   "status": "PASS",
+   "detail": "3 个人眼机位均在房间内"
+  },
+  {
+   "section": "CAMERAS",
+   "name": "cameras.human_eye_height",
+   "status": "PASS",
+   "detail": "人眼高度均在 1400–1800mm"
+  },
+  {
+   "section": "CAMERAS",
+   "name": "cameras.human_clear_of_walls",
+   "status": "PASS",
+   "detail": "人眼机位距最近墙均 ≥100mm"
+  },
+  {
+   "section": "CAMERAS",
+   "name": "cameras.human_sightline_clear",
+   "status": "PASS",
+   "detail": "人眼机位到目标的视线不穿墙"
+  },
+  {
+   "section": "CAMERAS",
+   "name": "cameras.anchors_match_labels",
+   "status": "PASS",
+   "detail": "人眼机位命名与其锚定软装一致"
+  },
+  {
+   "section": "SCENE",
+   "name": "scene.wall_height_valid",
+   "status": "PASS",
+   "detail": "墙高=2900mm"
+  },
+  {
+   "section": "SCENE",
+   "name": "scene.floor_slab_present",
+   "status": "PASS",
+   "detail": "楼板=1"
+  },
+  {
+   "section": "SCENE",
+   "name": "scene.mep_present",
+   "status": "PASS",
+   "detail": "MEP 点位=24 路由=22"
+  },
+  {
+   "section": "PAGES",
+   "name": "pages.index_http",
+   "status": "PASS",
+   "detail": "HTTP 200 content-type=text/html bytes=32084"
+  },
+  {
+   "section": "PAGES",
+   "name": "pages.plugins_http",
+   "status": "PASS",
+   "detail": "HTTP 200 content-type=text/html bytes=74121"
+  },
+  {
+   "section": "PAGES",
+   "name": "pages.service_worker_http",
+   "status": "PASS",
+   "detail": "HTTP 200 content-type=application/javascript bytes=4837"
+  },
+  {
+   "section": "PAGES",
+   "name": "pages.index_dom_ids",
+   "status": "PASS",
+   "detail": "主页面关键 DOM id 27/27 存在"
+  },
+  {
+   "section": "PAGES",
+   "name": "pages.plugins_dom_ids",
+   "status": "PASS",
+   "detail": "插件页关键 DOM id 16/16 存在"
+  },
+  {
+   "section": "PAGES",
+   "name": "pages.referenced_assets",
+   "status": "PASS",
+   "detail": "14 个本地静态资源全部 200"
+  }
+ ]
+}

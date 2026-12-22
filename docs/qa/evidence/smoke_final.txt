@@ -1,0 +1,115 @@
+﻿Residential Design — QA Smoke（只读 GET）
+base_url=http://127.0.0.1:8001  project_id=prj_9f752736e5e24a74ac7bf25fb2e179e7
+
+[API]
+  PASS api.health                             HTTP 200 status=ok database=ok
+  PASS api.agent_info                         HTTP 200 mode=external source=external-agent:demo-app-id credentials_available=True
+  PASS api.projects_list                      HTTP 200 项目数=1 选中=prj_9f752736e5e24a74ac7bf25fb2e179e7
+  PASS api.catalog                            HTTP 200 materials=18 assets=24
+
+[CATALOG]
+  PASS catalog.ids_unique                     materials=18 assets=24
+  PASS catalog.material_fields_valid          全部材质字段合法
+  PASS catalog.palette_professional           最大饱和度 0.514（mat_leather_brown #6B4A34），阈值 S≤0.72
+  PASS catalog.asset_refs_valid               24 条目录资产的材质/饰面/尺寸均合法
+
+[API]
+  PASS api.project_preview                    HTTP 200 spec_version=2 户型=10000×12000mm
+
+[GEOMETRY]
+  PASS walls.present                          墙段数=22
+  PASS walls.count_reasonable                 22 段（合理区间 4–400）
+  PASS walls.no_zero_length                   无零长度墙
+  PASS walls.no_duplicates                    无重复墙段
+  PASS walls.no_collinear_overlap             无共线重叠
+  PASS walls.no_interior_crossing             无墙段内部交叉
+  PASS walls.connected                        连通分量=1 节点=16
+  PASS walls.no_dangling_endpoints            所有墙端点均与其他墙相接
+  PASS walls.classification_present           已分类 22/22 段，kind 分布={'exterior': 9, 'partition': 13}
+  PASS walls.classification_matches_geometry  外墙/内墙分类与房间并集几何一致
+  PASS walls.exterior_interior_counts         几何外墙=9 内墙=13 游离=0
+  PASS walls.widths_reasonable                墙厚取值=[120, 240]
+  PASS walls.renderable_majority              renderable=22/22
+  PASS topology.audit_fields                  发现 audit 字段 $.construction.wall_audit, $.render.wall_topology；报告无冲突；几何自算冲突项=0
+  PASS rooms.count_reasonable                 房间数=7（合理区间 3–24）
+  PASS rooms.boundary_valid                   所有房间边界合法且面积>0.2㎡
+  PASS rooms.no_overlap                       房间无面积重叠
+  PASS rooms.required_types                   房间类型分布={'living_room': 1, 'kitchen': 1, 'courtyard': 1, 'bathroom': 2, 'bedroom': 2}
+  PASS rooms.coverage_reasonable              房间总面积 120.00㎡ / 外轮廓 120.00㎡ = 1.000（合理区间 0.5–1.02）
+  PASS rooms.render_matches_construction      construction=7 render=7
+
+[OPENINGS]
+  PASS openings.count_reasonable              门窗合计=7（门=5 窗=2，合理区间 4–120）
+  PASS openings.dimensions_valid              门窗尺寸/类型合法
+  PASS openings.host_wall_valid               7 个洞口均绑定到存在的宿主墙
+  PASS openings.on_host_wall                  洞口均落在宿主墙段内且轴线对齐
+  PASS openings.no_host_conflict              同宿主墙洞口净距均 ≥100mm
+  PASS openings.validation_status             洞口校验状态与几何一致
+
+[ASSETS]
+  PASS assets.render_materials_registered     render.material_ids=18 catalog.materials=18
+  PASS assets.count_reasonable                软装资产=13（合理区间 6–200）
+  PASS assets.ids_unique                      13 个资产 id 唯一
+  PASS assets.catalog_refs_valid              13 件资产的 catalog_id/category/material_id 均合法
+  PASS assets.materials_professional          实际使用 5 种材质，均无高饱和卡通色
+  PASS assets.dimensions_reasonable           资产尺寸/朝向合法
+  PASS assets.within_footprint                资产中心均在户型轮廓内
+  PASS assets.rooms_furnished                 客厅/卧室/厨房/卫生间均有软装
+
+[FURNITURE]
+  PASS furniture.no_wall_penetration          11 件落地家具均未嵌入墙体实体（容差 25mm；壁挂 2 件不计）
+  PASS furniture.no_door_blocking             所有门洞两侧净空区（洞宽×一个门扇宽）无落地家具阻挡
+  PASS furniture.door_clearance_minor         门洞净空区无轻微侵入
+
+[CAMERAS]
+  PASS cameras.count_reasonable               相机=4（人眼=3 鸟瞰=1，要求总数 4–24、人眼≥3、鸟瞰≥1）
+  PASS cameras.lens_and_target_valid          镜头焦段 16–85mm、目标有效
+  PASS cameras.human_inside_rooms             3 个人眼机位均在房间内
+  PASS cameras.human_eye_height               人眼高度均在 1400–1800mm
+  PASS cameras.human_clear_of_walls           人眼机位距最近墙均 ≥100mm
+  PASS cameras.human_sightline_clear          人眼机位到目标的视线不穿墙
+  PASS cameras.anchors_match_labels           人眼机位命名与其锚定软装一致
+
+[SCENE]
+  PASS scene.wall_height_valid                墙高=2900mm
+  PASS scene.floor_slab_present               楼板=1
+  PASS scene.mep_present                      MEP 点位=24 路由=22
+
+[PAGES]
+  PASS pages.index_http                       HTTP 200 content-type=text/html bytes=30768
+  PASS pages.plugins_http                     HTTP 200 content-type=text/html bytes=72228
+  PASS pages.service_worker_http              HTTP 200 content-type=application/javascript bytes=2202
+  PASS pages.index_dom_ids                    主页面关键 DOM id 27/27 存在
+  PASS pages.plugins_dom_ids                  插件页关键 DOM id 16/16 存在
+  PASS pages.referenced_assets                14 个本地静态资源全部 200
+
+--- metrics ---
+  rooms: 7
+  walls: 22
+  wall_kinds: {'exterior': 9, 'partition': 13}
+  walls_exterior_geometric: 9
+  walls_interior_geometric: 13
+  walls_min_length_mm: 1000.0
+  walls_max_length_mm: 6600.0
+  wall_widths_mm: [120.0, 240.0]
+  wall_components: 1
+  openings: 7
+  doors: 5
+  windows: 2
+  assets: 13
+  furniture_floor_assets_checked: 11
+  furniture_wall_hung_skipped: ['asset_room_living_tv', 'asset_room_living_ac']
+  cameras: 4
+  catalog_materials: 18
+  materials_in_render: 18
+  rooms_total_area_m2: 120.0
+  footprint_area_m2: 120.0
+  rooms_coverage_ratio: 1.0
+  wall_height_mm: 2900
+  agent_mode: external
+  camera camera_human_1 「客厅人眼视角」 机位=[2700, 5590] 视高=1550mm 目标=[2040, 1848]
+  camera camera_human_2 「卧室人眼视角」 机位=[5600, 7514] 视高=1550mm 目标=[7500, 10805]
+  camera camera_human_3 「餐区人眼视角」 机位=[994, 5125] 视高=1550mm 目标=[4800, 3350]
+
+--- summary ---
+PASS: 62 passed, 0 failed, 0 warned, 62 total

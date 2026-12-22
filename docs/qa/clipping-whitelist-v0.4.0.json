@@ -1,0 +1,56 @@
+{
+  "schema": "clipping-whitelist/v1",
+  "version": "0.4.0",
+  "expires_at": "v0.5.0",
+  "description": "Residential Design v0.4.0 穿模审计的“设计性叠放 / 安装性接触”白名单。仅登记在物理上成立、且经评审接受的非穿模接触；每条都带 owner、reason、expires_at，到期需复核或删除。scripts/audit_clipping.py 在每次审计时读取本文件；未登记的白名单类别会在报告中标为 registered=false 并使白名单校验测试失败。",
+  "entries": [
+    {
+      "category": "rug_under_furniture",
+      "owner": "workbench.js addDecorations / preview.py asset placement",
+      "reason": "落地家具（沙发、茶几、餐椅、餐桌）正常压在地毯上：地毯是 24–34 mm 厚的可行走软质地面层，家具落地脚/底座与地毯的投影重叠属设计性叠放，不是实体穿模。",
+      "expires_at": "v0.5.0"
+    },
+    {
+      "category": "rug_in_door_approach",
+      "owner": "workbench.js addDecorations / preview.py asset placement",
+      "reason": "平铺地毯延伸入门扇/通行净空方形内仍可正常行走、不阻挡门扇开启，属软质地面层设计性延伸；仅当地毯本身进入墙体实体或铺出房间时才计为违规。",
+      "expires_at": "v0.5.0"
+    },
+    {
+      "category": "side_table_on_rug",
+      "owner": "workbench.js addSideTableVignette",
+      "reason": "边几四条落地腿压在沙发地毯上属设计性叠放（地毯为地面软装层）。",
+      "expires_at": "v0.5.0"
+    },
+    {
+      "category": "plant_on_side_table",
+      "owner": "workbench.js addSideTableVignette",
+      "reason": "多肉盆栽底面（550.7 mm）与边几台面顶（550.7 mm）等高，属坐落在台面上的接触；要求盆栽水平投影完全位于 550×450 台面内，越界即计为 S2 悬浮/越界。",
+      "expires_at": "v0.5.0"
+    },
+    {
+      "category": "curtain_frames_own_opening",
+      "owner": "workbench.js addCurtains / blender_worker.py add_curtains",
+      "reason": "窗帘杆、帘片、纱帘覆盖所属窗洞边缘或窗面属正常悬挂；仅当窗帘与“另一”门窗重叠或进入墙体实体时才计为违规。",
+      "expires_at": "v0.5.0"
+    },
+    {
+      "category": "tv_wall_bracket_anchor",
+      "owner": "preview.py wall-mounted TV placement / workbench.js addCatalogAsset(tv)",
+      "reason": "壁挂电视支架（45 mm 深，中心 +40 mm）按安装工艺锚入墙体 ≤25 mm；电视机身与墙面仍须保持净距，支架压入量 >25 mm 即计为违规。",
+      "expires_at": "v0.5.0"
+    },
+    {
+      "category": "ac_backplate_flush",
+      "owner": "preview.py wall-mounted AC placement / workbench.js addCatalogAsset(ac)",
+      "reason": "壁挂空调背板贴墙安装，允许 ≤1 mm 安装公差压入墙面；压入 >1 mm 计 S2/S1，背板离墙 >1 mm 计悬浮（S3/S2）。",
+      "expires_at": "v0.5.0"
+    },
+    {
+      "category": "downlight_trim_recessed",
+      "owner": "workbench.js addLightFixture",
+      "reason": "嵌入式筒灯灯杯顶面嵌入吊顶底面 6 mm（≤10 mm 嵌入公差，且灯杯水平投影完全在吊顶范围内），按嵌入式安装记录为 S3，不阻断交付。",
+      "expires_at": "v0.5.0"
+    }
+  ]
+}

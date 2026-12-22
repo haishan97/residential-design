@@ -1,0 +1,63 @@
+{
+  "_说明": "v0.4.0 真实商品 3D 资产元数据模板（ZX-RD-HO-001 附件）。把本文件另存为 incoming/H1/<asset_id>/meta.json 后填写；带【填写】的字段必须替换为真实信息，示例数值仅示意。字段含义见对接单 2.4 与 docs/assets/real-product-asset-spec.md。",
+  "asset_id": "taobao_example_sofa_01",
+  "source_type": "taobao_real_product",
+  "platform": "taobao",
+  "shop_name": "【填写】店铺名称",
+  "product_title": "【填写】商品标题",
+  "sku_code": "【填写】SKU / 货号",
+  "product_url": "https://item.taobao.com/item.htm?id=【填写真实数字ID】",
+  "price_cny": 0,
+  "authorization_status": "user_supplied_authorized",
+  "authorization_note": "【填写】授权补充说明（可选）",
+  "authorization_evidence": [
+    "evidence/【填写授权证据文件名，如 授权书.pdf】"
+  ],
+  "license_scope": {
+    "allowed_commercial_use": true,
+    "allowed_derivative": true,
+    "allowed_redistribution": false,
+    "territory": "CN",
+    "expires_at": "【填写】YYYY-MM-DD"
+  },
+  "authorized_by": "【填写】授权人 / 授权单位",
+  "authorized_at": "【填写】YYYY-MM-DD",
+  "product_images": [],
+  "capture_date": "【填写】YYYY-MM-DD",
+  "conversion_method": "vendor_glb",
+  "unit": "mm",
+  "up_axis": "+Y",
+  "front_axis": "-Z",
+  "dimensions_mm": {
+    "width": 2400,
+    "depth": 950,
+    "height": 820
+  },
+  "pivot": {
+    "mode": "bottom_center",
+    "x_mm": 0,
+    "y_mm": 0,
+    "z_mm": 0
+  },
+  "license": "【填写】许可或授权范围说明（非空文本）",
+  "notes": "【填写】备注（可选）",
+  "bind_catalog_ids": [],
+  "bind_categories": [],
+  "_product_images_示例_不需要时保持上面的空数组": [
+    {
+      "file": "images/main.jpg",
+      "role": "thumbnail",
+      "copyright": "【填写】版权方",
+      "credit": "【填写】署名（可选）",
+      "license_scope": {
+        "allowed_commercial_use": true,
+        "territory": "CN",
+        "expires_at": "【填写】YYYY-MM-DD"
+      }
+    }
+  ],
+  "_bind_说明": "bind_catalog_ids 例如 [\"sofa_3seat_modern\"]，bind_categories 例如 [\"sofa\"]；不确定时保持空数组，由我方审核时补填。",
+  "_conversion_method_可选值": ["vendor_glb", "photogrammetry", "3d_scan", "manual_model"],
+  "_source_type_可选值": ["taobao_real_product", "measured_scan", "photogrammetry", "cc0_scan"],
+  "_front_axis_可选值": ["-Z", "+Z", "+X", "-X"]
+}

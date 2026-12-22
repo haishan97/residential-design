@@ -1,0 +1,1217 @@
+{
+  "schema": "residential-design.real-product-library/1",
+  "version": 1,
+  "generated_by": "scripts/import_real_asset.py",
+  "importer_version": "0.4.0",
+  "updated_at": "2026-12-22T03:05:30Z",
+  "status": "user_assets_registered",
+  "status_legend": {
+    "awaiting_user_assets": "尚未导入任何真实资产；assets 为空，仅保留需求清单与 CC0 占位引用。",
+    "user_assets_registered": "至少有一个真实资产（用户授权、CC-BY 或 CC0 开放许可）通过校验并登记到 assets；请查看每条资产的 review_status。"
+  },
+  "policy": {
+    "copyright": "淘宝/天猫店铺的商品图、详情页素材、3D 模型与摄影测量成果的版权归商家或权利人所有；CC-BY 模型仍归原作者所有，必须保留署名与许可说明。",
+    "admission": "淘宝/天猫真实商品模型只有用户主动提供、并在元数据中声明有权使用（authorization_status=user_supplied_authorized）才可入库；CC0 / CC-BY 开放许可的真实资产须分别以 authorization_status=cc0 / cc_by 登记并附来源与许可证据；未提供或授权未确认时，requirements 中只保留 status=pending_user_supplied，assets 中不得出现对应条目。",
+    "no_scraping": "本管线不联网、不访问也不自动抓取淘宝/天猫或任何电商站点，不下载商品图或模型。",
+    "no_fabrication": "不得伪造店铺名、商品标题、SKU、商品链接、价格、授权状态、采集日期或实测数据；技术字段一律由模型文件实测得出。",
+    "authorization": "所有入库资产必须提供 authorization_evidence（授权书/聊天记录/购买凭证/CC-BY 来源与许可页的文件路径+SHA-256 或说明）、license_scope（allowed_commercial_use / allowed_derivative / allowed_redistribution / territory / expires_at）、authorized_by。CC-BY 还必须在 license 中写明 CC-BY 并保留署名；只有 approved 且 render_gate.eligible=true 的条目允许进入工作台渲染；缺少任一授权材料、许可到期或被 --revoke 撤回的条目不得保持 approved。",
+    "review": "导入成功仅表示自动校验通过（review_status=auto_validated）；人工核对授权凭证与外观后可用 --approve 标记 approved（同时写入 reviewed_by / reviewed_at）。approved 条目不会被本工具覆盖；--revoke 可撤回并置为 revoked，保留审计记录且不再渲染。",
+    "thumbnails": "商品缩略图/图片（product_images）版权归原权利人所有：每张图片必须标注 copyright 与 license_scope，随资产复制到 product_images/ 并记录 SHA-256；未提供时为空数组，导入器不抓取任何商品图，也不得用商家图片冒充自有素材。",
+    "placeholders": "cc0_placeholders 仅引用仓库已有 Poly Haven CC0 模型作写实占位（source_type=cc0_scan, is_taobao=false），不是淘宝/天猫商品，也不满足任何真实商品需求。"
+  },
+  "limits": {
+    "max_model_bytes": 67108864,
+    "max_package_bytes": 134217728,
+    "max_texture_bytes": 25165824,
+    "max_images": 32,
+    "max_triangles": 500000,
+    "warn_triangles": 150000,
+    "min_axis_mm": 1.0,
+    "max_axis_mm": 6000.0,
+    "pivot_ground_tolerance_mm": 25.0,
+    "pivot_center_tolerance_mm": 50.0,
+    "dimension_tolerance_ratio": 0.15,
+    "dimension_tolerance_mm": 50.0
+  },
+  "counts": {
+    "assets": 1,
+    "approved": 1,
+    "auto_validated": 0,
+    "pending": 0,
+    "expired": 0,
+    "revoked": 0,
+    "render_eligible": 1,
+    "by_source_type": {
+      "cc_by_model": 1
+    },
+    "cc0_placeholders": 7,
+    "requirements_total": 14,
+    "requirements_required": 10,
+    "requirements_pending_user_supplied": 13
+  },
+  "web_binding": {
+    "library_dir": "src/residential_design/web/assets/real_products",
+    "web_base": "/assets/assets/real_products",
+    "entry_url_pattern": "/assets/assets/real_products/<asset_id>/<file>",
+    "workbench_note": "workbench.js 的 MODEL_LIBRARY 绑定由 lead 合入；本清单只提供 entry/web_url 与 workbench_hint，导入器不直接修改 workbench.js。",
+    "render_rule": "仅当资产 status == 'approved' 且 render_gate.eligible == true 且 authorization_status != 'revoked' 且 license_scope.expires_at 未过期时才可绑定/渲染；revoked/expired/pending/auto_validated 一律不渲染，回退程序化几何；cc0_placeholders 永不视为 approved 真实商品。"
+  },
+  "assets": {
+    "wayfair_mercer41_frankie_velvet_sofa": {
+      "schema": "residential-design.real-product-asset/1",
+      "asset_id": "wayfair_mercer41_frankie_velvet_sofa",
+      "source_type": "cc_by_model",
+      "is_taobao": false,
+      "platform": "wayfair",
+      "shop_name": "Wayfair（Mercer41）",
+      "product_title": "Mercer41 Frankie Velvet 86\" Recessed Arm Sofa Bed（Champagne）",
+      "sku_code": "MCRF6337",
+      "product_url": "https://www.wayfair.com/furniture/pdp/mercer41-frankie-velvet-86-recessed-arm-sofa-bed-mcrf6337.html",
+      "price_cny": null,
+      "authorization_status": "cc_by",
+      "authorization_note": "Khronos glTF Sample Assets 中的 GlamVelvetSofa 明确对应真实在售 Wayfair 商品；上游 README 标注 © 2021 Wayfair, LLC，许可 CC-BY-4.0，模型作者 Eric Chadwick。本包为 CC-BY 允许的衍生版本：默认面料设为 Champagne、移除变体选择扩展与展示用 Key Light，并在 THIRD_PARTY_NOTICES.md 与本目录 evidence 中保留署名与变更说明。",
+      "authorization_evidence": [
+        {
+          "type": "file",
+          "description": "Khronos 上游 README：真实商品说明、Wayfair 链接与 Legal（CC-BY-4.0）",
+          "path": "evidence/khronos_readme.md",
+          "sha256": "3c96b73fb52169fc1b79873dd70b4b783c3b04204f3033fe949247077fd59652",
+          "bytes": 7428,
+          "reference": "KhronosGroup/glTF-Sample-Assets Models/GlamVelvetSofa/README.md",
+          "file_available": true
+        },
+        {
+          "type": "file",
+          "description": "Creative Commons Attribution 4.0 International 官方许可全文",
+          "path": "evidence/CC-BY-4.0.txt",
+          "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+          "bytes": 18657,
+          "reference": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+          "file_available": true
+        },
+        {
+          "type": "file",
+          "description": "上游原始 GLB SHA-256、衍生变更与署名记录",
+          "path": "evidence/source.json",
+          "sha256": "07eea0a1a4e30cc659d70f33baf79f83cfa65f90f785a438098f47a643bbfba4",
+          "bytes": 1477,
+          "reference": "wayfair_mercer41_frankie_velvet_sofa/source.json",
+          "file_available": true
+        }
+      ],
+      "license_scope": {
+        "allowed_commercial_use": true,
+        "allowed_derivative": true,
+        "allowed_redistribution": true,
+        "territory": "worldwide",
+        "expires_at": null
+      },
+      "authorized_by": "© 2021 Wayfair, LLC；模型作者 Eric Chadwick（Khronos glTF Sample Assets）",
+      "authorized_at": null,
+      "product_images": [
+        {
+          "path": "product_images/images/khronos_variants.jpg",
+          "role": "reference",
+          "copyright": "© 2021 Wayfair, LLC / Khronos glTF Sample Assets",
+          "credit": "Eric Chadwick; Khronos glTF Sample Assets",
+          "license_scope": {
+            "allowed_commercial_use": true,
+            "allowed_derivative": true,
+            "allowed_redistribution": true,
+            "territory": "worldwide",
+            "expires_at": null
+          },
+          "mime_type": "image/jpeg",
+          "bytes": 168715,
+          "sha256": "2ff6f8203006b76d1b409abf667b582cf7df8711ec49542cd78e1621cb3eb20b",
+          "width": 880,
+          "height": 600
+        }
+      ],
+      "capture_date": "2026-12-22",
+      "conversion_method": "manual_model",
+      "unit": "mm",
+      "up_axis": "+Y",
+      "front_axis": "+Z",
+      "dimensions_mm": {
+        "width": 2188.4,
+        "depth": 1022.8,
+        "height": 787.5
+      },
+      "measured_dimensions_mm": {
+        "width": 2188.4,
+        "depth": 1022.8,
+        "height": 787.5
+      },
+      "dimension_delta_mm": {
+        "width": 0.0,
+        "depth": 0.0,
+        "height": 0.0
+      },
+      "dimensions_source": "declared",
+      "pivot": {
+        "mode": "authored",
+        "declared_mm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pivot_check": {
+        "declared_mode": "authored",
+        "min_y_mm": 0.0,
+        "center_x_mm": -19.8,
+        "center_y_mm": 393.8,
+        "center_z_mm": -116.3,
+        "grounded": true,
+        "centered_xz": false,
+        "aligned": false
+      },
+      "bbox": {
+        "min_mm": [
+          -1114.0,
+          0.0,
+          -627.7
+        ],
+        "max_mm": [
+          1074.5,
+          787.6,
+          395.1
+        ],
+        "size_mm": [
+          2188.4,
+          787.5,
+          1022.8
+        ],
+        "space": "default scene world space (+Y up); glTF meters × 1000 = mm"
+      },
+      "lod_levels": [
+        {
+          "level": 0,
+          "label": "LOD0",
+          "file": "model.glb",
+          "triangles": 4196,
+          "bytes": 3149520,
+          "sha256": "a3797acb2b5b4bc257112e87692c837bc13ad628326a97a3a40e05ad2d6501c9",
+          "primary": true
+        }
+      ],
+      "triangle_count": 4196,
+      "unique_mesh_triangles": 4196,
+      "texture_resolution": [
+        1024,
+        1024
+      ],
+      "texture_resolutions": [
+        [
+          1024,
+          1024
+        ]
+      ],
+      "material_slots": [
+        {
+          "index": 0,
+          "name": "GlamVelvetSofa_legs",
+          "double_sided": false,
+          "alpha_mode": "OPAQUE",
+          "extensions": [],
+          "textures": {
+            "occlusionTexture": 0
+          }
+        },
+        {
+          "index": 1,
+          "name": "GlamVelvetSofa_feet",
+          "double_sided": false,
+          "alpha_mode": "OPAQUE",
+          "extensions": [],
+          "textures": {
+            "occlusionTexture": 0
+          }
+        },
+        {
+          "index": 2,
+          "name": "GlamVelvetSofa_fabric_champagne",
+          "double_sided": false,
+          "alpha_mode": "OPAQUE",
+          "extensions": [
+            "KHR_materials_sheen",
+            "KHR_materials_specular"
+          ],
+          "textures": {
+            "normalTexture": 1,
+            "occlusionTexture": 0
+          }
+        },
+        {
+          "index": 3,
+          "name": "GlamVelvetSofa_fabric_navy",
+          "double_sided": false,
+          "alpha_mode": "OPAQUE",
+          "extensions": [
+            "KHR_materials_sheen",
+            "KHR_materials_specular"
+          ],
+          "textures": {
+            "normalTexture": 1,
+            "occlusionTexture": 0
+          }
+        },
+        {
+          "index": 4,
+          "name": "GlamVelvetSofa_fabric_gray",
+          "double_sided": false,
+          "alpha_mode": "OPAQUE",
+          "extensions": [
+            "KHR_materials_sheen",
+            "KHR_materials_specular"
+          ],
+          "textures": {
+            "normalTexture": 1,
+            "occlusionTexture": 0
+          }
+        },
+        {
+          "index": 5,
+          "name": "GlamVelvetSofa_fabric_black",
+          "double_sided": false,
+          "alpha_mode": "OPAQUE",
+          "extensions": [
+            "KHR_materials_sheen",
+            "KHR_materials_specular"
+          ],
+          "textures": {
+            "normalTexture": 1,
+            "occlusionTexture": 0
+          }
+        },
+        {
+          "index": 6,
+          "name": "GlamVelvetSofa_fabric_palepink",
+          "double_sided": false,
+          "alpha_mode": "OPAQUE",
+          "extensions": [
+            "KHR_materials_sheen",
+            "KHR_materials_specular"
+          ],
+          "textures": {
+            "normalTexture": 1,
+            "occlusionTexture": 0
+          }
+        }
+      ],
+      "license": "CC-BY-4.0 (Creative Commons Attribution 4.0 International) — © 2021 Wayfair, LLC; model by Eric Chadwick. Attribution required; derivative changes: Champagne fabric set as default, KHR_materials_variants and showcase Key Light removed.",
+      "notes": "真实商品：Mercer41 Frankie Velvet 86\" Recessed Arm Sofa Bed（Wayfair SKU MCRF6337）。上游模型含五种面料变体；本包默认使用 Champagne 变体以对齐暖木静奢配色。实际包围盒 W×D×H≈2188×1023×788 mm；非淘宝/天猫来源，不冒充淘宝商品。 衍生变更：移除 KHR_materials_variants（默认 Champagne）与展示用 Key Light，以兼容 Blender 5.2 导入器。 衍生变更：移除 KHR_materials_variants（默认 Champagne）与展示用 Key Light，以兼容 Blender 5.2 导入器。",
+      "status": "approved",
+      "review_status": "approved",
+      "format": "glb",
+      "entry": "assets/real_products/wayfair_mercer41_frankie_velvet_sofa/model.glb",
+      "web_url": "/assets/assets/real_products/wayfair_mercer41_frankie_velvet_sofa/model.glb",
+      "source_filename": "model.glb",
+      "sha256": "a3797acb2b5b4bc257112e87692c837bc13ad628326a97a3a40e05ad2d6501c9",
+      "bytes": 3149520,
+      "package_sha256": "ef1ef4086de6cb19090b9296f884c64e0e03e1fc192c9c98d6c82e19753b8808",
+      "package_bytes": 3318235,
+      "file_count": 2,
+      "files": [
+        {
+          "path": "model.glb",
+          "kind": "model",
+          "lod_level": 0,
+          "bytes": 3149520,
+          "sha256": "a3797acb2b5b4bc257112e87692c837bc13ad628326a97a3a40e05ad2d6501c9"
+        },
+        {
+          "path": "product_images/images/khronos_variants.jpg",
+          "kind": "image",
+          "lod_level": 0,
+          "bytes": 168715,
+          "sha256": "2ff6f8203006b76d1b409abf667b582cf7df8711ec49542cd78e1621cb3eb20b"
+        }
+      ],
+      "textures": [
+        {
+          "index": 0,
+          "name": null,
+          "kind": "embedded",
+          "path": null,
+          "mime_type": "image/png",
+          "bytes": 530651,
+          "sha256": "b5b8d4a01869827bbb1dd43ced8116444e84f87902a1a7e822e9560980e6f8d5",
+          "width": 1024,
+          "height": 1024,
+          "used_by": [
+            "GlamVelvetSofa_fabric_black.occlusionTexture",
+            "GlamVelvetSofa_fabric_champagne.occlusionTexture",
+            "GlamVelvetSofa_fabric_gray.occlusionTexture",
+            "GlamVelvetSofa_fabric_navy.occlusionTexture",
+            "GlamVelvetSofa_fabric_palepink.occlusionTexture",
+            "GlamVelvetSofa_feet.occlusionTexture",
+            "GlamVelvetSofa_legs.occlusionTexture"
+          ]
+        },
+        {
+          "index": 1,
+          "name": null,
+          "kind": "embedded",
+          "path": null,
+          "mime_type": "image/png",
+          "bytes": 2487826,
+          "sha256": "a498a58575791eebad0eedb9b27a672ece39a3047423481f38c55b04b2d00af2",
+          "width": 1024,
+          "height": 1024,
+          "used_by": [
+            "GlamVelvetSofa_fabric_black.normalTexture",
+            "GlamVelvetSofa_fabric_champagne.normalTexture",
+            "GlamVelvetSofa_fabric_gray.normalTexture",
+            "GlamVelvetSofa_fabric_navy.normalTexture",
+            "GlamVelvetSofa_fabric_palepink.normalTexture"
+          ]
+        }
+      ],
+      "mesh_count": 3,
+      "node_instances": 3,
+      "primitive_count": 3,
+      "extensions_used": [
+        "KHR_texture_transform",
+        "KHR_materials_sheen",
+        "KHR_materials_specular"
+      ],
+      "extensions_required": [
+        "KHR_texture_transform"
+      ],
+      "generator": "Created in 3ds Max, exported with babylon.js glTF exporter, and hand-edited in VSCode with glTF Tools",
+      "workbench_hint": {
+        "rotation_offset_deg": 180,
+        "anchor": "bottom",
+        "fit": "use declared/measured dimensions_mm; never squash uniformly",
+        "web_url": "/assets/assets/real_products/wayfair_mercer41_frankie_velvet_sofa/model.glb"
+      },
+      "bind_catalog_ids": [
+        "sofa_3seat_modern"
+      ],
+      "bind_categories": [],
+      "warnings": [
+        "pivot.mode=authored 且模型未落地/未居中（min_y=0.0 mm）；workbench 绑定时需设置 y_offset_m，或重新归一 pivot=bottom_center"
+      ],
+      "importer_version": "0.4.0",
+      "imported_at": "2026-12-22T03:05:30Z",
+      "render_gate": {
+        "eligible": true,
+        "state": "approved",
+        "reasons": []
+      },
+      "reviewed_by": "real-assets-lead",
+      "reviewed_at": "2026-12-22T03:05:30Z"
+    }
+  },
+  "cc0_placeholders": {
+    "modern_arm_chair_01": {
+      "asset_id": "modern_arm_chair_01",
+      "source_type": "cc0_scan",
+      "role": "placeholder_scan",
+      "is_taobao": false,
+      "is_real_product": false,
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modern_arm_chair_01",
+      "author": "Vibrant Nordic",
+      "license": "CC0-1.0",
+      "entry": "assets/models/modern_arm_chair_01/modern_arm_chair_01_1k.gltf",
+      "web_url": "/assets/assets/models/modern_arm_chair_01/modern_arm_chair_01_1k.gltf",
+      "sha256": "d31be520add2603447b43acedbdacf9516866f7c89e9ea9230c9edbac9cc6e6a",
+      "triangles": 8916,
+      "total_bytes": 2698032,
+      "asset_ref": "model_library.json#models.modern_arm_chair_01",
+      "note": "现有 Poly Haven CC0 写实占位模型（source_type=cc0_scan），不是淘宝/天猫商品，不代表任何在售 SKU，也不满足真实商品需求。"
+    },
+    "mid_century_lounge_chair": {
+      "asset_id": "mid_century_lounge_chair",
+      "source_type": "cc0_scan",
+      "role": "placeholder_scan",
+      "is_taobao": false,
+      "is_real_product": false,
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/mid_century_lounge_chair",
+      "author": "Kuutti Siitonen",
+      "license": "CC0-1.0",
+      "entry": "assets/models/mid_century_lounge_chair/mid_century_lounge_chair_1k.gltf",
+      "web_url": "/assets/assets/models/mid_century_lounge_chair/mid_century_lounge_chair_1k.gltf",
+      "sha256": "47c5769ee4dfa350e2506a6a76d8ef58a1e1060344acda35c503ddff46645d26",
+      "triangles": 6148,
+      "total_bytes": 2087019,
+      "asset_ref": "model_library.json#models.mid_century_lounge_chair",
+      "note": "现有 Poly Haven CC0 写实占位模型（source_type=cc0_scan），不是淘宝/天猫商品，不代表任何在售 SKU，也不满足真实商品需求。"
+    },
+    "modern_coffee_table_01": {
+      "asset_id": "modern_coffee_table_01",
+      "source_type": "cc0_scan",
+      "role": "placeholder_scan",
+      "is_taobao": false,
+      "is_real_product": false,
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modern_coffee_table_01",
+      "author": "Amin",
+      "license": "CC0-1.0",
+      "entry": "assets/models/modern_coffee_table_01/modern_coffee_table_01_1k.gltf",
+      "web_url": "/assets/assets/models/modern_coffee_table_01/modern_coffee_table_01_1k.gltf",
+      "sha256": "a35d811da4c174d0c888f23353dda21501763dbf5505c66f57fef4b3f613e50c",
+      "triangles": 4504,
+      "total_bytes": 1331297,
+      "asset_ref": "model_library.json#models.modern_coffee_table_01",
+      "note": "现有 Poly Haven CC0 写实占位模型（source_type=cc0_scan），不是淘宝/天猫商品，不代表任何在售 SKU，也不满足真实商品需求。"
+    },
+    "modern_wooden_cabinet": {
+      "asset_id": "modern_wooden_cabinet",
+      "source_type": "cc0_scan",
+      "role": "placeholder_scan",
+      "is_taobao": false,
+      "is_real_product": false,
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modern_wooden_cabinet",
+      "author": "Patrik Pangerl",
+      "license": "CC0-1.0",
+      "entry": "assets/models/modern_wooden_cabinet/modern_wooden_cabinet_1k.gltf",
+      "web_url": "/assets/assets/models/modern_wooden_cabinet/modern_wooden_cabinet_1k.gltf",
+      "sha256": "9c0765063297018e854d11bc27da3cbab3c33904a3be2f5c15f46635df7e857f",
+      "triangles": 24976,
+      "total_bytes": 2855522,
+      "asset_ref": "model_library.json#models.modern_wooden_cabinet",
+      "note": "现有 Poly Haven CC0 写实占位模型（source_type=cc0_scan），不是淘宝/天猫商品，不代表任何在售 SKU，也不满足真实商品需求。"
+    },
+    "modern_ceiling_lamp_01": {
+      "asset_id": "modern_ceiling_lamp_01",
+      "source_type": "cc0_scan",
+      "role": "placeholder_scan",
+      "is_taobao": false,
+      "is_real_product": false,
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "author": "James Ray Cock",
+      "license": "CC0-1.0",
+      "entry": "assets/models/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf",
+      "web_url": "/assets/assets/models/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf",
+      "sha256": "f88b5d0a81fa813457a77474e7e4e812f97ad5fac2109ba03ddb183274be3f8c",
+      "triangles": 5602,
+      "total_bytes": 436065,
+      "asset_ref": "model_library.json#models.modern_ceiling_lamp_01",
+      "note": "现有 Poly Haven CC0 写实占位模型（source_type=cc0_scan），不是淘宝/天猫商品，不代表任何在售 SKU，也不满足真实商品需求。"
+    },
+    "side_table_01": {
+      "asset_id": "side_table_01",
+      "source_type": "cc0_scan",
+      "role": "placeholder_scan",
+      "is_taobao": false,
+      "is_real_product": false,
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/side_table_01",
+      "author": "James Ray Cock",
+      "license": "CC0-1.0",
+      "entry": "assets/models/side_table_01/side_table_01_1k.gltf",
+      "web_url": "/assets/assets/models/side_table_01/side_table_01_1k.gltf",
+      "sha256": "a441125a4f660a23a31601aedd9aa379c6febf2b35171c08814187b5ec5a3309",
+      "triangles": 2756,
+      "total_bytes": 505268,
+      "asset_ref": "model_library.json#models.side_table_01",
+      "note": "现有 Poly Haven CC0 写实占位模型（source_type=cc0_scan），不是淘宝/天猫商品，不代表任何在售 SKU，也不满足真实商品需求。"
+    },
+    "potted_plant_04": {
+      "asset_id": "potted_plant_04",
+      "source_type": "cc0_scan",
+      "role": "placeholder_scan",
+      "is_taobao": false,
+      "is_real_product": false,
+      "source": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/potted_plant_04",
+      "author": "James Ray Cock",
+      "license": "CC0-1.0",
+      "entry": "assets/models/potted_plant_04/potted_plant_04_1k.gltf",
+      "web_url": "/assets/assets/models/potted_plant_04/potted_plant_04_1k.gltf",
+      "sha256": "b3a3bc3e97da75844999c4da07b7104b6c023f729a7c045979929b9504184339",
+      "triangles": 8929,
+      "total_bytes": 2122625,
+      "asset_ref": "model_library.json#models.potted_plant_04",
+      "note": "现有 Poly Haven CC0 写实占位模型（source_type=cc0_scan），不是淘宝/天猫商品，不代表任何在售 SKU，也不满足真实商品需求。"
+    }
+  },
+  "requirements_note": "以下为期望由用户提供真实商品模型的品类清单；status=pending_user_supplied 表示尚未提供，不代表任何具体商品、SKU、店铺或链接。expected_envelope_mm 只是规划参考尺寸范围，不是商品参数。",
+  "requirements": [
+    {
+      "requirement_id": "sofa_main",
+      "category": "sofa_main",
+      "label": "主沙发",
+      "priority": "P0",
+      "required": true,
+      "status": "supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          2200,
+          3200
+        ],
+        "depth": [
+          850,
+          1050
+        ],
+        "height": [
+          700,
+          950
+        ]
+      },
+      "current_coverage": "procedural_only",
+      "placeholder_refs": [],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "客厅三人位/直排或模块沙发。当前仅 workbench 程序化几何，是写实感缺口最大的 hero 资产。",
+      "covered_by": [
+        "wayfair_mercer41_frankie_velvet_sofa"
+      ]
+    },
+    {
+      "requirement_id": "bed_double",
+      "category": "bed_double",
+      "label": "双人床",
+      "priority": "P0",
+      "required": true,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          1500,
+          2200
+        ],
+        "depth": [
+          2000,
+          2300
+        ],
+        "height": [
+          900,
+          1300
+        ]
+      },
+      "current_coverage": "procedural_only",
+      "placeholder_refs": [],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "1.5 m / 1.8 m 床架（含床头与床垫示意）。当前仅程序化几何。"
+    },
+    {
+      "requirement_id": "dining_table",
+      "category": "dining_table",
+      "label": "餐桌",
+      "priority": "P0",
+      "required": true,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          1400,
+          2200
+        ],
+        "depth": [
+          800,
+          1000
+        ],
+        "height": [
+          720,
+          780
+        ]
+      },
+      "current_coverage": "procedural_only",
+      "placeholder_refs": [],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "四人/六人餐桌。当前仅程序化几何。"
+    },
+    {
+      "requirement_id": "dining_chair",
+      "category": "dining_chair",
+      "label": "餐椅",
+      "priority": "P0",
+      "required": true,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          450,
+          600
+        ],
+        "depth": [
+          480,
+          620
+        ],
+        "height": [
+          780,
+          950
+        ]
+      },
+      "current_coverage": "placeholder_scan_only",
+      "placeholder_refs": [
+        "modern_arm_chair_01"
+      ],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "现有 Poly Haven CC0 单椅仅作写实占位，不是在售餐椅，也不代表任何淘宝/天猫商品。"
+    },
+    {
+      "requirement_id": "tv_cabinet",
+      "category": "tv_cabinet",
+      "label": "电视柜",
+      "priority": "P1",
+      "required": true,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          1600,
+          2600
+        ],
+        "depth": [
+          380,
+          500
+        ],
+        "height": [
+          420,
+          750
+        ]
+      },
+      "current_coverage": "placeholder_scan_only",
+      "placeholder_refs": [
+        "modern_wooden_cabinet"
+      ],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "现有 CC0 格栅门边柜作电视柜占位；实际在售电视柜需用户提供。"
+    },
+    {
+      "requirement_id": "wardrobe_or_kitchen_cabinet",
+      "category": "wardrobe_or_kitchen_cabinet",
+      "label": "衣柜/厨柜",
+      "priority": "P0",
+      "required": true,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          1200,
+          3600
+        ],
+        "depth": [
+          550,
+          650
+        ],
+        "height": [
+          2100,
+          2600
+        ]
+      },
+      "current_coverage": "procedural_only",
+      "placeholder_refs": [],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "定制硬装柜体（衣柜、橱柜、浴室柜等）。可提供门板/柜体单件 GLB，或整组定制模型。"
+    },
+    {
+      "requirement_id": "rug",
+      "category": "rug",
+      "label": "地毯",
+      "priority": "P1",
+      "required": true,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          1600,
+          3000
+        ],
+        "depth": [
+          2300,
+          4000
+        ],
+        "height": [
+          5,
+          40
+        ]
+      },
+      "current_coverage": "procedural_only",
+      "placeholder_refs": [],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "客厅/餐厅地毯。必须是加厚实体（H≥5 mm），零厚度单面片会因包围盒退化被拒绝。"
+    },
+    {
+      "requirement_id": "curtain",
+      "category": "curtain",
+      "label": "窗帘",
+      "priority": "P1",
+      "required": true,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          1200,
+          3000
+        ],
+        "depth": [
+          80,
+          300
+        ],
+        "height": [
+          2300,
+          2800
+        ]
+      },
+      "current_coverage": "procedural_only",
+      "placeholder_refs": [],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "布帘/纱帘，可提供成对左右帘或单幅；当前为程序化几何。"
+    },
+    {
+      "requirement_id": "lighting",
+      "category": "lighting",
+      "label": "灯具",
+      "priority": "P1",
+      "required": true,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          200,
+          1500
+        ],
+        "depth": [
+          200,
+          1500
+        ],
+        "height": [
+          150,
+          1200
+        ]
+      },
+      "current_coverage": "placeholder_scan_only",
+      "placeholder_refs": [
+        "modern_ceiling_lamp_01"
+      ],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "现有 CC0 吊灯仅覆盖餐厅吊灯；筒灯、壁灯、台灯、落地灯仍为程序化。"
+    },
+    {
+      "requirement_id": "decor_accessories",
+      "category": "decor_accessories",
+      "label": "饰品",
+      "priority": "P2",
+      "required": true,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          80,
+          600
+        ],
+        "depth": [
+          80,
+          600
+        ],
+        "height": [
+          80,
+          900
+        ]
+      },
+      "current_coverage": "placeholder_scan_only",
+      "placeholder_refs": [
+        "side_table_01",
+        "potted_plant_04"
+      ],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "花瓶、摆件、书籍、果盘、绿植等软装饰品；现有 CC0 边几+多肉盆栽仅作占位。"
+    },
+    {
+      "requirement_id": "coffee_table",
+      "category": "coffee_table",
+      "label": "茶几",
+      "priority": "P2",
+      "required": false,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          900,
+          1400
+        ],
+        "depth": [
+          500,
+          800
+        ],
+        "height": [
+          350,
+          480
+        ]
+      },
+      "current_coverage": "placeholder_scan_only",
+      "placeholder_refs": [
+        "modern_coffee_table_01"
+      ],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "可选补充。现有 CC0 石面茶几作占位。"
+    },
+    {
+      "requirement_id": "lounge_chair",
+      "category": "lounge_chair",
+      "label": "休闲椅",
+      "priority": "P2",
+      "required": false,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          650,
+          900
+        ],
+        "depth": [
+          750,
+          950
+        ],
+        "height": [
+          700,
+          950
+        ]
+      },
+      "current_coverage": "placeholder_scan_only",
+      "placeholder_refs": [
+        "mid_century_lounge_chair"
+      ],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "可选补充。现有 CC0 干邑棕皮休闲椅作占位。"
+    },
+    {
+      "requirement_id": "side_table",
+      "category": "side_table",
+      "label": "边几",
+      "priority": "P2",
+      "required": false,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          400,
+          650
+        ],
+        "depth": [
+          400,
+          650
+        ],
+        "height": [
+          450,
+          650
+        ]
+      },
+      "current_coverage": "placeholder_scan_only",
+      "placeholder_refs": [
+        "side_table_01"
+      ],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "可选补充。现有 CC0 橡木边几作占位。"
+    },
+    {
+      "requirement_id": "potted_plant",
+      "category": "potted_plant",
+      "label": "绿植盆栽",
+      "priority": "P2",
+      "required": false,
+      "status": "pending_user_supplied",
+      "accepted_source_types": [
+        "taobao_real_product",
+        "photogrammetry",
+        "measured_scan",
+        "cc0_scan"
+      ],
+      "expected_envelope_mm": {
+        "width": [
+          120,
+          400
+        ],
+        "depth": [
+          120,
+          400
+        ],
+        "height": [
+          200,
+          600
+        ]
+      },
+      "current_coverage": "placeholder_scan_only",
+      "placeholder_refs": [
+        "potted_plant_04"
+      ],
+      "needed_metadata": [
+        "platform",
+        "shop_name",
+        "product_title",
+        "sku_code",
+        "product_url",
+        "authorization_status",
+        "capture_date",
+        "conversion_method",
+        "unit",
+        "up_axis",
+        "front_axis",
+        "dimensions_mm",
+        "pivot",
+        "license"
+      ],
+      "note": "可选补充。现有 CC0 多肉盆栽作占位。"
+    }
+  ]
+}

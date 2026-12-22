@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Residential Design">
+  <rect width="512" height="512" fill="#0e1113"/>
+  <g stroke="#1b2226" stroke-width="1">
+    <path d="M64 0V512M128 0V512M192 0V512M256 0V512M320 0V512M384 0V512M448 0V512"/>
+    <path d="M0 64H512M0 128H512M0 192H512M0 256H512M0 320H512M0 384H512M0 448H512"/>
+  </g>
+  <g fill="none" stroke="#68cedc" stroke-width="13">
+    <rect x="92" y="92" width="328" height="328"/>
+  </g>
+  <path d="M318 419V430H364V419" fill="#0e1113"/>
+  <g stroke="#2e6a73" stroke-width="6" fill="none">
+    <path d="M282 92V177M282 217V420M92 243H171M204 243H420"/>
+  </g>
+  <g stroke="#f5f4ef" stroke-width="6">
+    <path d="M151 80V104M175 80V104M199 80V104M223 80V104"/>
+  </g>
+  <rect x="352" y="344" width="26" height="26" fill="#68cedc"/>
+  <g stroke="#68cedc" stroke-width="6">
+    <path d="M74 92H56M92 74V56M438 420H456M420 438V456"/>
+  </g>
+</svg>

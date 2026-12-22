@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+
+# Runtime artifacts (renders, exports, temp workdirs)
+output/
+tmp/
+data/runtime/
+*.log
+*.tmp
+*.db
+*.db-wal
+*.db-shm
+
+# Tool state directories (agent tooling, browser automation, video pipelines)
+.mimosa/
+.playwright-cli/
+.video_agent/
+.v2c/
+.agents/
+
+# Android local build/signing material
+platforms/android/build/
+platforms/android/debug.keystore
+*.keystore
+
+# Local secrets
+.env
+.env.*
+
+# Public-release hygiene: local reference library, backups, drop folders, caches
+/测试/
+/backups/
+/incoming/
+/out/
+/ops/
+.hypothesis/
+*.rar
+*.7z
+*.pptx
+*.keystore
+
+# Local tool ignores
+.zcodeignore

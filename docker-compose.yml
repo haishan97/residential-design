@@ -1,0 +1,31 @@
+services:
+  rd:
+    build: .
+    image: rd/residential-design:0.1.0
+    container_name: rd
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # In a container there is no host ~/.codex / ~/.zcode. Set an explicit
+      # OpenAI-compatible gateway here (or in .env) for real model calls.
+      DESIGN_PROVIDER_MODE: ${DESIGN_PROVIDER_MODE:-mock}
+      DESIGN_DATABASE_PATH: /data/residential-design.db
+      DESIGN_USER_ASSET_PATH: /data/user_assets.json
+      DESIGN_UPDATE_MANIFEST_PATH: /app/dist/update_manifest.json
+      DESIGN_CORS_ORIGINS: ${DESIGN_CORS_ORIGINS:-http://127.0.0.1:8000,http://localhost:8000}
+    volumes:
+      - ./data:/data
+      - ./dist:/app/dist:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    read_only: false

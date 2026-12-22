@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "khronos_glam_velvet_sofa",
+      "name": "天鹅绒沙发",
+      "category": "sofa",
+      "type": "sofa",
+      "url": "https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/Models/GlamVelvetSofa/glTF-Binary/GlamVelvetSofa.glb",
+      "license": "CC-BY-4.0",
+      "source": "Khronos glTF Sample Assets",
+      "attribution": "© 2021 Wayfair, LLC",
+      "commercial_use": true,
+      "redistributable": true,
+      "size_bytes": 3118382,
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/GlamVelvetSofa",
+      "tags": ["sofa", "velvet", "living"]
+    },
+    {
+      "id": "khronos_sheen_chair",
+      "name": "丝绒单椅",
+      "category": "chair",
+      "type": "chair",
+      "url": "https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/Models/SheenChair/glTF-Binary/SheenChair.glb",
+      "license": "CC0-1.0",
+      "source": "Khronos glTF Sample Assets",
+      "attribution": "Khronos glTF Sample Assets",
+      "commercial_use": true,
+      "redistributable": true,
+      "size_bytes": 4125648,
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SheenChair",
+      "tags": ["chair", "velvet", "dining"]
+    },
+    {
+      "id": "khronos_chair_damask",
+      "name": "大马士革椅",
+      "category": "chair",
+      "type": "chair",
+      "url": "https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/Models/ChairDamaskPurplegold/glTF-Binary/ChairDamaskPurplegold.glb",
+      "license": "CC-BY-4.0",
+      "source": "Khronos glTF Sample Assets",
+      "attribution": "Khronos glTF Sample Assets",
+      "commercial_use": true,
+      "redistributable": true,
+      "size_bytes": 2028924,
+      "source_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ChairDamaskPurplegold",
+      "tags": ["chair", "fabric", "accent"]
+    }
+  ]
+}

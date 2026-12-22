@@ -1,0 +1,427 @@
+{
+  "version": 1,
+  "assets": {
+    "door_frame_standard": {
+      "name": "标准室内门框",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "door_entry_security": {
+      "name": "入户防盗大门",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "sofa_3seat_modern": {
+      "name": "三人位现代沙发",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "sofa_case_modular_2800": {
+      "name": "2800组合沙发（案例代用）",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "sofa_case_compact_1960": {
+      "name": "1960组合沙发（案例代用）",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "bed_queen_soft": {
+      "name": "1.8米软包床",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "bed_case_master_2300": {
+      "name": "2300主卧床（案例代用）",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "bed_case_guest_2120": {
+      "name": "2120次卧床（案例代用）",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "bed_case_guest_2000": {
+      "name": "2000次卧床（案例代用）",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "bed_case_guest_1800": {
+      "name": "1800次卧床（案例代用）",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "dining_table_6": {
+      "name": "六人餐桌",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "dining_table_case_8": {
+      "name": "2500八人餐桌（案例代用）",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "dining_chair_case": {
+      "name": "餐椅（案例代用）",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "coffee_table_stone": {
+      "name": "石材茶几",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "wardrobe_2400": {
+      "name": "通高衣柜",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "kitchen_base_1800": {
+      "name": "厨房地柜台面",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "bath_vanity_900": {
+      "name": "900浴室柜",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "lounge_chair": {
+      "name": "休闲单椅",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "table_lamp_warm": {
+      "name": "暖光台灯",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "tv_wall_65": {
+      "name": "65 寸壁挂电视",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "tv_cabinet_1800": {
+      "name": "悬浮电视柜 1.8 米",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "ac_wall_mounted": {
+      "name": "壁挂空调 1.5 匹",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "ac_floor_standing": {
+      "name": "立式柜机 3 匹",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    },
+    "wc_one_piece": {
+      "name": "一体式马桶",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "asset"
+    }
+  },
+  "materials": {
+    "mat_oak": {
+      "name": "自然橡木",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_walnut": {
+      "name": "胡桃木",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_linen_green": {
+      "name": "灰绿亚麻",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_linen_warm": {
+      "name": "暖灰织物",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_stone_light": {
+      "name": "浅灰石材",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_cabinet_white": {
+      "name": "哑光暖白烤漆",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_metal_black": {
+      "name": "黑色金属",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_glass": {
+      "name": "清玻璃",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_gray_oak": {
+      "name": "灰橡木地板",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_herringbone": {
+      "name": "浅灰橡木人字拼",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_leather_black": {
+      "name": "头层牛皮·黑",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_leather_brown": {
+      "name": "油蜡皮·棕",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_leather_cream": {
+      "name": "纳帕皮·奶白",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_fabric_gray": {
+      "name": "科技布·岩灰",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_fabric_terracotta": {
+      "name": "棉麻·陶土橘",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_paint_warmwhite": {
+      "name": "墙漆·暖白",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_paint_sage": {
+      "name": "墙漆·豆绿",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    },
+    "mat_paint_clay": {
+      "name": "墙漆·陶土粉",
+      "license": "Project-Internal-Demo-1.0",
+      "source": "Bundled demo catalog",
+      "attribution": "Bundled demo asset; internal prototype use only",
+      "commercial_use": false,
+      "redistributable": false,
+      "url": null,
+      "kind": "material"
+    }
+  }
+}

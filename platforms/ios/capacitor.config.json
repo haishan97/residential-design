@@ -1,0 +1,9 @@
+{
+  "appId": "com.rd.residential",
+  "appName": "Residential Design",
+  "webDir": "../../src/residential_design/web",
+  "server": {
+    "url": "http://127.0.0.1:8000",
+    "cleartext": true
+  }
+}

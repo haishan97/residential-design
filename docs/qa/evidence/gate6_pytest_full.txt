@@ -1,0 +1,12 @@
+﻿....................................................F................... [ 39%]
+........................................................................ [ 78%]
+.......................................                                  [100%]
+================================== FAILURES ===================================
+_________________ test_custom_furniture_from_reference_image __________________
+tests\test_furniture_studio.py:178: in test_custom_furniture_from_reference_image
+    assert response.status_code == 201
+E   assert 409 == 201
+E    +  where 409 = <Response [409 Conflict]>.status_code
+=========================== short test summary info ===========================
+FAILED tests/test_furniture_studio.py::test_custom_furniture_from_reference_image
+1 failed, 182 passed in 10.06s

@@ -1,0 +1,1489 @@
+
+================ 90m2 / 1 baths ================
+width,height 10000 9000 rooms 6 walls 19 openings 6 assets 11 cameras 4
+wall kinds {'partition': 10, 'exterior': 9}
+wall widths [120, 240]
+wall_audit:
+{
+ "schema_version": 1,
+ "source": "generated",
+ "normalization_applied": true,
+ "cad_facts_preserved": null,
+ "walls_before": 24,
+ "walls_after": 19,
+ "deduplicated_edges": 22,
+ "merged_runs": 9,
+ "merged_away_segments": 5,
+ "duplicate_walls": 0,
+ "zero_length_walls": 0,
+ "collinear_overlap_pairs": 0,
+ "overlap_conflicts": 0,
+ "overlap_conflicts_after": 0,
+ "overlap_area_mm2": 0.0,
+ "untrimmed_overlap_pairs": 24,
+ "untrimmed_overlap_area_mm2": 165600.0,
+ "exterior_walls": 9,
+ "interior_walls": 10,
+ "exterior_thickness_mm": 240,
+ "interior_thickness_mm": 120,
+ "renderable_walls": 19,
+ "suppressed_short_walls": [],
+ "junction_count": 14,
+ "junction_types": {
+  "L": 4,
+  "T": 10,
+  "cross": 0,
+  "straight": 0,
+  "multi": 0,
+  "dangling": 0
+ },
+ "continuous_runs": [
+  {
+   "run_id": "run_1",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 10000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 9000
+   },
+   "length_mm": 9000.0,
+   "wall_ids": [
+    "wall_8",
+    "wall_13",
+    "wall_18"
+   ],
+   "segments": 3
+  },
+  {
+   "run_id": "run_2",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 7100,
+    "y_mm": 3060
+   },
+   "end": {
+    "x_mm": 7100,
+    "y_mm": 4950
+   },
+   "length_mm": 1890.0,
+   "wall_ids": [
+    "wall_11"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_3",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 6000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 6000,
+    "y_mm": 4950
+   },
+   "length_mm": 4950.0,
+   "wall_ids": [
+    "wall_2",
+    "wall_3"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_4",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 5000,
+    "y_mm": 4950
+   },
+   "end": {
+    "x_mm": 5000,
+    "y_mm": 9000
+   },
+   "length_mm": 4050.0,
+   "wall_ids": [
+    "wall_15"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_5",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 0,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 0,
+    "y_mm": 9000
+   },
+   "length_mm": 9000.0,
+   "wall_ids": [
+    "wall_6",
+    "wall_17"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_6",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 0,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 0
+   },
+   "length_mm": 10000.0,
+   "wall_ids": [
+    "wall_1",
+    "wall_7"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_7",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 6000,
+    "y_mm": 3060
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 3060
+   },
+   "length_mm": 4000.0,
+   "wall_ids": [
+    "wall_9",
+    "wall_10"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_8",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 0,
+    "y_mm": 4950
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 4950
+   },
+   "length_mm": 10000.0,
+   "wall_ids": [
+    "wall_4",
+    "wall_5",
+    "wall_12",
+    "wall_14"
+   ],
+   "segments": 4
+  },
+  {
+   "run_id": "run_9",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 0,
+    "y_mm": 9000
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 9000
+   },
+   "length_mm": 10000.0,
+   "wall_ids": [
+    "wall_16",
+    "wall_19"
+   ],
+   "segments": 2
+  }
+ ],
+ 
+wall_topology:
+{
+ "schema_version": 1,
+ "source": "generated",
+ "normalization_applied": true,
+ "cad_facts_preserved": null,
+ "walls_before": 24,
+ "walls_after": 19,
+ "deduplicated_edges": 22,
+ "merged_runs": 9,
+ "merged_away_segments": 5,
+ "duplicate_walls": 0,
+ "zero_length_walls": 0,
+ "collinear_overlap_pairs": 0,
+ "overlap_conflicts": 0,
+ "overlap_conflicts_after": 0,
+ "overlap_area_mm2": 0.0,
+ "untrimmed_overlap_pairs": 24,
+ "untrimmed_overlap_area_mm2": 165600.0,
+ "exterior_walls": 9,
+ "interior_walls": 10,
+ "exterior_thickness_mm": 240,
+ "interior_thickness_mm": 120,
+ "renderable_walls": 19,
+ "suppressed_short_walls": [],
+ "junction_count": 14,
+ "junction_types": {
+  "L": 4,
+  "T": 10,
+  "cross": 0,
+  "straight": 0,
+  "multi": 0,
+  "dangling": 0
+ },
+ "ok": true,
+ "render_extent_convention": "render_start = start + u * trim_start_mm; render_end = end - u * trim_end_mm; u = (end - start) / |end - start|; positive trim pulls back to the node face, negative trim runs past the node to close an outside corner",
+ "openings": {
+  "total": 6,
+  "with_valid_host": 6,
+  "missing_host": [],
+  "outside_render_extent": [],
+  "conflicts": []
+ },
+ "continuous_centerlines": [
+  {
+   "run_id": "run_1",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 10000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 9000
+   },
+   "length_mm": 9000.0,
+   "wall_ids": [
+    "wall_8",
+    "wall_13",
+    "wall_18"
+   ],
+   "segments": 3
+  },
+  {
+   "run_id": "run_2",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 7100,
+    "y_mm": 3060
+   },
+   "end": {
+    "x_mm": 7100,
+    "y_mm": 4950
+   },
+   "length_mm": 1890.0,
+   "wall_ids": [
+    "wall_11"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_3",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 6000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 6000,
+    "y_mm": 4950
+   },
+   "length_mm": 4950.0,
+   "wall_ids": [
+    "wall_2",
+    "wall_3"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_4",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 5000,
+    "y_mm": 4950
+   },
+   "end": {
+    "x_mm": 5000,
+    "y_mm": 9000
+   },
+   "length_mm": 4050.0,
+   "wall_ids": [
+    "wall_15"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_5",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 0,
+    "y_m
+walls:
+  {'id': 'wall_1', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': -120, 'trim_end_mm': 0, 'run_id': 'run_6', 'renderable': True} (0, 0) -> (6000, 0)
+  {'id': 'wall_2', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 120, 'trim_end_mm': 60, 'run_id': 'run_3', 'renderable': True} (6000, 0) -> (6000, 3060)
+  {'id': 'wall_3', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 60, 'run_id': 'run_3', 'renderable': True} (6000, 3060) -> (6000, 4950)
+  {'id': 'wall_4', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 120, 'trim_end_mm': 0, 'run_id': 'run_8', 'renderable': True} (0, 4950) -> (5000, 4950)
+  {'id': 'wall_5', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_8', 'renderable': True} (5000, 4950) -> (6000, 4950)
+  {'id': 'wall_6', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 120, 'trim_end_mm': 0, 'run_id': 'run_5', 'renderable': True} (0, 0) -> (0, 4950)
+  {'id': 'wall_7', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': -120, 'run_id': 'run_6', 'renderable': True} (6000, 0) -> (10000, 0)
+  {'id': 'wall_8', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 120, 'trim_end_mm': 0, 'run_id': 'run_1', 'renderable': True} (10000, 0) -> (10000, 3060)
+  {'id': 'wall_9', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': -60, 'trim_end_mm': 0, 'run_id': 'run_7', 'renderable': True} (6000, 3060) -> (7100, 3060)
+  {'id': 'wall_10', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_7', 'renderable': True} (7100, 3060) -> (10000, 3060)
+  {'id': 'wall_11', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 60, 'run_id': 'run_2', 'renderable': True} (7100, 3060) -> (7100, 4950)
+  {'id': 'wall_12', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_8', 'renderable': True} (6000, 4950) -> (7100, 4950)
+  {'id': 'wall_13', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_1', 'renderable': True} (10000, 3060) -> (10000, 4950)
+  {'id': 'wall_14', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_8', 'renderable': True} (7100, 4950) -> (10000, 4950)
+  {'id': 'wall_15', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 120, 'run_id': 'run_4', 'renderable': True} (5000, 4950) -> (5000, 9000)
+  {'id': 'wall_16', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': -120, 'trim_end_mm': 0, 'run_id': 'run_9', 'renderable': True} (0, 9000) -> (5000, 9000)
+  {'id': 'wall_17', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_5', 'renderable': True} (0, 4950) -> (0, 9000)
+  {'id': 'wall_18', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_1', 'renderable': True} (10000, 4950) -> (10000, 9000)
+  {'id': 'wall_19', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': -120, 'run_id': 'run_9', 'renderable': True} (5000, 9000) -> (10000, 9000)
+rooms:
+  room_living 客餐厅 living_room (0, 0, 6000, 4950)
+  room_kitchen 厨房 kitchen (6000, 0, 10000, 3060)
+  room_courtyard 天井 courtyard (6000, 3060, 7100, 4950)
+  room_bath_1 卫生间 bathroom (7100, 3060, 10000, 4950)
+  room_bed_1 次卧 bedroom (0, 4950, 5000, 9000)
+  room_bed_2 主卧 bedroom (5000, 4950, 10000, 9000)
+openings:
+  door_entry door {'x_mm': 3000, 'y_mm': 0} 0 host wall_1 1100 pass []
+  door_kitchen door {'x_mm': 6000, 'y_mm': 1530} -90 host wall_2 800 pass []
+  window_living window {'x_mm': 4600, 'y_mm': 0} 0 host wall_1 1800 pass []
+  window_bed window {'x_mm': 7500, 'y_mm': 9000} 0 host wall_19 1800 pass []
+  door_courtyard door {'x_mm': 6000, 'y_mm': 4005} -90 host wall_3 800 pass []
+  door_bath_1 door {'x_mm': 7100, 'y_mm': 4005} -90 host wall_11 750 pass []
+assets:
+  asset_room_living_sofa sofa_3seat_modern sofa mat_linen_warm {'x_mm': 2040, 'y_mm': 1386} 2400 920 780 rot 180 room 客餐厅
+  asset_room_living_coffee coffee_table_stone table mat_stone_light {'x_mm': 2040, 'y_mm': 2571} 1200 650 380 rot 0 room 客餐厅
+  asset_room_living_tvcabinet tv_cabinet_1800 tv_cabinet mat_walnut {'x_mm': 2040, 'y_mm': 4730} 1800 380 420 rot 0 room 客餐厅
+  asset_room_living_tv tv_wall_65 tv mat_metal_black {'x_mm': 2040, 'y_mm': 4870} 1450 90 840 rot 0 room 客餐厅
+  asset_room_living_ac ac_wall_mounted ac mat_cabinet_white {'x_mm': 320, 'y_mm': 220} 880 210 300 rot 180 room 客餐厅
+  asset_room_living_dining dining_table_6 table mat_walnut {'x_mm': 4800, 'y_mm': 2475} 1800 900 760 rot 90 room 客餐厅
+  asset_room_kitchen_counter kitchen_base_1800 cabinet mat_cabinet_white {'x_mm': 6450, 'y_mm': 1530} 1800 620 900 rot 90 room 厨房
+  asset_room_bath_1_vanity bath_vanity_900 cabinet mat_walnut {'x_mm': 7550, 'y_mm': 3460} 900 520 850 rot 0 room 卫生间
+  asset_room_bath_1_wc wc_one_piece toilet mat_cabinet_white {'x_mm': 9550, 'y_mm': 4550} 380 720 750 rot 180 room 卫生间
+  asset_room_bed_1_bed bed_queen_soft bed mat_linen_warm {'x_mm': 3805, 'y_mm': 6975} 1900 2150 1050 rot 90 room 次卧
+  asset_room_bed_2_bed bed_queen_soft bed mat_linen_warm {'x_mm': 8805, 'y_mm': 6975} 1900 2150 1050 rot 90 room 主卧
+cameras:
+  camera_human_1 客厅人眼视角 {'x_mm': 3740, 'y_mm': 1550, 'z_mm': 4330} -> {'x_mm': 2040, 'y_mm': 1000, 'z_mm': 1386}
+  camera_human_2 卧室人眼视角 {'x_mm': 6207, 'y_mm': 1550, 'z_mm': 5475} -> {'x_mm': 8805, 'y_mm': 1000, 'z_mm': 6975}
+  camera_human_3 餐区人眼视角 {'x_mm': 853, 'y_mm': 1550, 'z_mm': 3911} -> {'x_mm': 4800, 'y_mm': 1000, 'z_mm': 2475}
+  camera_overview 全屋鸟瞰 {'x_mm': 5000, 'y_mm': 10000, 'z_mm': -3334} -> {'x_mm': 5000, 'y_mm': 0, 'z_mm': 4500}
+FURNITURE CLEARANCE: {
+ "floor_assets_checked": 9,
+ "wall_hung_skipped": [
+  "asset_room_living_tv",
+  "asset_room_living_ac"
+ ],
+ "wall_conflicts": [
+  {
+   "asset": "asset_room_living_tvcabinet",
+   "category": "tv_cabinet",
+   "wall": "wall_4",
+   "penetration_mm": 30.0,
+   "overlap_area_mm2": 54000
+  },
+  {
+   "asset": "asset_room_bath_1_vanity",
+   "category": "cabinet",
+   "wall": "wall_11",
+   "penetration_mm": 60.0,
+   "overlap_area_mm2": 31200
+  }
+ ],
+ "wall_contacts_within_tolerance": [
+  {
+   "asset": "asset_room_bath_1_wc",
+   "category": "toilet",
+   "wall": "wall_14",
+   "penetration_mm": 20.0,
+   "overlap_area_mm2": 7600
+  }
+ ],
+ "door_conflicts": [
+  {
+   "door": "door_entry",
+   "host_wall": "wall_1",
+   "side": 1,
+   "asset": "asset_room_living_sofa",
+   "category": "sofa",
+   "overlap_area_mm2": 232260
+  },
+  {
+   "door": "door_kitchen",
+   "host_wall": "wall_2",
+   "side": 1,
+   "asset": "asset_room_living_dining",
+   "category": "table",
+   "overlap_area_mm2": 39050
+  },
+  {
+   "door": "door_kitchen",
+   "host_wall": "wall_2",
+   "side": -1,
+   "asset": "asset_room_kitchen_counter",
+   "category": "cabinet",
+   "overlap_area_mm2": 496000
+  },
+  {
+   "door": "door_bath_1",
+   "host_wall": "wall_11",
+   "side": -1,
+   "asset": "asset_room_bath_1_vanity",
+   "category": "cabinet",
+   "overlap_area_mm2": 67500
+  }
+ ],
+ "door_minor_intrusions": []
+}
+FAILED CHECKS:
+  FAIL topology.audit_fields: 发现 audit 字段 $.construction.wall_audit, $.render.wall_topology；报告异常: $.construction.wall_audit.deduplicated_edges=22; $.render.wall_topology.deduplicated_edges=22；几何自算冲突项=0
+  FAIL furniture.no_wall_penetration: asset_room_living_tvcabinet(tv_cabinet) 嵌入 wall_4 深 30mm / 54000mm²; asset_room_bath_1_vanity(cabinet) 嵌入 wall_11 深 60mm / 31200mm²
+  FAIL furniture.no_door_blocking: door_entry 被 asset_room_living_sofa(sofa) 阻挡 232260mm²（≥20000）; door_kitchen 被 asset_room_living_dining(table) 阻挡 39050mm²（≥20000）; door_kitchen 被 asset_room_kitchen_counter(cabinet) 阻挡 496000mm²（≥20000）; door_bath_1 被 asset_room_bath_1_vanity(cabinet) 阻挡 67500mm²（≥20000）
+
+================ 128m2 / 2 baths ================
+width,height 10000 12000 rooms 7 walls 22 openings 7 assets 13 cameras 4
+wall kinds {'partition': 13, 'exterior': 9}
+wall widths [120, 240]
+wall_audit:
+{
+ "schema_version": 1,
+ "source": "generated",
+ "normalization_applied": true,
+ "cad_facts_preserved": null,
+ "walls_before": 28,
+ "walls_after": 22,
+ "deduplicated_edges": 25,
+ "merged_runs": 10,
+ "merged_away_segments": 6,
+ "duplicate_walls": 0,
+ "zero_length_walls": 0,
+ "collinear_overlap_pairs": 0,
+ "overlap_conflicts": 0,
+ "overlap_conflicts_after": 0,
+ "overlap_area_mm2": 0.0,
+ "untrimmed_overlap_pairs": 28,
+ "untrimmed_overlap_area_mm2": 180000.0,
+ "exterior_walls": 9,
+ "interior_walls": 13,
+ "exterior_thickness_mm": 240,
+ "interior_thickness_mm": 120,
+ "renderable_walls": 22,
+ "suppressed_short_walls": [],
+ "junction_count": 16,
+ "junction_types": {
+  "L": 4,
+  "T": 12,
+  "cross": 0,
+  "straight": 0,
+  "multi": 0,
+  "dangling": 0
+ },
+ "continuous_runs": [
+  {
+   "run_id": "run_1",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 10000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 12000
+   },
+   "length_mm": 12000.0,
+   "wall_ids": [
+    "wall_8",
+    "wall_16",
+    "wall_21"
+   ],
+   "segments": 3
+  },
+  {
+   "run_id": "run_2",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 8550,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 8550,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_14"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_3",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 7100,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 7100,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_12"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_4",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 6000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 6000,
+    "y_mm": 6600
+   },
+   "length_mm": 6600.0,
+   "wall_ids": [
+    "wall_2",
+    "wall_3"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_5",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 5000,
+    "y_mm": 6600
+   },
+   "end": {
+    "x_mm": 5000,
+    "y_mm": 12000
+   },
+   "length_mm": 5400.0,
+   "wall_ids": [
+    "wall_18"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_6",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 0,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 0,
+    "y_mm": 12000
+   },
+   "length_mm": 12000.0,
+   "wall_ids": [
+    "wall_6",
+    "wall_20"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_7",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 0,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 0
+   },
+   "length_mm": 10000.0,
+   "wall_ids": [
+    "wall_1",
+    "wall_7"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_8",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 6000,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 4080
+   },
+   "length_mm": 4000.0,
+   "wall_ids": [
+    "wall_9",
+    "wall_10",
+    "wall_11"
+   ],
+   "segments": 3
+  },
+  {
+   "run_id": "run_9",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 0,
+    "y_mm": 6600
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 6600
+   },
+   "length_mm": 10000.0,
+   "wall_ids": [
+    "wall_4",
+    "wall_5",
+    "wall_13",
+    "wall_15",
+    "wall_17"
+   ],
+  
+wall_topology:
+{
+ "schema_version": 1,
+ "source": "generated",
+ "normalization_applied": true,
+ "cad_facts_preserved": null,
+ "walls_before": 28,
+ "walls_after": 22,
+ "deduplicated_edges": 25,
+ "merged_runs": 10,
+ "merged_away_segments": 6,
+ "duplicate_walls": 0,
+ "zero_length_walls": 0,
+ "collinear_overlap_pairs": 0,
+ "overlap_conflicts": 0,
+ "overlap_conflicts_after": 0,
+ "overlap_area_mm2": 0.0,
+ "untrimmed_overlap_pairs": 28,
+ "untrimmed_overlap_area_mm2": 180000.0,
+ "exterior_walls": 9,
+ "interior_walls": 13,
+ "exterior_thickness_mm": 240,
+ "interior_thickness_mm": 120,
+ "renderable_walls": 22,
+ "suppressed_short_walls": [],
+ "junction_count": 16,
+ "junction_types": {
+  "L": 4,
+  "T": 12,
+  "cross": 0,
+  "straight": 0,
+  "multi": 0,
+  "dangling": 0
+ },
+ "ok": true,
+ "render_extent_convention": "render_start = start + u * trim_start_mm; render_end = end - u * trim_end_mm; u = (end - start) / |end - start|; positive trim pulls back to the node face, negative trim runs past the node to close an outside corner",
+ "openings": {
+  "total": 7,
+  "with_valid_host": 7,
+  "missing_host": [],
+  "outside_render_extent": [],
+  "conflicts": []
+ },
+ "continuous_centerlines": [
+  {
+   "run_id": "run_1",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 10000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 12000
+   },
+   "length_mm": 12000.0,
+   "wall_ids": [
+    "wall_8",
+    "wall_16",
+    "wall_21"
+   ],
+   "segments": 3
+  },
+  {
+   "run_id": "run_2",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 8550,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 8550,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_14"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_3",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 7100,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 7100,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_12"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_4",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 6000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 6000,
+    "y_mm": 6600
+   },
+   "length_mm": 6600.0,
+   "wall_ids": [
+    "wall_2",
+    "wall_3"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_5",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 5000,
+
+walls:
+  {'id': 'wall_1', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': -120, 'trim_end_mm': 0, 'run_id': 'run_7', 'renderable': True} (0, 0) -> (6000, 0)
+  {'id': 'wall_2', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 120, 'trim_end_mm': 60, 'run_id': 'run_4', 'renderable': True} (6000, 0) -> (6000, 4080)
+  {'id': 'wall_3', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 60, 'run_id': 'run_4', 'renderable': True} (6000, 4080) -> (6000, 6600)
+  {'id': 'wall_4', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 120, 'trim_end_mm': 0, 'run_id': 'run_9', 'renderable': True} (0, 6600) -> (5000, 6600)
+  {'id': 'wall_5', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_9', 'renderable': True} (5000, 6600) -> (6000, 6600)
+  {'id': 'wall_6', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 120, 'trim_end_mm': 0, 'run_id': 'run_6', 'renderable': True} (0, 0) -> (0, 6600)
+  {'id': 'wall_7', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': -120, 'run_id': 'run_7', 'renderable': True} (6000, 0) -> (10000, 0)
+  {'id': 'wall_8', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 120, 'trim_end_mm': 0, 'run_id': 'run_1', 'renderable': True} (10000, 0) -> (10000, 4080)
+  {'id': 'wall_9', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': -60, 'trim_end_mm': 0, 'run_id': 'run_8', 'renderable': True} (6000, 4080) -> (7100, 4080)
+  {'id': 'wall_10', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_8', 'renderable': True} (7100, 4080) -> (8550, 4080)
+  {'id': 'wall_11', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_8', 'renderable': True} (8550, 4080) -> (10000, 4080)
+  {'id': 'wall_12', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 60, 'run_id': 'run_3', 'renderable': True} (7100, 4080) -> (7100, 6600)
+  {'id': 'wall_13', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_9', 'renderable': True} (6000, 6600) -> (7100, 6600)
+  {'id': 'wall_14', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 60, 'run_id': 'run_2', 'renderable': True} (8550, 4080) -> (8550, 6600)
+  {'id': 'wall_15', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_9', 'renderable': True} (7100, 6600) -> (8550, 6600)
+  {'id': 'wall_16', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_1', 'renderable': True} (10000, 4080) -> (10000, 6600)
+  {'id': 'wall_17', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_9', 'renderable': True} (8550, 6600) -> (10000, 6600)
+  {'id': 'wall_18', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 120, 'run_id': 'run_5', 'renderable': True} (5000, 6600) -> (5000, 12000)
+  {'id': 'wall_19', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': -120, 'trim_end_mm': 0, 'run_id': 'run_10', 'renderable': True} (0, 12000) -> (5000, 12000)
+  {'id': 'wall_20', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_6', 'renderable': True} (0, 6600) -> (0, 12000)
+  {'id': 'wall_21', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_1', 'renderable': True} (10000, 6600) -> (10000, 12000)
+  {'id': 'wall_22', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': -120, 'run_id': 'run_10', 'renderable': True} (5000, 12000) -> (10000, 12000)
+rooms:
+  room_living 客餐厅 living_room (0, 0, 6000, 6600)
+  room_kitchen 厨房 kitchen (6000, 0, 10000, 4080)
+  room_courtyard 天井 courtyard (6000, 4080, 7100, 6600)
+  room_bath_1 公卫 bathroom (7100, 4080, 8550, 6600)
+  room_bath_2 主卫 bathroom (8550, 4080, 10000, 6600)
+  room_bed_1 次卧 bedroom (0, 6600, 5000, 12000)
+  room_bed_2 主卧 bedroom (5000, 6600, 10000, 12000)
+openings:
+  door_entry door {'x_mm': 3000, 'y_mm': 0} 0 host wall_1 1100 pass []
+  door_kitchen door {'x_mm': 6000, 'y_mm': 2040} -90 host wall_2 800 pass []
+  window_living window {'x_mm': 4600, 'y_mm': 0} 0 host wall_1 1800 pass []
+  window_bed window {'x_mm': 7500, 'y_mm': 12000} 0 host wall_22 1800 pass []
+  door_courtyard door {'x_mm': 6000, 'y_mm': 5340} -90 host wall_3 800 pass []
+  door_bath_1 door {'x_mm': 7100, 'y_mm': 5340} -90 host wall_12 700 pass []
+  door_bath_2 door {'x_mm': 9275, 'y_mm': 6600} 0 host wall_17 700 pass []
+assets:
+  asset_room_living_sofa sofa_3seat_modern sofa mat_linen_warm {'x_mm': 2040, 'y_mm': 1848} 2400 920 780 rot 180 room 客餐厅
+  asset_room_living_coffee coffee_table_stone table mat_stone_light {'x_mm': 2040, 'y_mm': 3033} 1200 650 380 rot 0 room 客餐厅
+  asset_room_living_tvcabinet tv_cabinet_1800 tv_cabinet mat_walnut {'x_mm': 2040, 'y_mm': 6380} 1800 380 420 rot 0 room 客餐厅
+  asset_room_living_tv tv_wall_65 tv mat_metal_black {'x_mm': 2040, 'y_mm': 6520} 1450 90 840 rot 0 room 客餐厅
+  asset_room_living_ac ac_wall_mounted ac mat_cabinet_white {'x_mm': 320, 'y_mm': 220} 880 210 300 rot 180 room 客餐厅
+  asset_room_living_dining dining_table_6 table mat_walnut {'x_mm': 4800, 'y_mm': 3300} 1800 900 760 rot 90 room 客餐厅
+  asset_room_kitchen_counter kitchen_base_1800 cabinet mat_cabinet_white {'x_mm': 6450, 'y_mm': 2040} 1800 620 900 rot 90 room 厨房
+  asset_room_bath_1_vanity bath_vanity_900 cabinet mat_walnut {'x_mm': 7550, 'y_mm': 4480} 900 520 850 rot 0 room 公卫
+  asset_room_bath_1_wc wc_one_piece toilet mat_cabinet_white {'x_mm': 8100, 'y_mm': 6200} 380 720 750 rot 180 room 公卫
+  asset_room_bath_2_vanity bath_vanity_900 cabinet mat_walnut {'x_mm': 9000, 'y_mm': 4480} 900 520 850 rot 0 room 主卫
+  asset_room_bath_2_wc wc_one_piece toilet mat_cabinet_white {'x_mm': 9550, 'y_mm': 6200} 380 720 750 rot 180 room 主卫
+  asset_room_bed_1_bed bed_queen_soft bed mat_linen_warm {'x_mm': 2500, 'y_mm': 10805} 1900 2150 1050 rot 0 room 次卧
+  asset_room_bed_2_bed bed_queen_soft bed mat_linen_warm {'x_mm': 7500, 'y_mm': 10805} 1900 2150 1050 rot 0 room 主卧
+cameras:
+  camera_human_1 客厅人眼视角 {'x_mm': 4140, 'y_mm': 1550, 'z_mm': 5485} -> {'x_mm': 2040, 'y_mm': 1000, 'z_mm': 1848}
+  camera_human_2 卧室人眼视角 {'x_mm': 5600, 'y_mm': 1550, 'z_mm': 7514} -> {'x_mm': 7500, 'y_mm': 1000, 'z_mm': 10805}
+  camera_human_3 餐区人眼视角 {'x_mm': 994, 'y_mm': 1550, 'z_mm': 5075} -> {'x_mm': 4800, 'y_mm': 1000, 'z_mm': 3300}
+  camera_overview 全屋鸟瞰 {'x_mm': 5000, 'y_mm': 12000, 'z_mm': -4000} -> {'x_mm': 5000, 'y_mm': 0, 'z_mm': 6000}
+FURNITURE CLEARANCE: {
+ "floor_assets_checked": 11,
+ "wall_hung_skipped": [
+  "asset_room_living_tv",
+  "asset_room_living_ac"
+ ],
+ "wall_conflicts": [
+  {
+   "asset": "asset_room_living_tvcabinet",
+   "category": "tv_cabinet",
+   "wall": "wall_4",
+   "penetration_mm": 30.0,
+   "overlap_area_mm2": 54000
+  },
+  {
+   "asset": "asset_room_bath_1_vanity",
+   "category": "cabinet",
+   "wall": "wall_12",
+   "penetration_mm": 60.0,
+   "overlap_area_mm2": 31200
+  },
+  {
+   "asset": "asset_room_bath_2_vanity",
+   "category": "cabinet",
+   "wall": "wall_14",
+   "penetration_mm": 60.0,
+   "overlap_area_mm2": 31200
+  }
+ ],
+ "wall_contacts_within_tolerance": [
+  {
+   "asset": "asset_room_bath_1_wc",
+   "category": "toilet",
+   "wall": "wall_15",
+   "penetration_mm": 20.0,
+   "overlap_area_mm2": 7600
+  },
+  {
+   "asset": "asset_room_bath_2_wc",
+   "category": "toilet",
+   "wall": "wall_17",
+   "penetration_mm": 20.0,
+   "overlap_area_mm2": 7600
+  }
+ ],
+ "door_conflicts": [
+  {
+   "door": "door_kitchen",
+   "host_wall": "wall_2",
+   "side": -1,
+   "asset": "asset_room_kitchen_counter",
+   "category": "cabinet",
+   "overlap_area_mm2": 496000
+  },
+  {
+   "door": "door_bath_2",
+   "host_wall": "wall_17",
+   "side": -1,
+   "asset": "asset_room_bath_2_wc",
+   "category": "toilet",
+   "overlap_area_mm2": 185500
+  }
+ ],
+ "door_minor_intrusions": [
+  {
+   "door": "door_kitchen",
+   "host_wall": "wall_2",
+   "side": 1,
+   "asset": "asset_room_living_dining",
+   "category": "table",
+   "overlap_area_mm2": 4400
+  }
+ ]
+}
+FAILED CHECKS:
+  FAIL topology.audit_fields: 发现 audit 字段 $.construction.wall_audit, $.render.wall_topology；报告异常: $.construction.wall_audit.deduplicated_edges=25; $.render.wall_topology.deduplicated_edges=25；几何自算冲突项=0
+  FAIL furniture.no_wall_penetration: asset_room_living_tvcabinet(tv_cabinet) 嵌入 wall_4 深 30mm / 54000mm²; asset_room_bath_1_vanity(cabinet) 嵌入 wall_12 深 60mm / 31200mm²; asset_room_bath_2_vanity(cabinet) 嵌入 wall_14 深 60mm / 31200mm²
+  FAIL furniture.no_door_blocking: door_kitchen 被 asset_room_kitchen_counter(cabinet) 阻挡 496000mm²（≥20000）; door_bath_2 被 asset_room_bath_2_wc(toilet) 阻挡 185500mm²（≥20000）
+  WARN furniture.door_clearance_minor: door_kitchen 净空区被 asset_room_living_dining(table) 轻微侵入 4400mm²（<20000，提示级）
+
+================ 160m2 / 3 baths ================
+width,height 10000 12000 rooms 8 walls 25 openings 8 assets 15 cameras 4
+wall kinds {'partition': 16, 'exterior': 9}
+wall widths [120, 240]
+wall_audit:
+{
+ "schema_version": 1,
+ "source": "generated",
+ "normalization_applied": true,
+ "cad_facts_preserved": null,
+ "walls_before": 32,
+ "walls_after": 25,
+ "deduplicated_edges": 28,
+ "merged_runs": 11,
+ "merged_away_segments": 7,
+ "duplicate_walls": 0,
+ "zero_length_walls": 0,
+ "collinear_overlap_pairs": 0,
+ "overlap_conflicts": 0,
+ "overlap_conflicts_after": 0,
+ "overlap_area_mm2": 0.0,
+ "untrimmed_overlap_pairs": 32,
+ "untrimmed_overlap_area_mm2": 194400.0,
+ "exterior_walls": 9,
+ "interior_walls": 16,
+ "exterior_thickness_mm": 240,
+ "interior_thickness_mm": 120,
+ "renderable_walls": 25,
+ "suppressed_short_walls": [],
+ "junction_count": 18,
+ "junction_types": {
+  "L": 4,
+  "T": 14,
+  "cross": 0,
+  "straight": 0,
+  "multi": 0,
+  "dangling": 0
+ },
+ "continuous_runs": [
+  {
+   "run_id": "run_1",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 10000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 12000
+   },
+   "length_mm": 12000.0,
+   "wall_ids": [
+    "wall_8",
+    "wall_19",
+    "wall_24"
+   ],
+   "segments": 3
+  },
+  {
+   "run_id": "run_2",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 9033,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 9033,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_17"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_3",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 8067,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 8067,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_15"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_4",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 7100,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 7100,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_13"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_5",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 6000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 6000,
+    "y_mm": 6600
+   },
+   "length_mm": 6600.0,
+   "wall_ids": [
+    "wall_2",
+    "wall_3"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_6",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 5000,
+    "y_mm": 6600
+   },
+   "end": {
+    "x_mm": 5000,
+    "y_mm": 12000
+   },
+   "length_mm": 5400.0,
+   "wall_ids": [
+    "wall_21"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_7",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 0,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 0,
+    "y_mm": 12000
+   },
+   "length_mm": 12000.0,
+   "wall_ids": [
+    "wall_6",
+    "wall_23"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_8",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 0,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 0
+   },
+   "length_mm": 10000.0,
+   "wall_ids": [
+    "wall_1",
+    "wall_7"
+   ],
+   "segments": 2
+  },
+  {
+   "run_id": "run_9",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 6000,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 4080
+   },
+   "length_mm": 4000.0,
+   "wall_ids": [
+    "wall_9",
+    "wall_10",
+    "wall_11",
+    "wall_12"
+   ],
+   "segments": 4
+  },
+  {
+   "run_id": "run_
+wall_topology:
+{
+ "schema_version": 1,
+ "source": "generated",
+ "normalization_applied": true,
+ "cad_facts_preserved": null,
+ "walls_before": 32,
+ "walls_after": 25,
+ "deduplicated_edges": 28,
+ "merged_runs": 11,
+ "merged_away_segments": 7,
+ "duplicate_walls": 0,
+ "zero_length_walls": 0,
+ "collinear_overlap_pairs": 0,
+ "overlap_conflicts": 0,
+ "overlap_conflicts_after": 0,
+ "overlap_area_mm2": 0.0,
+ "untrimmed_overlap_pairs": 32,
+ "untrimmed_overlap_area_mm2": 194400.0,
+ "exterior_walls": 9,
+ "interior_walls": 16,
+ "exterior_thickness_mm": 240,
+ "interior_thickness_mm": 120,
+ "renderable_walls": 25,
+ "suppressed_short_walls": [],
+ "junction_count": 18,
+ "junction_types": {
+  "L": 4,
+  "T": 14,
+  "cross": 0,
+  "straight": 0,
+  "multi": 0,
+  "dangling": 0
+ },
+ "ok": true,
+ "render_extent_convention": "render_start = start + u * trim_start_mm; render_end = end - u * trim_end_mm; u = (end - start) / |end - start|; positive trim pulls back to the node face, negative trim runs past the node to close an outside corner",
+ "openings": {
+  "total": 8,
+  "with_valid_host": 8,
+  "missing_host": [],
+  "outside_render_extent": [],
+  "conflicts": []
+ },
+ "continuous_centerlines": [
+  {
+   "run_id": "run_1",
+   "kind": "exterior",
+   "is_exterior": true,
+   "thickness_mm": 240,
+   "start": {
+    "x_mm": 10000,
+    "y_mm": 0
+   },
+   "end": {
+    "x_mm": 10000,
+    "y_mm": 12000
+   },
+   "length_mm": 12000.0,
+   "wall_ids": [
+    "wall_8",
+    "wall_19",
+    "wall_24"
+   ],
+   "segments": 3
+  },
+  {
+   "run_id": "run_2",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 9033,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 9033,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_17"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_3",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 8067,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 8067,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_15"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_4",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 7100,
+    "y_mm": 4080
+   },
+   "end": {
+    "x_mm": 7100,
+    "y_mm": 6600
+   },
+   "length_mm": 2520.0,
+   "wall_ids": [
+    "wall_13"
+   ],
+   "segments": 1
+  },
+  {
+   "run_id": "run_5",
+   "kind": "partition",
+   "is_exterior": false,
+   "thickness_mm": 120,
+   "start": {
+    "x_mm": 6000,
+    "y_mm"
+walls:
+  {'id': 'wall_1', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': -120, 'trim_end_mm': 0, 'run_id': 'run_8', 'renderable': True} (0, 0) -> (6000, 0)
+  {'id': 'wall_2', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 120, 'trim_end_mm': 60, 'run_id': 'run_5', 'renderable': True} (6000, 0) -> (6000, 4080)
+  {'id': 'wall_3', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 60, 'run_id': 'run_5', 'renderable': True} (6000, 4080) -> (6000, 6600)
+  {'id': 'wall_4', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 120, 'trim_end_mm': 0, 'run_id': 'run_10', 'renderable': True} (0, 6600) -> (5000, 6600)
+  {'id': 'wall_5', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_10', 'renderable': True} (5000, 6600) -> (6000, 6600)
+  {'id': 'wall_6', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 120, 'trim_end_mm': 0, 'run_id': 'run_7', 'renderable': True} (0, 0) -> (0, 6600)
+  {'id': 'wall_7', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': -120, 'run_id': 'run_8', 'renderable': True} (6000, 0) -> (10000, 0)
+  {'id': 'wall_8', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 120, 'trim_end_mm': 0, 'run_id': 'run_1', 'renderable': True} (10000, 0) -> (10000, 4080)
+  {'id': 'wall_9', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': -60, 'trim_end_mm': 0, 'run_id': 'run_9', 'renderable': True} (6000, 4080) -> (7100, 4080)
+  {'id': 'wall_10', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_9', 'renderable': True} (7100, 4080) -> (8067, 4080)
+  {'id': 'wall_11', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_9', 'renderable': True} (8067, 4080) -> (9033, 4080)
+  {'id': 'wall_12', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_9', 'renderable': True} (9033, 4080) -> (10000, 4080)
+  {'id': 'wall_13', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 60, 'run_id': 'run_4', 'renderable': True} (7100, 4080) -> (7100, 6600)
+  {'id': 'wall_14', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_10', 'renderable': True} (6000, 6600) -> (7100, 6600)
+  {'id': 'wall_15', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 60, 'run_id': 'run_3', 'renderable': True} (8067, 4080) -> (8067, 6600)
+  {'id': 'wall_16', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_10', 'renderable': True} (7100, 6600) -> (8067, 6600)
+  {'id': 'wall_17', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 60, 'run_id': 'run_2', 'renderable': True} (9033, 4080) -> (9033, 6600)
+  {'id': 'wall_18', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_10', 'renderable': True} (8067, 6600) -> (9033, 6600)
+  {'id': 'wall_19', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': 0, 'run_id': 'run_1', 'renderable': True} (10000, 4080) -> (10000, 6600)
+  {'id': 'wall_20', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_10', 'renderable': True} (9033, 6600) -> (10000, 6600)
+  {'id': 'wall_21', 'kind': 'partition', 'width_mm': 120, 'is_exterior': False, 'thickness_mm': 120, 'trim_start_mm': 60, 'trim_end_mm': 120, 'run_id': 'run_6', 'renderable': True} (5000, 6600) -> (5000, 12000)
+  {'id': 'wall_22', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': -120, 'trim_end_mm': 0, 'run_id': 'run_11', 'renderable': True} (0, 12000) -> (5000, 12000)
+  {'id': 'wall_23', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_7', 'renderable': True} (0, 6600) -> (0, 12000)
+  {'id': 'wall_24', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': 120, 'run_id': 'run_1', 'renderable': True} (10000, 6600) -> (10000, 12000)
+  {'id': 'wall_25', 'kind': 'exterior', 'width_mm': 240, 'is_exterior': True, 'thickness_mm': 240, 'trim_start_mm': 0, 'trim_end_mm': -120, 'run_id': 'run_11', 'renderable': True} (5000, 12000) -> (10000, 12000)
+rooms:
+  room_living 客餐厅 living_room (0, 0, 6000, 6600)
+  room_kitchen 厨房 kitchen (6000, 0, 10000, 4080)
+  room_courtyard 天井 courtyard (6000, 4080, 7100, 6600)
+  room_bath_1 公卫 bathroom (7100, 4080, 8067, 6600)
+  room_bath_2 次卫2 bathroom (8067, 4080, 9033, 6600)
+  room_bath_3 主卫 bathroom (9033, 4080, 10000, 6600)
+  room_bed_1 次卧 bedroom (0, 6600, 5000, 12000)
+  room_bed_2 主卧 bedroom (5000, 6600, 10000, 12000)
+openings:
+  door_entry door {'x_mm': 3000, 'y_mm': 0} 0 host wall_1 1100 pass []
+  door_kitchen door {'x_mm': 6000, 'y_mm': 2040} -90 host wall_2 800 pass []
+  window_living window {'x_mm': 4600, 'y_mm': 0} 0 host wall_1 1800 pass []
+  window_bed window {'x_mm': 7500, 'y_mm': 12000} 0 host wall_25 1800 pass []
+  door_courtyard door {'x_mm': 6000, 'y_mm': 5340} -90 host wall_3 800 pass []
+  door_bath_1 door {'x_mm': 7100, 'y_mm': 5340} -90 host wall_13 700 pass []
+  door_bath_2 door {'x_mm': 8550, 'y_mm': 6600} 0 host wall_18 700 pass []
+  door_bath_3 door {'x_mm': 9516, 'y_mm': 6600} 0 host wall_20 700 pass []
+assets:
+  asset_room_living_sofa sofa_3seat_modern sofa mat_linen_warm {'x_mm': 2040, 'y_mm': 1848} 2400 920 780 rot 180 room 客餐厅
+  asset_room_living_coffee coffee_table_stone table mat_stone_light {'x_mm': 2040, 'y_mm': 3033} 1200 650 380 rot 0 room 客餐厅
+  asset_room_living_tvcabinet tv_cabinet_1800 tv_cabinet mat_walnut {'x_mm': 2040, 'y_mm': 6380} 1800 380 420 rot 0 room 客餐厅
+  asset_room_living_tv tv_wall_65 tv mat_metal_black {'x_mm': 2040, 'y_mm': 6520} 1450 90 840 rot 0 room 客餐厅
+  asset_room_living_ac ac_wall_mounted ac mat_cabinet_white {'x_mm': 320, 'y_mm': 220} 880 210 300 rot 180 room 客餐厅
+  asset_room_living_dining dining_table_6 table mat_walnut {'x_mm': 4800, 'y_mm': 3300} 1800 900 760 rot 90 room 客餐厅
+  asset_room_kitchen_counter kitchen_base_1800 cabinet mat_cabinet_white {'x_mm': 6450, 'y_mm': 2040} 1800 620 900 rot 90 room 厨房
+  asset_room_bath_1_vanity bath_vanity_900 cabinet mat_walnut {'x_mm': 7550, 'y_mm': 4480} 900 520 850 rot 0 room 公卫
+  asset_room_bath_1_wc wc_one_piece toilet mat_cabinet_white {'x_mm': 7617, 'y_mm': 6200} 380 720 750 rot 180 room 公卫
+  asset_room_bath_2_vanity bath_vanity_900 cabinet mat_walnut {'x_mm': 8517, 'y_mm': 4480} 900 520 850 rot 0 room 次卫2
+  asset_room_bath_2_wc wc_one_piece toilet mat_cabinet_white {'x_mm': 8583, 'y_mm': 6200} 380 720 750 rot 180 room 次卫2
+  asset_room_bath_3_vanity bath_vanity_900 cabinet mat_walnut {'x_mm': 9483, 'y_mm': 4480} 900 520 850 rot 0 room 主卫
+  asset_room_bath_3_wc wc_one_piece toilet mat_cabinet_white {'x_mm': 9550, 'y_mm': 6200} 380 720 750 rot 180 room 主卫
+  asset_room_bed_1_bed bed_queen_soft bed mat_linen_warm {'x_mm': 2500, 'y_mm': 10805} 1900 2150 1050 rot 0 room 次卧
+  asset_room_bed_2_bed bed_queen_soft bed mat_linen_warm {'x_mm': 7500, 'y_mm': 10805} 1900 2150 1050 rot 0 room 主卧
+cameras:
+  camera_human_1 客厅人眼视角 {'x_mm': 4140, 'y_mm': 1550, 'z_mm': 5485} -> {'x_mm': 2040, 'y_mm': 1000, 'z_mm': 1848}
+  camera_human_2 卧室人眼视角 {'x_mm': 5600, 'y_mm': 1550, 'z_mm': 7514} -> {'x_mm': 7500, 'y_mm': 1000, 'z_mm': 10805}
+  camera_human_3 餐区人眼视角 {'x_mm': 994, 'y_mm': 1550, 'z_mm': 5075} -> {'x_mm': 4800, 'y_mm': 1000, 'z_mm': 3300}
+  camera_overview 全屋鸟瞰 {'x_mm': 5000, 'y_mm': 12000, 'z_mm': -4000} -> {'x_mm': 5000, 'y_mm': 0, 'z_mm': 6000}
+FURNITURE CLEARANCE: {
+ "floor_assets_checked": 13,
+ "wall_hung_skipped": [
+  "asset_room_living_tv",
+  "asset_room_living_ac"
+ ],
+ "wall_conflicts": [
+  {
+   "asset": "asset_room_living_tvcabinet",
+   "category": "tv_cabinet",
+   "wall": "wall_4",
+   "penetration_mm": 30.0,
+   "overlap_area_mm2": 54000
+  },
+  {
+   "asset": "asset_room_bath_1_vanity",
+   "category": "cabinet",
+   "wall": "wall_13",
+   "penetration_mm": 60.0,
+   "overlap_area_mm2": 31200
+  },
+  {
+   "asset": "asset_room_bath_2_vanity",
+   "category": "cabinet",
+   "wall": "wall_15",
+   "penetration_mm": 60.0,
+   "overlap_area_mm2": 31200
+  },
+  {
+   "asset": "asset_room_bath_3_vanity",
+   "category": "cabinet",
+   "wall": "wall_17",
+   "penetration_mm": 60.0,
+   "overlap_area_mm2": 31200
+  },
+  {
+   "asset": "asset_room_bath_3_vanity",
+   "category": "cabinet",
+   "wall": "wall_19",
+   "penetration_mm": 53.0,
+   "overlap_area_mm2": 27560
+  }
+ ],
+ "wall_contacts_within_tolerance": [
+  {
+   "asset": "asset_room_bath_1_wc",
+   "category": "toilet",
+   "wall": "wall_16",
+   "penetration_mm": 20.0,
+   "overlap_area_mm2": 7600
+  },
+  {
+   "asset": "asset_room_bath_2_wc",
+   "category": "toilet",
+   "wall": "wall_18",
+   "penetration_mm": 20.0,
+   "overlap_area_mm2": 7600
+  },
+  {
+   "asset": "asset_room_bath_3_wc",
+   "category": "toilet",
+   "wall": "wall_20",
+   "penetration_mm": 20.0,
+   "overlap_area_mm2": 7600
+  }
+ ],
+ "door_conflicts": [
+  {
+   "door": "door_kitchen",
+   "host_wall": "wall_2",
+   "side": -1,
+   "asset": "asset_room_kitchen_counter",
+   "category": "cabinet",
+   "overlap_area_mm2": 496000
+  },
+  {
+   "door": "door_bath_2",
+   "host_wall": "wall_18",
+   "side": -1,
+   "asset": "asset_room_bath_2_wc",
+   "category": "toilet",
+   "overlap_area_mm2": 266000
+  },
+  {
+   "door": "door_bath_3",
+   "host_wall": "wall_20",
+   "side": -1,
+   "asset": "asset_room_bath_3_wc",
+   "category": "toilet",
+   "overlap_area_mm2": 266000
+  }
+ ],
+ "door_minor_intrusions": [
+  {
+   "door": "door_kitchen",
+   "host_wall": "wall_2",
+   "side": 1,
+   "asset": "asset_room_living_dining",
+   "category": "table",
+   "overlap_area_mm2": 4400
+  }
+ ]
+}
+FAILED CHECKS:
+  FAIL topology.audit_fields: 发现 audit 字段 $.construction.wall_audit, $.render.wall_topology；报告异常: $.construction.wall_audit.deduplicated_edges=28; $.render.wall_topology.deduplicated_edges=28；几何自算冲突项=0
+  FAIL furniture.no_wall_penetration: asset_room_living_tvcabinet(tv_cabinet) 嵌入 wall_4 深 30mm / 54000mm²; asset_room_bath_1_vanity(cabinet) 嵌入 wall_13 深 60mm / 31200mm²; asset_room_bath_2_vanity(cabinet) 嵌入 wall_15 深 60mm / 31200mm²; asset_room_bath_3_vanity(cabinet) 嵌入 wall_17 深 60mm / 31200mm²; asset_room_bath_3_vanity(cabinet) 嵌入 wall_19 深 53mm / 27560mm²
+  FAIL furniture.no_door_blocking: door_kitchen 被 asset_room_kitchen_counter(cabinet) 阻挡 496000mm²（≥20000）; door_bath_2 被 asset_room_bath_2_wc(toilet) 阻挡 266000mm²（≥20000）; door_bath_3 被 asset_room_bath_3_wc(toilet) 阻挡 266000mm²（≥20000）
+  WARN furniture.door_clearance_minor: door_kitchen 净空区被 asset_room_living_dining(table) 轻微侵入 4400mm²（<20000，提示级）

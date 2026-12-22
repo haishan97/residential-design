@@ -1,0 +1,200 @@
+{
+  "cases": [
+    {
+      "id": "case_90_modern_3lk",
+      "name": "现代简约 · 三室两厅",
+      "style": "modern",
+      "style_label": "现代简约",
+      "area_min_m2": 88,
+      "area_max_m2": 95,
+      "floor_height_mm": 2800,
+      "structure_type": "shear_wall",
+      "building_condition": "new",
+      "kitchen_type": "closed",
+      "bathrooms": [{"count": 1, "locations": ["北侧"]}],
+      "palette": ["mat_stone_light", "mat_gray_oak", "mat_cabinet_white", "mat_metal_black"],
+      "composition": [
+        {"category": "sofa", "count": 1, "note": "客厅三人位直排沙发，宽 2400"},
+        {"category": "table", "count": 2, "note": "岩板茶几 + 1.4 米餐厅餐桌"},
+        {"category": "bed", "count": 3, "note": "主卧 1.8 米床，次卧 1.5 米床，儿童房 1.2 米床"},
+        {"category": "cabinet", "count": 3, "note": "入户玄关柜 + 三组卧室衣柜"},
+        {"category": "table_lamp", "count": 2, "note": "床头吊灯位两处"}
+      ],
+      "summary": "90㎡ 现代简约三居：LDK 一体化客厅，封闭厨房接北阳台，主卧带衣柜走道，卫生间干湿分离。",
+      "brief": "90平方米新房，层高2.8米，剪力墙结构，封闭厨房，一个卫生间在北侧，需要三人位沙发、餐桌、三张床和入户玄关柜，其他尽量合理",
+      "highlights": ["LDK 公区一体化", "干湿分离卫生间", "玄关收纳系统"]
+    },
+    {
+      "id": "case_70_japandi_2lk",
+      "name": "日式侘寂 · 两室一厅",
+      "style": "japandi",
+      "style_label": "日式侘寂",
+      "area_min_m2": 66,
+      "area_max_m2": 75,
+      "floor_height_mm": 2700,
+      "structure_type": "frame",
+      "building_condition": "existing",
+      "kitchen_type": "semi_open",
+      "bathrooms": [{"count": 1, "locations": ["南侧"]}],
+      "palette": ["mat_oak", "mat_linen_warm", "mat_linen_green", "mat_stone_light"],
+      "composition": [
+        {"category": "sofa", "count": 1, "note": "低背亚麻沙发 1960"},
+        {"category": "table", "count": 2, "note": "原木矮茶几 + 1.2 米桧木餐桌"},
+        {"category": "bed", "count": 2, "note": "地台床两处，床垫贴地"},
+        {"category": "cabinet", "count": 2, "note": "障子门衣柜 + 玄关土间收纳"}
+      ],
+      "summary": "70㎡ 日式两居：半开放厨房 + 土间玄关，地台床与障子门收纳，低饱和原木亚麻配色。",
+      "brief": "70平方米旧房翻新，层高2.7米，框架结构，半开放式厨房，一个卫生间在南侧，需要低背沙发、1.2米餐桌、两张地台床和障子门衣柜，其他尽量合理",
+      "highlights": ["地台床贴地布局", "土间式玄关收纳", "半开放厨房过渡"]
+    },
+    {
+      "id": "case_110_nordic_3lk",
+      "name": "北欧森林 · 三室两厅双卫",
+      "style": "nordic",
+      "style_label": "北欧自然",
+      "area_min_m2": 105,
+      "area_max_m2": 118,
+      "floor_height_mm": 2900,
+      "structure_type": "shear_wall",
+      "building_condition": "new",
+      "kitchen_type": "open",
+      "bathrooms": [{"count": 2, "locations": ["主卧", "公区"]}],
+      "palette": ["mat_gray_oak", "mat_linen_green", "mat_stone_light", "mat_glass"],
+      "composition": [
+        {"category": "sofa", "count": 1, "note": "模块化布艺沙发 2800，可拆洗"},
+        {"category": "table", "count": 2, "note": "白蜡木餐桌 1.6 米 + 圆几"},
+        {"category": "bed", "count": 3, "note": "主卧 1.8 米，两间次卧 1.35 米"},
+        {"category": "chair", "count": 4, "note": "餐椅四把 + 书房单椅"},
+        {"category": "cabinet", "count": 3, "note": "电视墙矮柜 + 双衣柜"}
+      ],
+      "summary": "110㎡ 北欧三居双卫：开放式厨房接岛台，主卧独立卫浴，客厅保留完整展示墙。",
+      "brief": "110平方米新房，层高2.9米，剪力墙结构，开放式厨房，两个卫生间分别在主卧和公区，需要模块化沙发、1.6米餐桌、三张床和餐椅，其他尽量合理",
+      "highlights": ["主卧独立卫浴", "开放式厨房岛台", "公私分区动线"]
+    },
+    {
+      "id": "case_60_urban_studio",
+      "name": "都市青旅 · 一室一厅",
+      "style": "urban",
+      "style_label": "都市简约",
+      "area_min_m2": 52,
+      "area_max_m2": 65,
+      "floor_height_mm": 2800,
+      "structure_type": "frame",
+      "building_condition": "renovation",
+      "kitchen_type": "open",
+      "bathrooms": [{"count": 1, "locations": ["西北角"]}],
+      "palette": ["mat_cabinet_white", "mat_metal_black", "mat_oak", "mat_glass"],
+      "composition": [
+        {"category": "sofa", "count": 1, "note": "双人位紧凑沙发 1960"},
+        {"category": "table", "count": 1, "note": "多功能升降桌，兼工作台"},
+        {"category": "bed", "count": 1, "note": "1.5 米床 + 床尾一体书桌"},
+        {"category": "cabinet", "count": 2, "note": "整墙顶天立地收纳柜"}
+      ],
+      "summary": "60㎡ 一居翻新：整墙收纳系统释放地面空间，升降桌一物两用，开放式厨房需要燃气报批确认。",
+      "brief": "60平方米旧房翻新，层高2.8米，框架结构，开放式厨房，一个卫生间在西北角，需要紧凑沙发、升降桌、1.5米床和整墙收纳柜，其他尽量合理",
+      "highlights": ["整墙收纳释放空间", "一物两用家具", "燃气开放厨房合规提示"]
+    },
+    {
+      "id": "case_120_neo_chinese_4lk",
+      "name": "新中式 · 四室两厅",
+      "style": "neo_chinese",
+      "style_label": "新中式",
+      "area_min_m2": 115,
+      "area_max_m2": 130,
+      "floor_height_mm": 3000,
+      "structure_type": "shear_wall",
+      "building_condition": "new",
+      "kitchen_type": "closed",
+      "bathrooms": [{"count": 2, "locations": ["主卧", "公区"]}],
+      "palette": ["mat_walnut", "mat_stone_light", "mat_metal_black", "mat_linen_warm"],
+      "composition": [
+        {"category": "sofa", "count": 1, "note": "新中式胡桃木框架沙发 2800"},
+        {"category": "table", "count": 2, "note": "1.8 米实木大板餐桌 + 茶台"},
+        {"category": "bed", "count": 4, "note": "主卧 1.8 米 + 三间次卧 1.35 米"},
+        {"category": "cabinet", "count": 4, "note": "博古架 + 餐边柜 + 双衣柜"}
+      ],
+      "summary": "120㎡ 新中式四居：3 米层高做双色墙裙，客餐厅以博古架分而不隔，双卫保障四房常住。",
+      "brief": "120平方米新房，层高3米，剪力墙结构，封闭厨房，两个卫生间分别在主卧和公区，需要胡桃木沙发、1.8米餐桌、四张床和博古架，其他尽量合理",
+      "highlights": ["3 米层高墙裙比例", "博古架弹性分隔", "四房双卫常住配置"]
+    },
+    {
+      "id": "case_95_cream_3lk",
+      "name": "奶油法式 · 三室两厅",
+      "style": "cream",
+      "style_label": "奶油法式",
+      "area_min_m2": 90,
+      "area_max_m2": 100,
+      "floor_height_mm": 2800,
+      "structure_type": "shear_wall",
+      "building_condition": "new",
+      "kitchen_type": "closed",
+      "bathrooms": [{"count": 1, "locations": ["中部走廊"]}],
+      "palette": ["mat_cabinet_white", "mat_linen_warm", "mat_oak", "mat_stone_light"],
+      "composition": [
+        {"category": "sofa", "count": 1, "note": "奶油白弧形沙发 2400"},
+        {"category": "table", "count": 2, "note": "法式圆餐桌 1.3 米 + 大理石边几"},
+        {"category": "bed", "count": 3, "note": "软包床三张，主卧带梳妆位"},
+        {"category": "table_lamp", "count": 3, "note": "琥珀光台灯 + 落地灯位"}
+      ],
+      "summary": "95㎡ 奶油法式：弧形元素贯穿吊顶与家具，石膏线 + 木地板完成面，中部走廊卫生间做三分离。",
+      "brief": "95平方米新房，层高2.8米，剪力墙结构，封闭厨房，一个卫生间在中部走廊，需要弧形沙发、1.3米圆餐桌、三张软包床和琥珀色台灯，其他尽量合理",
+      "highlights": ["弧形吊顶与家具", "三分离卫生间", "琥珀光照明氛围"]
+    },
+    {
+      "id": "case_85_growth_3lk",
+      "name": "儿童成长之家 · 三室一厅",
+      "style": "family",
+      "style_label": "成长家庭",
+      "area_min_m2": 80,
+      "area_max_m2": 88,
+      "floor_height_mm": 2800,
+      "structure_type": "frame",
+      "building_condition": "new",
+      "kitchen_type": "closed",
+      "bathrooms": [{"count": 1, "locations": ["东侧"]}],
+      "palette": ["mat_gray_oak", "mat_linen_green", "mat_cabinet_white", "mat_oak"],
+      "composition": [
+        {"category": "sofa", "count": 1, "note": "耐磨科技布沙发 1960"},
+        {"category": "table", "count": 2, "note": "1.35 米圆角餐桌 + 儿童书桌"},
+        {"category": "bed", "count": 3, "note": "主卧 1.5 米 + 儿童床 + 客房榻榻米"},
+        {"category": "cabinet", "count": 3, "note": "绘本墙书柜 + 玩具收纳 + 衣柜"}
+      ],
+      "summary": "85㎡ 成长型家庭：儿童房以绘本墙 + 书桌为核心，客厅留出 2 米净宽游戏动线，圆角家具全覆盖。",
+      "brief": "85平方米新房，层高2.8米，框架结构，封闭厨房，一个卫生间在东侧，需要耐磨沙发、圆角餐桌、儿童床和绘本墙书柜，其他尽量合理",
+      "highlights": ["儿童房成长性布局", "圆角防撞家具", "游戏动线预留"]
+    },
+    {
+      "id": "case_140_elite_flat",
+      "name": "轻奢大平层 · 四室两厅三卫",
+      "style": "light_luxury",
+      "style_label": "现代轻奢",
+      "area_min_m2": 132,
+      "area_max_m2": 145,
+      "floor_height_mm": 3200,
+      "structure_type": "shear_wall",
+      "building_condition": "new",
+      "kitchen_type": "closed",
+      "bathrooms": [{"count": 3, "locations": ["主卧", "公区", "客卧"]}],
+      "palette": ["mat_stone_light", "mat_walnut", "mat_metal_black", "mat_glass"],
+      "composition": [
+        {"category": "sofa", "count": 2, "note": "主沙发 2800 + 单人休闲椅组合"},
+        {"category": "table", "count": 2, "note": "2.4 米岩板餐桌 + 大理石茶几"},
+        {"category": "bed", "count": 4, "note": "主卧 2 米床 + 三间客卧 1.5 米床"},
+        {"category": "cabinet", "count": 4, "note": "整墙护墙板柜 + 岛台边柜"}
+      ],
+      "summary": "140㎡ 轻奢大平层：3.2 米层高，中西双厨 + 岛台，主卧套房带衣帽间，三卫覆盖全动线。",
+      "brief": "140平方米新房，层高3.2米，剪力墙结构，封闭厨房，三个卫生间分别在主卧、公区和客卧，需要组合沙发、2.4米岩板餐桌、四张床和整墙护墙板柜，其他尽量合理",
+      "highlights": ["中西双厨+岛台", "主卧套房带衣帽间", "三卫全动线覆盖"]
+    }
+  ],
+  "styles": [
+    {"id": "modern", "label": "现代简约"},
+    {"id": "japandi", "label": "日式侘寂"},
+    {"id": "nordic", "label": "北欧自然"},
+    {"id": "urban", "label": "都市简约"},
+    {"id": "neo_chinese", "label": "新中式"},
+    {"id": "cream", "label": "奶油法式"},
+    {"id": "family", "label": "成长家庭"},
+    {"id": "light_luxury", "label": "现代轻奢"}
+  ]
+}

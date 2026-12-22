@@ -1,0 +1,210 @@
+﻿{
+ "base_url": "http://127.0.0.1:8001",
+ "pages": {
+  "main_desktop": {
+   "dom": {
+    "cad": {
+     "title": "住宅设计工作台",
+     "projectTitle": "128平方米新房",
+     "projectStatus": "需复核",
+     "projectCount": 1,
+     "activeProject": "prj_9f752736e5e24a74ac7bf25fb2e179e7",
+     "workspaceHidden": {
+      "cad": false,
+      "blender": true
+     },
+     "cadVisible": true,
+     "drawingChildren": 8,
+     "drawingMarkupLength": 8705,
+     "cadLayerCount": "5",
+     "cadStatus": "建筑模型空间 · 源门窗系统 7 · 三维准入 7 · 暂缓 0",
+     "blenderCanvasVisible": false,
+     "blenderEmptyHidden": true,
+     "blenderStatus": "场景就绪 · 门窗校核 7/7 · 2900 mm 层高",
+     "sceneStats": "Objects 300 · Tris 22,818",
+     "cameraOptions": 4,
+     "renderCount": "4",
+     "assetCount": "24",
+     "qualityScore": "78/ 100良好",
+     "settingsOpen": false,
+     "agentInfoText": "",
+     "toast": "",
+     "bodyBg": "rgb(242, 239, 233)",
+     "scrollWidth": 1440,
+     "innerWidth": 1440,
+     "scrollHeight": 900,
+     "innerHeight": 900
+    },
+    "cadMepButton": true,
+    "cad_mep": {
+     "title": "住宅设计工作台",
+     "projectTitle": "128平方米新房",
+     "projectStatus": "需复核",
+     "projectCount": 1,
+     "activeProject": "prj_9f752736e5e24a74ac7bf25fb2e179e7",
+     "workspaceHidden": {
+      "cad": false,
+      "blender": true
+     },
+     "cadVisible": true,
+     "drawingChildren": 10,
+     "drawingMarkupLength": 14688,
+     "cadLayerCount": "7",
+     "cadStatus": "水电综合 · 源图 0 点 · 建议 24 点 / 22 管线",
+     "blenderCanvasVisible": false,
+     "blenderEmptyHidden": true,
+     "blenderStatus": "场景就绪 · 门窗校核 7/7 · 2900 mm 层高",
+     "sceneStats": "Objects 300 · Tris 22,818",
+     "cameraOptions": 4,
+     "renderCount": "4",
+     "assetCount": "24",
+     "qualityScore": "78/ 100良好",
+     "settingsOpen": false,
+     "agentInfoText": "",
+     "toast": "",
+     "bodyBg": "rgb(242, 239, 233)",
+     "scrollWidth": 1440,
+     "innerWidth": 1440,
+     "scrollHeight": 900,
+     "innerHeight": 900
+    },
+    "blender": {
+     "title": "住宅设计工作台",
+     "projectTitle": "128平方米新房",
+     "projectStatus": "需复核",
+     "projectCount": 1,
+     "activeProject": "prj_9f752736e5e24a74ac7bf25fb2e179e7",
+     "workspaceHidden": {
+      "cad": true,
+      "blender": false
+     },
+     "cadVisible": false,
+     "drawingChildren": 10,
+     "drawingMarkupLength": 14688,
+     "cadLayerCount": "7",
+     "cadStatus": "水电综合 · 源图 0 点 · 建议 24 点 / 22 管线",
+     "blenderCanvasVisible": true,
+     "blenderEmptyHidden": true,
+     "blenderStatus": "场景就绪 · 门窗校核 7/7 · 2900 mm 层高",
+     "sceneStats": "Objects 300 · Tris 22,818",
+     "cameraOptions": 4,
+     "renderCount": "4",
+     "assetCount": "24",
+     "qualityScore": "78/ 100良好",
+     "settingsOpen": false,
+     "agentInfoText": "",
+     "toast": "",
+     "bodyBg": "rgb(242, 239, 233)",
+     "scrollWidth": 1440,
+     "innerWidth": 1440,
+     "scrollHeight": 900,
+     "innerHeight": 900
+    },
+    "cameraOptions": [
+     "camera_human_1",
+     "camera_human_2",
+     "camera_human_3",
+     "camera_overview"
+    ],
+    "settings": {
+     "title": "住宅设计工作台",
+     "projectTitle": "128平方米新房",
+     "projectStatus": "需复核",
+     "projectCount": 1,
+     "activeProject": "prj_9f752736e5e24a74ac7bf25fb2e179e7",
+     "workspaceHidden": {
+      "cad": false,
+      "blender": true
+     },
+     "cadVisible": true,
+     "drawingChildren": 10,
+     "drawingMarkupLength": 14688,
+     "cadLayerCount": "7",
+     "cadStatus": "水电综合 · 源图 0 点 · 建议 24 点 / 22 管线",
+     "blenderCanvasVisible": false,
+     "blenderEmptyHidden": true,
+     "blenderStatus": "场景就绪 · 门窗校核 7/7 · 2900 mm 层高",
+     "sceneStats": "Objects 300 · Tris 22,818",
+     "cameraOptions": 4,
+     "renderCount": "4",
+     "assetCount": "24",
+     "qualityScore": "78/ 100良好",
+     "settingsOpen": true,
+     "agentInfoText": "运行模式外接智能体（外部语义智能体平台）智能体住宅设计语义服务智能体来源标识external-agent:demo-app-id平台地址https://agent-platform.example.com/api/proxy/api/v1APPIDdemo-app-id视觉能力未启用（图片任务使",
+     "toast": "",
+     "bodyBg": "rgb(242, 239, 233)",
+     "scrollWidth": 1440,
+     "innerWidth": 1440,
+     "scrollHeight": 900,
+     "innerHeight": 900
+    },
+    "settingsClosed": true
+   },
+   "events": {
+    "console": [],
+    "pageerrors": [],
+    "failed_requests": [],
+    "http_errors": []
+   }
+  },
+  "plugins": {
+   "dom": {
+    "title": "插件工作台",
+    "pluginCount": "5 个",
+    "pluginItems": 5,
+    "licenseTotal": "45 条",
+    "apiStatus": "本地服务 · 5 个插件",
+    "bodyBg": "rgb(14, 17, 19)",
+    "scrollWidth": 1440,
+    "innerWidth": 1440
+   },
+   "events": {
+    "console": [],
+    "pageerrors": [],
+    "failed_requests": [],
+    "http_errors": []
+   }
+  },
+  "main_mobile": {
+   "dom": {
+    "title": "住宅设计工作台",
+    "projectTitle": "128平方米新房",
+    "projectStatus": "需复核",
+    "projectCount": 1,
+    "activeProject": "prj_9f752736e5e24a74ac7bf25fb2e179e7",
+    "workspaceHidden": {
+     "cad": false,
+     "blender": true
+    },
+    "cadVisible": false,
+    "drawingChildren": 8,
+    "drawingMarkupLength": 8705,
+    "cadLayerCount": "5",
+    "cadStatus": "建筑模型空间 · 源门窗系统 7 · 三维准入 7 · 暂缓 0",
+    "blenderCanvasVisible": false,
+    "blenderEmptyHidden": true,
+    "blenderStatus": "场景就绪 · 门窗校核 7/7 · 2900 mm 层高",
+    "sceneStats": "Objects 300 · Tris 22,818",
+    "cameraOptions": 4,
+    "renderCount": "4",
+    "assetCount": "24",
+    "qualityScore": "78/ 100良好",
+    "settingsOpen": false,
+    "agentInfoText": "",
+    "toast": "",
+    "bodyBg": "rgb(242, 239, 233)",
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "scrollHeight": 844,
+    "innerHeight": 844
+   },
+   "events": {
+    "console": [],
+    "pageerrors": [],
+    "failed_requests": [],
+    "http_errors": []
+   }
+  }
+ },
+ "problems": []
+}

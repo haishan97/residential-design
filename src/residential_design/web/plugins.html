@@ -1,0 +1,1079 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>插件工作台</title>
+<link rel="manifest" href="/assets/manifest.webmanifest">
+<meta name="theme-color" content="#F2EFE9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Residential Design">
+<link rel="icon" href="/assets/icons/icon.svg">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{
+  color-scheme:light;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  /* 与主工作台一致的设计令牌：暖中性基底 + 墨黑文字 + 建筑铜单一强调色 */
+  --bg:#F2EFE9;--bg-deep:#EBE7DE;--panel:#FCFBF8;--panel-2:#F6F3ED;--raise:#FFFFFF;--raise-2:#F1EDE5;
+  --hair:#E6E1D7;--hair-soft:#EFEBE3;--hair-2:#D3CCBE;
+  --ink:#1D1C19;--ink-2:#4E4A42;--ink-3:#736D62;--ink-4:#A39C8F;
+  --accent:#9A6238;--accent-strong:#7E4E2B;--accent-soft:#F5ECE1;--accent-softer:#FAF5EE;--accent-line:#E3CDB6;
+  --ok:#256B4A;--ok-soft:#EAF3EE;--ok-line:#C5DFD0;
+  --warn:#8A5710;--warn-soft:#FBF2E2;--warn-line:#EAD4AC;
+  --danger:#A8402E;--danger-soft:#FBEDEA;--danger-line:#EFC9C1;
+  --info:#3C6580;--info-soft:#ECF2F6;--info-line:#C9DAE5;
+  --paper:#FBFAF6;--paper-ink:#2B2A25;--paper-ink-2:#6E685C;--paper-line:#D9D2C4;
+  --font:"Inter","SF Pro Text","Segoe UI Variable Text","Segoe UI","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono","SF Mono","Consolas","Liberation Mono",monospace;
+  --r:8px;--r-sm:6px;--r-lg:12px;--r-xl:16px;
+  --shadow-xs:0 1px 2px rgba(29,28,25,.06);
+  --shadow-sm:0 1px 2px rgba(29,28,25,.05),0 2px 8px -2px rgba(29,28,25,.07);
+  --shadow:0 8px 16px -8px rgba(29,28,25,.12),0 32px 64px -16px rgba(29,28,25,.28);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:13.5px;line-height:1.6;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:var(--accent-strong);text-decoration:none}
+a:hover{color:var(--accent)}
+h1,h2,h3,p{margin:0}
+::selection{background:#EBD9C6;color:var(--ink)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+*{scrollbar-width:thin;scrollbar-color:#D2CBBD transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#D2CBBD;border-radius:8px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#B9B1A0;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* header */
+.top{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:var(--safe-top) 20px 0;border-bottom:1px solid var(--hair);background:var(--panel);position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:11px;color:var(--ink);min-width:0}
+.mark{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--ink);color:#F8F2E8;font-family:"Songti SC","Noto Serif SC","Source Han Serif SC","SimSun",serif;font-size:18px;font-weight:700;line-height:1;flex:none;box-shadow:var(--shadow-xs)}
+.brand b{display:block;font-size:15px;font-weight:700;letter-spacing:.08em;line-height:1.3}
+.brand small{display:block;font-size:11.5px;color:var(--ink-3);letter-spacing:.05em;margin-top:2px;line-height:1.4}
+.top-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn{min-height:36px;padding:0 14px;border:1px solid var(--hair-2);border-radius:var(--r);background:var(--raise);color:var(--ink-2);font-size:12.5px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-shadow:var(--shadow-xs);transition:background .15s ease,border-color .15s ease,color .15s ease}
+.btn:hover{background:var(--raise-2);border-color:#C3BBAA;color:var(--ink)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#FFFFFF;box-shadow:var(--shadow-xs)}
+.btn-primary:hover{background:var(--accent-strong);border-color:var(--accent-strong);color:#FFFFFF}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.icon-btn{width:34px;height:34px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--r);color:var(--ink-2);transition:background .15s ease,color .15s ease,border-color .15s ease}
+.icon-btn:hover{color:var(--ink);background:var(--raise-2)}
+.status{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border:1px solid var(--hair);border-radius:999px;background:var(--panel-2);font-size:11.5px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.status i{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+.status[data-kind="warn"] i{background:#C08A2E}
+.status[data-kind="err"] i{background:var(--danger)}
+/* shell */
+.shell{display:grid;grid-template-columns:252px minmax(0,1fr) 292px;min-height:calc(100dvh - 64px - var(--safe-top));align-items:start}
+.rail{position:sticky;top:calc(64px + var(--safe-top));height:calc(100dvh - 64px - var(--safe-top));border-right:1px solid var(--hair);background:var(--bg);padding:20px 12px 14px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.rail-head{display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:11.5px;font-weight:600;letter-spacing:.1em;color:var(--ink-3);line-height:1.5}
+.rail-head span:last-child{font-family:var(--mono);font-size:11px;color:var(--ink-3);font-weight:500;letter-spacing:0}
+.plugin-list{display:flex;flex-direction:column;gap:4px}
+.plugin{width:100%;text-align:left;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;padding:10px 9px;border:1px solid transparent;border-radius:var(--r-lg);color:var(--ink-2);transition:background .15s ease,border-color .15s ease,box-shadow .15s ease}
+.plugin:hover{background:rgba(255,255,255,.62)}
+.plugin[aria-current="true"]{background:var(--raise);border-color:var(--hair);color:var(--ink);box-shadow:var(--shadow-xs),inset 2px 0 0 var(--accent)}
+.plugin-icon{width:34px;height:34px;border:1px solid var(--hair);border-radius:var(--r);display:grid;place-items:center;color:var(--ink-3);background:var(--panel-2)}
+.plugin[aria-current="true"] .plugin-icon{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-strong)}
+.plugin b{display:block;font-size:13px;font-weight:600;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plugin small{display:block;margin-top:2px;font-size:11.5px;color:var(--ink-3);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plugin .mini-badge{display:inline-block;margin-top:5px;font-family:var(--mono);font-size:10px;line-height:1.55;padding:1px 7px;border:1px solid var(--hair);border-radius:999px;background:var(--panel-2);color:var(--ink-3);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plugin[aria-current="true"] .mini-badge{background:var(--accent-softer);border-color:var(--accent-line);color:var(--accent-strong)}
+.rail-foot{margin-top:auto;border-top:1px solid var(--hair);padding:12px 8px 2px;display:flex;flex-direction:column;gap:4px}
+.rail-foot button{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink-2);text-align:left;padding:6px 6px;border-radius:var(--r-sm);transition:background .15s ease,color .15s ease}
+.rail-foot button:hover{color:var(--ink);background:var(--raise)}
+.rail-foot button span{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.rail-note{font-size:11.5px;line-height:1.65;color:var(--ink-3);margin-top:6px}
+/* workspace */
+.workspace{min-width:0;padding:26px 28px 48px;background:var(--panel)}
+.workspace-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border-bottom:1px solid var(--hair);padding-bottom:18px;margin-bottom:20px}
+.eyebrow{font-size:11.5px;font-weight:600;letter-spacing:.1em;color:var(--accent-strong);line-height:1.5;margin-bottom:6px}
+.workspace-head h1{font-size:25px;font-weight:650;letter-spacing:-.005em;line-height:1.3;color:var(--ink)}
+.workspace-head p{margin-top:8px;font-size:13px;line-height:1.7;color:var(--ink-3);max-width:72ch}
+.workspace-head > div:first-child{min-width:0}
+.badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto;max-width:300px}
+.badge{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 10px;border:1px solid var(--hair);border-radius:999px;background:var(--panel-2);font-size:11.5px;font-weight:500;color:var(--ink-2);white-space:nowrap;line-height:1.5}
+.badge.ok{color:var(--ok);border-color:var(--ok-line);background:var(--ok-soft);font-weight:600}
+.badge.warn{color:var(--warn);border-color:var(--warn-line);background:var(--warn-soft);font-weight:600}
+.workspace-body{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:20px;align-items:start}
+.form-panel{background:var(--raise);border:1px solid var(--hair);border-radius:var(--r-xl);padding:20px;min-width:0;box-shadow:var(--shadow-xs)}
+.form-panel h2{font-size:13.5px;font-weight:650;letter-spacing:.02em;color:var(--ink);margin-bottom:12px}
+.form-panel label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin:13px 0 6px;line-height:1.5}
+.form-panel label:first-of-type{margin-top:0}
+.form-panel input[type="text"],.form-panel input[type="number"],.form-panel input[type="url"],.form-panel input[type="password"],.form-panel textarea,.form-panel select{
+  width:100%;border:1px solid var(--hair-2);border-radius:var(--r);background:var(--raise);padding:10px 12px;font-size:13.5px;line-height:1.6;color:var(--ink);transition:border-color .15s ease,box-shadow .15s ease;
+}
+.form-panel textarea{resize:vertical;min-height:124px}
+.form-panel input:focus,.form-panel textarea:focus,.form-panel select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.form-panel input::placeholder,.form-panel textarea::placeholder{color:var(--ink-3)}
+.form-panel .hint{font-size:12px;line-height:1.7;color:var(--ink-3);margin-top:8px}
+.form-panel .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-panel .row-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.form-panel .row-3 label{min-width:0}
+.form-panel .actions{display:flex;gap:8px;margin-top:16px}
+.form-panel .actions .btn{flex:0 0 auto}
+.form-panel .actions .btn-primary{flex:1;justify-content:center}
+.file-drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border:1.5px dashed var(--hair-2);border-radius:var(--r-lg);padding:20px 14px;color:var(--ink-3);background:var(--panel-2);cursor:pointer;margin-top:4px;transition:border-color .15s ease,background .15s ease}
+.file-drop:hover{border-color:var(--accent);background:var(--accent-softer);color:var(--ink-2)}
+.file-drop b{font-size:13px;color:var(--ink);font-weight:600}
+.file-drop span{font-size:11.5px;line-height:1.6}
+.file-drop .icon{color:var(--ink-3)}
+.file-drop:hover .icon{color:var(--accent)}
+.file-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.file-preview img{width:60px;height:60px;object-fit:cover;border:1px solid var(--hair-2);border-radius:var(--r-sm);background:var(--raise)}
+.file-preview .more{width:60px;height:60px;display:grid;place-items:center;border:1px solid var(--hair-2);border-radius:var(--r-sm);background:var(--panel-2);font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+.seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--hair);border-radius:var(--r);background:var(--panel-2);flex-wrap:wrap}
+.seg button{min-height:30px;padding:0 12px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--ink-3);background:transparent;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--hair-soft),var(--shadow-xs)}
+/* result */
+.result-panel{min-width:0}
+.empty{min-height:460px;display:grid;place-items:center;text-align:center;border:1px dashed var(--hair-2);border-radius:var(--r-xl);padding:32px;color:var(--ink-3);background:linear-gradient(180deg,#FAF8F3 0%,var(--panel) 100%)}
+.empty-card{max-width:400px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty-card .em{width:48px;height:48px;border:1px solid var(--hair);border-radius:50%;display:grid;place-items:center;color:var(--ink-2);background:var(--raise);box-shadow:var(--shadow-xs);margin-bottom:4px}
+.empty-card b{font-size:15px;font-weight:650;color:var(--ink)}
+.empty-card p{font-size:12.5px;line-height:1.75;color:var(--ink-3)}
+.loading{min-height:460px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink-3);font-size:12.5px;border:1px solid var(--hair);border-radius:var(--r-xl);background:var(--raise)}
+.spinner{width:26px;height:26px;border:2px solid var(--hair);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.plan-card{background:var(--paper);border:1px solid var(--hair-2);border-radius:var(--r-lg);padding:14px;box-shadow:var(--shadow-sm)}
+.plan-card svg{width:100%;height:auto;display:block}
+.plan-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--mono);font-size:11.5px;color:var(--paper-ink-2)}
+.plan-toolbar b{font-family:var(--font);font-size:13px;color:var(--paper-ink);font-weight:600}
+.option-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.option{border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--raise);padding:9px;text-align:left;transition:border-color .15s ease,box-shadow .15s ease}
+.option:hover{border-color:var(--hair-2)}
+.option[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.option .thumb{background:var(--paper);border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--hair-soft)}
+.option .thumb svg{width:100%;height:auto;display:block}
+.option b{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin-top:8px}
+.option small{display:block;font-size:11.5px;line-height:1.55;color:var(--ink-3);margin-top:3px}
+.option .score{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:4px}
+.detail{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px}
+.detail-card{background:var(--raise);border:1px solid var(--hair);border-radius:var(--r-lg);padding:14px;box-shadow:var(--shadow-xs)}
+.detail-card h3{font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--ink-2);margin-bottom:8px}
+.room-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.room-table th{text-align:left;font-weight:600;color:var(--ink-3);padding:6px 8px;border-bottom:1px solid var(--hair);font-size:11.5px}
+.room-table td{padding:7px 8px;border-bottom:1px solid var(--hair-soft);color:var(--ink-2)}
+.room-table td:last-child{font-family:var(--mono);text-align:right;color:var(--ink)}
+.note-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.note-list li{font-size:12.5px;line-height:1.7;color:var(--ink-2);padding-left:14px;position:relative}
+.note-list li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.warn-box{border:1px solid var(--warn-line);background:var(--warn-soft);border-radius:var(--r);padding:10px 12px;font-size:12.5px;line-height:1.65;color:var(--warn);margin-top:10px}
+.asset-card{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;background:var(--raise);border:1px solid var(--hair);border-radius:var(--r-xl);padding:16px;box-shadow:var(--shadow-xs)}
+.asset-visual{background:var(--paper);border:1px solid var(--hair);border-radius:var(--r);overflow:hidden;display:grid;place-items:center;min-height:170px}
+.asset-visual img{width:100%;height:100%;object-fit:contain;display:block}
+.asset-visual svg{width:100%;height:auto;display:block}
+.asset-info h2{font-size:19px;font-weight:650;color:var(--ink);line-height:1.35}
+.asset-info .meta{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-top:4px}
+.asset-info .dims{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.asset-info .dims span{border:1px solid var(--hair);border-radius:var(--r-sm);padding:3px 8px;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);background:var(--panel-2)}
+.asset-info .props{margin-top:10px;border:1px solid var(--hair);border-radius:var(--r);overflow:hidden;background:var(--raise)}
+.asset-info .prop{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:7px 10px;border-top:1px solid var(--hair-soft);font-size:12px}
+.asset-info .prop:first-child{border-top:0}
+.asset-info .prop span{color:var(--ink-3)}
+.asset-info .prop b{font-family:var(--mono);font-weight:500;color:var(--ink-2);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.question-card{background:var(--raise);border:1px solid var(--accent-line);border-radius:var(--r-xl);padding:18px;box-shadow:var(--shadow-xs)}
+.question-card h2{font-size:16px;font-weight:650;color:var(--ink);margin-bottom:4px}
+.question-card p{font-size:12.5px;line-height:1.7;color:var(--ink-3)}
+.question{margin-top:14px}
+.question label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+.q-options{display:flex;gap:6px;flex-wrap:wrap}
+.q-options button{min-height:34px;padding:0 13px;border:1px solid var(--hair-2);border-radius:var(--r);background:var(--raise);font-size:12.5px;font-weight:500;color:var(--ink-2);transition:border-color .15s ease,background .15s ease,color .15s ease}
+.q-options button:hover{border-color:var(--accent-line);color:var(--ink)}
+.q-options button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-strong);font-weight:600}
+.remote-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.remote-card{background:var(--raise);border:1px solid var(--hair);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-xs);transition:border-color .15s ease,box-shadow .15s ease}
+.remote-card:hover{border-color:var(--hair-2);box-shadow:var(--shadow-sm)}
+.remote-visual{height:140px;background:radial-gradient(120% 100% at 30% 0%,#F7F3EB,#EAE4D8);display:grid;place-items:center;color:var(--ink-3);border-bottom:1px solid var(--hair)}
+.remote-visual .icon{width:46px;height:46px;stroke-width:1.1;color:#A79E8D}
+.remote-body{padding:12px 14px 14px}
+.remote-body b{display:block;font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.45}
+.remote-body small{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:3px;line-height:1.5}
+.remote-body p{font-size:12.5px;line-height:1.65;color:var(--ink-3);margin-top:6px}
+.remote-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.remote-actions .btn{min-height:30px;padding:0 10px;font-size:12px}
+/* side */
+.side{position:sticky;top:calc(64px + var(--safe-top));padding:26px 18px 48px;display:flex;flex-direction:column;gap:12px;border-left:1px solid var(--hair);min-height:calc(100dvh - 64px - var(--safe-top));background:var(--panel)}
+.side-card{background:var(--raise);border:1px solid var(--hair);border-radius:var(--r-xl);padding:16px;box-shadow:var(--shadow-xs)}
+.side-card h2{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--ink-2);margin-bottom:10px}
+.side-card .big{font-family:var(--mono);font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
+.side-card .sub{font-size:12.5px;line-height:1.65;color:var(--ink-3);margin-top:4px}
+.side-card .kv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink-3);padding:7px 0;border-top:1px solid var(--hair-soft);margin-top:2px}
+.side-card .kv b{font-family:var(--mono);color:var(--ink);font-weight:600}
+.side-card .btn{width:100%;justify-content:center;margin-top:12px}
+.platform-chips{display:flex;gap:5px;flex-wrap:wrap}
+.platform-chips span{border:1px solid var(--hair);border-radius:999px;padding:2px 8px;font-family:var(--mono);font-size:11px;color:var(--ink-3);background:var(--panel-2)}
+/* dialogs */
+dialog{border:1px solid var(--hair);border-radius:var(--r-xl);background:var(--panel);color:var(--ink);padding:0;width:min(760px,calc(100vw - 32px));max-width:none;box-shadow:var(--shadow);overflow:hidden}
+dialog::backdrop{background:rgba(29,27,23,.38);backdrop-filter:blur(4px)}
+.dialog-in{padding:24px}
+.dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.dialog-head .eyebrow{margin-bottom:4px}
+.dialog-head h2{font-size:20px;font-weight:650;margin-top:2px;line-height:1.35}
+.dialog-head .icon-btn{margin:-4px -6px 0 0;color:var(--ink-3)}
+.dialog-in label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin:12px 0 6px}
+.dialog-in input{width:100%;border:1px solid var(--hair-2);border-radius:var(--r);background:var(--raise);padding:10px 12px;font-size:13.5px;color:var(--ink);transition:border-color .15s ease,box-shadow .15s ease}
+.dialog-in input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.license-table{width:100%;border-collapse:collapse;font-size:12.5px;max-height:55vh;display:block;overflow:auto;border:1px solid var(--hair);border-radius:var(--r-lg)}
+.license-table thead,.license-table tbody{display:table;width:100%;table-layout:fixed}
+.license-table th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-3);padding:9px 10px;border-bottom:1px solid var(--hair);position:sticky;top:0;background:var(--panel-2);letter-spacing:.03em}
+.license-table td{padding:9px 10px;border-bottom:1px solid var(--hair-soft);color:var(--ink-2);vertical-align:top;word-break:break-word;line-height:1.6}
+.license-table td b{color:var(--ink);font-weight:600}
+.license-table td:last-child{font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+.license-table tr:last-child td{border-bottom:0}
+.toast{position:fixed;right:20px;bottom:calc(20px + var(--safe-bottom));max-width:360px;background:var(--raise);border:1px solid var(--hair);border-left:3px solid var(--accent);border-radius:var(--r-lg);padding:12px 14px;font-size:13px;line-height:1.55;color:var(--ink);box-shadow:var(--shadow);z-index:60;opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease;pointer-events:none}
+.toast[data-show="1"]{opacity:1;transform:none}
+.update-toast{position:fixed;right:20px;bottom:calc(78px + var(--safe-bottom));z-index:61;display:inline-flex;align-items:center;gap:8px;max-width:min(360px,calc(100vw - 24px));padding:11px 14px;border:1px solid var(--accent-line);border-radius:var(--r-lg);background:var(--accent-softer);color:var(--accent-strong);font-size:13px;font-weight:600;line-height:1.5;text-align:left;box-shadow:var(--shadow);transition:background .15s ease,border-color .15s ease}
+.update-toast:hover{background:var(--accent-soft);border-color:var(--accent)}
+.update-toast:disabled{opacity:.72;cursor:progress}
+.update-toast .icon{color:var(--accent)}
+/* responsive */
+@media (max-width:1320px){
+  .shell{grid-template-columns:236px minmax(0,1fr)}
+  .side{grid-column:1 / -1;position:static;min-height:0;border-left:0;border-top:1px solid var(--hair);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:20px 28px 36px}
+  .workspace-body{grid-template-columns:minmax(280px,330px) minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .top{height:auto;min-height:60px;padding:calc(10px + var(--safe-top)) 14px 10px;align-items:center}
+  .brand{flex:1;min-width:0}
+  .brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-right{gap:4px}
+  .shell{display:block;min-height:0}
+  .rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--hair);padding:14px 12px 12px;background:var(--bg)}
+  .plugin-list{display:flex;flex-direction:column;gap:4px;overflow:visible;padding-bottom:0}
+  .plugin{min-width:0;width:100%;padding:8px 9px}
+  .rail-foot{display:none}
+  .workspace{padding:18px 14px 32px}
+  .workspace-head{flex-direction:column;gap:12px;padding-bottom:14px;margin-bottom:16px}
+  .workspace-head h1{font-size:22px}
+  .badges{justify-content:flex-start;max-width:none}
+  .workspace-body{grid-template-columns:1fr}
+  .side{grid-template-columns:1fr;padding:18px 14px 32px}
+  .detail{grid-template-columns:1fr}
+  .remote-grid{grid-template-columns:1fr}
+  .option-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .option .thumb{max-height:92px;overflow:hidden}
+  .option small{display:none}
+  .option b{font-size:12px;margin-top:6px}
+  .option .score{margin-top:2px}
+  .q-options button,.seg button,.form-panel .btn,.form-panel input,.form-panel select{min-height:44px}
+  .icon-btn{width:38px;height:38px}
+  .asset-card{grid-template-columns:1fr}
+  .asset-visual{min-height:200px}
+  .empty,.loading{min-height:300px}
+  .dialog-in{padding:20px 16px}
+  dialog{width:calc(100vw - 24px)}
+}
+@media (max-width:520px){
+  .brand b{font-size:14px}
+  .brand small{display:none}
+  .top-right .status{display:none}
+  .top-right{gap:4px}
+  #install-app{padding:0;width:38px;height:38px;font-size:0;justify-content:center}
+  #install-app .icon{width:15px;height:15px}
+  .top-right > .btn[href="/"]{padding:0 9px;font-size:12px;min-height:38px}
+  .top-right > a.icon-btn[href="/?settings=1"]{display:none}
+  .workspace{padding:16px 12px 28px}
+  .workspace-head h1{font-size:21px}
+  .form-panel{padding:16px}
+  .form-panel .row,.form-panel .row-3{grid-template-columns:1fr}
+  .option-grid{gap:6px}
+  .option{padding:6px}
+  .option b{font-size:11px}
+  .toast{left:12px;right:12px;max-width:none}
+  .update-toast{left:12px;right:12px;max-width:none;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" title="返回住宅设计工作台">
+    <span class="mark">R</span>
+    <span><b>插件工作台</b><small>本地运行 · 授权素材 · 可扩展能力</small></span>
+  </a>
+  <div class="top-right">
+    <span class="status" id="api-status" data-kind="ok"><i></i><span id="api-status-text">本地服务</span></span>
+    <button class="btn" id="install-app" type="button"><svg class="icon"><use href="#i-download"/></svg>安装应用</button>
+    <button class="icon-btn" id="open-token" type="button" title="API 令牌" aria-label="API 令牌"><svg class="icon"><use href="#i-lock"/></svg></button>
+    <a class="icon-btn" href="/?settings=1" title="模型与规则" aria-label="模型与规则"><svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="10" cy="18" r="2" fill="currentColor" stroke="none"/></svg></a>
+    <a class="btn" href="/" target="_self"><svg class="icon"><use href="#i-arrow-left"/></svg>返回工作台</a>
+  </div>
+</header>
+<main class="shell">
+  <aside class="rail" aria-label="插件列表">
+    <div class="rail-head"><span>插件</span><span id="plugin-count">—</span></div>
+    <div class="plugin-list" id="plugin-list"></div>
+    <div class="rail-foot">
+      <button type="button" id="open-licenses"><span>许可清单</span><span id="license-total">—</span></button>
+      <button type="button" id="check-update"><span>检查更新</span><span id="update-version">—</span></button>
+      <p class="rail-note">所有内置演示素材已登记许可；商业使用前请核对授权范围。</p>
+    </div>
+  </aside>
+  <section class="workspace">
+    <div class="workspace-head">
+      <div>
+        <p class="eyebrow" id="plugin-cap">插件</p>
+        <h1 id="plugin-name">加载中</h1>
+        <p id="plugin-desc">正在读取插件清单…</p>
+      </div>
+      <div class="badges" id="plugin-badges"></div>
+    </div>
+    <div class="workspace-body">
+      <div class="form-panel" id="form-panel"></div>
+      <div class="result-panel" id="result-panel">
+        <div class="empty" id="empty">
+          <div class="empty-card">
+            <span class="em"><svg class="icon" style="width:20px;height:20px"><use href="#i-grid"/></svg></span>
+            <b>选择一个插件开始</b>
+            <p>左侧是五个预留能力：照片重建、文字/语音平面图、海报识别、商品建模、在线授权家具库。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <aside class="side" aria-label="系统状态">
+    <section class="side-card">
+      <h2>许可摘要</h2>
+      <div class="big" id="license-big">—</div>
+      <div class="sub" id="license-sub">正在读取许可清单…</div>
+      <div class="kv"><span>可商用</span><b id="license-commercial">—</b></div>
+      <div class="kv"><span>在线模型</span><b id="license-remote">—</b></div>
+      <button class="btn" id="open-licenses-2" type="button">查看全部许可</button>
+    </section>
+    <section class="side-card">
+      <h2>更新通道</h2>
+      <div class="sub" id="update-notes">尚未检查更新。</div>
+      <div class="kv"><span>当前版本</span><b id="update-current">0.4.0</b></div>
+      <div class="kv"><span>最新版本</span><b id="update-latest">—</b></div>
+      <button class="btn" id="check-update-2" type="button">检查更新</button>
+    </section>
+    <section class="side-card">
+      <h2>平台</h2>
+      <div class="platform-chips">
+        <span>Windows</span><span>macOS</span><span>Linux</span><span>iOS</span><span>Android</span><span>HarmonyOS</span><span>平板</span>
+      </div>
+      <p class="sub" style="margin-top:8px">Web/PWA 一套代码；桌面可用 Tauri 打包，移动端可用 Capacitor 或鸿蒙 ArkWeb 外壳。安装后离线缓存界面，素材仍按需联网。</p>
+    </section>
+  </aside>
+</main>
+
+<dialog id="license-dialog" aria-labelledby="license-title">
+  <div class="dialog-in">
+    <div class="dialog-head">
+      <div><p class="eyebrow">素材合规</p><h2 id="license-title">许可清单</h2></div>
+      <button class="icon-btn" type="button" data-close="license-dialog" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="seg" role="group" aria-label="许可类型筛选" style="margin-bottom:8px">
+      <button type="button" data-license-kind="all" aria-pressed="true">全部</button>
+      <button type="button" data-license-kind="asset" aria-pressed="false">家具</button>
+      <button type="button" data-license-kind="material" aria-pressed="false">材质</button>
+      <button type="button" data-license-kind="remote" aria-pressed="false">在线</button>
+    </div>
+    <table class="license-table">
+      <thead><tr><th style="width:30%">名称 / ID</th><th style="width:28%">许可</th><th style="width:22%">来源</th><th style="width:20%">商用</th></tr></thead>
+      <tbody id="license-rows"><tr><td colspan="4">正在加载…</td></tr></tbody>
+    </table>
+  </div>
+</dialog>
+
+<dialog id="token-dialog" aria-labelledby="token-title">
+  <form class="dialog-in" id="token-form">
+    <div class="dialog-head">
+      <div><p class="eyebrow">服务端保护</p><h2 id="token-title">API 令牌</h2></div>
+      <button class="icon-btn" type="button" data-close="token-dialog" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <p style="font-size:10.5px;line-height:1.55;color:var(--ink-3)">如果服务端设置了 <code>DESIGN_API_TOKEN</code>，写入接口需要携带 Bearer 令牌。令牌只保存在当前标签页。</p>
+    <label for="api-token">令牌</label>
+    <input id="api-token" type="password" autocomplete="off" placeholder="Bearer 令牌">
+    <div class="dialog-actions">
+      <button class="btn" type="button" id="token-clear">清除</button>
+      <button class="btn btn-primary" type="submit">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h4l2-2h4l2 2h4v11H4V8z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 01-.6-7.95A6 6 0 0118 9.5 3.5 3.5 0 0117 18H7z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 6.3M20 5v6h-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17h0"/></symbol>
+  <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M4 12V8a2 2 0 012-2h12a2 2 0 012 2v4M3 12h18v5H3zM5 17v2M19 17v2"/></symbol>
+  <symbol id="i-chair" viewBox="0 0 24 24"><path d="M7 11V6a2 2 0 012-2h6a2 2 0 012 2v5M6 11h12v4H6zM8 15v4M16 15v4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h7l5 5v13H6V3zM13 3v5h5"/></symbol>
+</svg>
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtBytes=n=>n>=1048576?(n/1048576).toFixed(2)+" MB":n>=1024?(n/1024).toFixed(0)+" KB":n+" B";
+const safeHttpUrl=value=>/^https?:\/\//i.test(String(value||""))?String(value):"";
+const CAP_LABELS={
+  plan_from_description:"文字 / 语音平面图",
+  plan_from_image:"海报 / 手绘识别",
+  product_to_model:"商品图 / 型号建模",
+  capture_to_asset:"照片 → 3D 高斯",
+  asset_provider:"在线授权家具库",
+  brand_sourcing:"品牌选品与建模请求"
+};
+const PLUGIN_ORDER=["plan-from-description","plan-from-image","product-to-model","capture-to-asset","licensed-asset-provider"];
+const state={
+  plugins:[],
+  active:null,
+  result:null,
+  pending:null,
+  files:[],
+  answers:{},
+  remote:[],
+  licenseEntries:[],
+  licenseKind:"all",
+  installPrompt:null,
+  currentVersion:"0.4.0"
+};
+let toastTimer=0;
+function toast(text){
+  const el=$("#toast"); el.textContent=text; el.dataset.show="1";
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.dataset.show="0",3800);
+}
+/* PWA 更新提示：仅当 Service Worker 更新接管时出现；首次安装的 clients.claim() 不提示 */
+function showUpdateNotice(){
+  if($("#update-toast")) return;
+  const btn=document.createElement("button");
+  btn.type="button"; btn.id="update-toast"; btn.className="update-toast"; btn.title="刷新页面以加载新版本";
+  btn.innerHTML='<svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>新版本已就绪 · 点击刷新</span>';
+  btn.addEventListener("click",()=>{ btn.disabled=true; btn.setAttribute("aria-busy","true"); location.reload(); });
+  document.body.appendChild(btn);
+}
+function setupSwUpdateNotice(){
+  if(!("serviceWorker" in navigator)) return;
+  const sw=navigator.serviceWorker;
+  let awaitingFirstClaim=!sw.controller;
+  sw.addEventListener("controllerchange",()=>{ if(awaitingFirstClaim){ awaitingFirstClaim=false; return; } showUpdateNotice(); });
+  sw.register("/sw.js").then(reg=>{
+    reg.addEventListener("updatefound",()=>{
+      const worker=reg.installing; if(!worker) return;
+      worker.addEventListener("statechange",()=>{ if(worker.state==="installed" && sw.controller) showUpdateNotice(); });
+    });
+    if(reg.waiting && sw.controller) showUpdateNotice();
+  }).catch(()=>{});
+}
+function token(){ return sessionStorage.getItem("zx-api-token")||""; }
+async function api(path,opts={}){
+  const headers=Object.assign({},opts.headers||{});
+  if(opts.body) headers["Content-Type"]="application/json";
+  if(token()) headers["Authorization"]="Bearer "+token();
+  const res=await fetch(path,Object.assign({},opts,{headers}));
+  if(res.status===401){
+    $("#token-dialog").showModal();
+    throw new Error("需要 API 令牌");
+  }
+  if(!res.ok){
+    let detail="";
+    try{ detail=await res.text(); }catch(_){}
+    throw new Error("HTTP "+res.status+(detail?" · "+detail.slice(0,160):""));
+  }
+  return res.json();
+}
+/* ---------- plugin list ---------- */
+function pluginById(id){ return state.plugins.find(p=>p.id===id); }
+function capabilityLabel(cap){ return CAP_LABELS[cap]||cap; }
+function shortLicense(label){
+  const short={"Project-Internal-1.0":"内部许可","User-Provided-1.0":"用户提供","CC0-1.0 / CC-BY-4.0":"CC0 / CC-BY"};
+  return short[label]||label;
+}
+function renderPlugins(){
+  const list=state.plugins.slice().sort((a,b)=>{
+    const ai=PLUGIN_ORDER.indexOf(a.id), bi=PLUGIN_ORDER.indexOf(b.id);
+    return (ai<0?99:ai)-(bi<0?99:bi);
+  });
+  $("#plugin-count").textContent=state.plugins.length+" 个";
+  $("#plugin-list").innerHTML=list.map(p=>{
+    const cap=(p.capabilities||[])[0]||"";
+    return '<button class="plugin" type="button" data-plugin="'+esc(p.id)+'" aria-current="'+(state.active===p.id)+'">'+
+      '<span class="plugin-icon"><svg class="icon"><use href="#'+pluginIcon(p.id)+'"/></svg></span>'+
+      '<span><b>'+esc(p.name)+'</b><small>'+esc(capabilityLabel(cap))+'</small>'+
+      '<span class="mini-badge">'+(p.provider_required?"provider":"可离线")+' · '+esc(shortLicense(p.license))+'</span></span>'+
+    '</button>';
+  }).join("");
+}
+function pluginIcon(id){
+  if(id==="capture-to-asset") return "i-camera";
+  if(id==="plan-from-description") return "i-mic";
+  if(id==="plan-from-image") return "i-image";
+  if(id==="product-to-model") return "i-box";
+  if(id==="licensed-asset-provider") return "i-cloud";
+  return "i-grid";
+}
+function selectPlugin(id){
+  state.active=id; state.result=null; state.pending=null; state.files=[]; state.answers={};
+  const p=pluginById(id);
+  if(!p) return;
+  renderPlugins();
+  $("#plugin-name").textContent=p.name;
+  $("#plugin-desc").textContent=p.description;
+  $("#plugin-cap").textContent=(p.capabilities||[]).map(capabilityLabel).join(" · ");
+  $("#plugin-badges").innerHTML=
+    '<span class="badge '+(p.provider_required?"warn":"ok")+'">'+(p.provider_required?"需要 provider":"可离线")+'</span>'+
+    '<span class="badge">'+esc(p.license)+'</span>'+
+    ((p.capabilities||[]).map(c=>'<span class="badge">'+esc(capabilityLabel(c))+'</span>').join(""));
+  renderForm(p);
+  showEmpty(p);
+  if(id==="licensed-asset-provider") loadRemote("");
+}
+function showEmpty(p){
+  $("#result-panel").innerHTML='<div class="empty"><div class="empty-card">'+
+    '<span class="em"><svg class="icon" style="width:20px;height:20px"><use href="#'+pluginIcon(p.id)+'"/></svg></span>'+
+    '<b>'+esc(p.name)+'</b><p>'+esc(p.description)+'</p>'+
+    (p.provider_hint?'<p class="mono" style="font-size:11.5px;color:var(--ink-3)">'+esc(p.provider_hint)+'</p>':'')+
+    '</div></div>';
+}
+/* ---------- forms ---------- */
+function renderForm(p){
+  const id=p.id;
+  if(id==="plan-from-description"){
+    $("#form-panel").innerHTML=
+      '<h2>输入需求</h2>'+
+      '<label for="plan-text">面积、房间、朝向、入户、水电燃气</label>'+
+      '<textarea id="plan-text" placeholder="例如：90 平方米两室，朝南，入户在西侧，水管在东侧，配电箱在玄关，燃气在厨房">90 平方米两室，朝南，入户在西侧，水管在东侧，配电箱在玄关，燃气在厨房</textarea>'+
+      '<p class="hint">缺少朝向/入户/水电位置时会逐项追问；生成 3 套区域划分供选择。语音输入由浏览器语音识别提供，音频是否上传取决于浏览器实现。</p>'+
+      '<div class="actions"><button class="btn" type="button" id="voice-plan"><svg class="icon"><use href="#i-mic"/></svg>语音输入</button><button class="btn btn-primary" type="button" id="run-plan"><svg class="icon"><use href="#i-mic"/></svg>生成平面图</button></div>';
+  }else if(id==="plan-from-image"){
+    $("#form-panel").innerHTML=
+      '<h2>上传平面图</h2>'+
+      '<label class="file-drop" for="plan-image"><svg class="icon" style="width:20px;height:20px"><use href="#i-image"/></svg><b>选择海报户型图 / 手绘平面图</b><span>PNG / JPG / WEBP，不超过 8 MB</span></label>'+
+      '<input class="sr" id="plan-image" type="file" accept="image/png,image/jpeg,image/webp">'+
+      '<div class="file-preview" id="plan-preview"></div>'+
+      '<label for="plan-known-width">已知总宽 mm（可选）</label>'+
+      '<input id="plan-known-width" type="number" min="1000" max="50000" step="10" placeholder="例如 10800">'+
+      '<p class="hint">图纸没有比例时会追问总宽；不会把像素直接当成毫米。</p>'+
+      '<div class="actions"><button class="btn btn-primary" type="button" id="run-image"><svg class="icon"><use href="#i-image"/></svg>识别并生成</button></div>';
+  }else if(id==="product-to-model"){
+    $("#form-panel").innerHTML=
+      '<h2>商品图或型号</h2>'+
+      '<div class="seg" role="group" aria-label="输入方式" style="margin-bottom:8px">'+
+        '<button type="button" data-product-mode="image" aria-pressed="true">商品图</button>'+
+        '<button type="button" data-product-mode="model" aria-pressed="false">型号 / 尺寸</button>'+
+      '</div>'+
+      '<div id="product-image-block">'+
+        '<label class="file-drop" for="product-image"><svg class="icon" style="width:20px;height:20px"><use href="#i-image"/></svg><b>商品截图 / 家电照片 / 材质实拍</b><span>PNG / JPG / WEBP，不超过 8 MB</span></label>'+
+        '<input class="sr" id="product-image" type="file" accept="image/png,image/jpeg,image/webp">'+
+        '<div class="file-preview" id="product-preview"></div>'+
+      '</div>'+
+      '<div id="product-model-block" hidden>'+
+        '<label for="product-model">品牌型号</label><input id="product-model" type="text" placeholder="例如 海尔 BCD-501WGHFD14S9U1">'+
+      '</div>'+
+      '<label for="product-category">类别</label>'+
+      '<select id="product-category"><option value="">自动识别</option><option value="sofa">沙发</option><option value="bed">床</option><option value="table">桌</option><option value="wardrobe">柜</option><option value="fridge">冰箱</option><option value="washer">洗衣机</option><option value="material">木板 / 材质</option><option value="appliance">其他家电</option></select>'+
+      '<div class="row-3"><label>宽 mm<input id="product-w" type="number" min="10" max="10000" placeholder="2100"></label><label>深 mm<input id="product-d" type="number" min="10" max="10000" placeholder="900"></label><label>高 mm<input id="product-h" type="number" min="10" max="10000" placeholder="780"></label></div>'+
+      '<p class="hint">图片/型号只用于提取可见特征；尺寸缺失时按类别默认值生成，结果会标注“需复核”。</p>'+
+      '<div class="actions"><button class="btn btn-primary" type="button" id="run-product"><svg class="icon"><use href="#i-box"/></svg>生成模型</button></div>';
+  }else if(id==="capture-to-asset"){
+    $("#form-panel").innerHTML=
+      '<h2>环绕照片</h2>'+
+      '<label class="file-drop" for="capture-images"><svg class="icon" style="width:20px;height:20px"><use href="#i-camera"/></svg><b>选择 3–8 张环绕照片</b><span>正面、侧面、背面或俯视；PNG / JPG / WEBP</span></label>'+
+      '<input class="sr" id="capture-images" type="file" accept="image/png,image/jpeg,image/webp" multiple>'+
+      '<div class="file-preview" id="capture-preview"></div>'+
+      '<label for="capture-name">名称</label><input id="capture-name" type="text" placeholder="例如 客厅主沙发">'+
+      '<div class="row-3"><label>宽 mm<input id="capture-w" type="number" min="10" max="10000" value="2000"></label><label>深 mm<input id="capture-d" type="number" min="10" max="10000" value="900"></label><label>高 mm<input id="capture-h" type="number" min="10" max="10000" value="780"></label></div>'+
+      '<p class="hint">未配置 3DGS provider 时会保存缩略图、尺寸和占位几何，并明确标注；配置公网 provider 后可生成真实高斯模型。</p>'+
+      '<div class="actions"><button class="btn btn-primary" type="button" id="run-capture"><svg class="icon"><use href="#i-camera"/></svg>生成家具资产</button></div>';
+  }else if(id==="licensed-asset-provider"){
+    $("#form-panel").innerHTML=
+      '<h2>检索在线家具</h2>'+
+      '<label for="asset-query">关键词</label><input id="asset-query" type="text" placeholder="沙发 / chair / 天鹅绒">'+
+      '<label for="asset-category">类别</label><select id="asset-category"><option value="">全部</option><option value="sofa">沙发</option><option value="chair">椅子</option></select>'+
+      '<p class="hint">模型不下载到项目素材目录；浏览器按需加载并缓存，CC BY 资产保留作者署名。</p>'+
+      '<div class="actions"><button class="btn btn-primary" type="button" id="run-assets"><svg class="icon"><use href="#i-cloud"/></svg>检索</button></div>';
+  }else if(id==="brand-sourcing"){
+    $("#form-panel").innerHTML=
+      '<h2>按品牌 / 型号选品</h2>'+
+      '<div class="row-3"><label>品牌<input id="sourcing-brand" type="text" placeholder="源氏木语 / 顾家 / 圣象"></label><label>型号<input id="sourcing-model" type="text" placeholder="H314R01 / BY.700"></label><label>品类<select id="sourcing-category"><option value="">不限</option><option value="沙发">沙发</option><option value="餐桌">餐桌</option><option value="茶几">茶几</option><option value="床">床</option><option value="衣柜">衣柜</option><option value="地板">地板</option></select></label></div>'+
+      '<label for="sourcing-keyword">关键词（可选）</label><input id="sourcing-keyword" type="text" placeholder="胡桃木 / 岩板 / 人字拼">'+
+      '<div class="row-3"><label>预算上限（元）<input id="sourcing-budget" type="number" min="1" step="1" placeholder="不限"></label><label>返回上限<input id="sourcing-limit" type="number" min="1" max="50" value="10"></label><label>建模请求<select id="sourcing-modeling"><option value="0">仅搜索选品</option><option value="1">同时登记建模请求</option></select></label></div>'+
+      '<p class="hint">本地为 2026-12-22 公开检索快照（家具 13 / 地板 8）；只返回带来源、价格类型、置信度与授权状态的参考信息，不抓取淘宝/京东受限页面。登记建模请求只入队，未配置厂商 GLB / 摄影测量 / 3DGS provider 时不会生成真实 3D 模型。</p>'+
+      '<div class="actions"><button class="btn btn-primary" type="button" id="run-sourcing"><svg class="icon"><use href="#i-grid"/></svg>搜索选品</button></div>';
+  }
+}
+/* ---------- file helpers ---------- */
+function readDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    if(file.size>8*1024*1024){ reject(new Error("文件超过 8 MB")); return; }
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result));
+    reader.onerror=()=>reject(new Error("读取文件失败"));
+    reader.readAsDataURL(file);
+  });
+}
+function renderPreview(target,files){
+  const el=$(target);
+  if(!el) return;
+  el.innerHTML=files.slice(0,4).map((f,i)=>'<img src="'+f.data+'" alt="预览 '+(i+1)+'">').join("")+
+    (files.length>4?'<span class="more">+'+(files.length-4)+'</span>':'');
+}
+function startVoiceInput(){
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition){ toast("当前浏览器不支持语音识别；Chrome/Edge 可试用，或直接输入文字。"); return; }
+  const button=$("#voice-plan");
+  if(button.disabled) return;
+  const recognition=new Recognition();
+  recognition.lang="zh-CN";
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+  recognition.onstart=()=>{ button.disabled=true; button.textContent="聆听中…"; };
+  recognition.onresult=(event)=>{
+    const text=Array.from(event.results).map(result=>result[0].transcript).join("");
+    const input=$("#plan-text");
+    if(text){ input.value=(input.value?input.value+" ":"")+text; input.focus(); }
+  };
+  recognition.onerror=(event)=>toast("语音识别失败："+(event.error||"未知错误"));
+  recognition.onend=()=>{ button.disabled=false; button.innerHTML='<svg class="icon"><use href="#i-mic"/></svg>语音输入'; };
+  try{ recognition.start(); }catch(err){ toast("语音识别无法启动："+err.message); }
+}
+/* ---------- run ---------- */
+function setResultLoading(text){
+  $("#result-panel").innerHTML='<div class="loading"><span class="spinner"></span><span>'+esc(text)+'</span></div>';
+}
+async function runPlugin(id,payload,answers){
+  setResultLoading("正在执行 · "+id);
+  try{
+    const body={payload:Object.assign({},payload,answers?{answers}:{})};
+    const result=await api("/v1/plugins/"+encodeURIComponent(id)+"/run",{method:"POST",body:JSON.stringify(body)});
+    state.result=result;
+    state.planOption=null;
+    if(result.status==="needs_input"){
+      state.pending={id,payload,answers:Object.assign({},answers||{})};
+      renderQuestions(result);
+    }else{
+      state.pending=null;
+      renderResult(result);
+    }
+  }catch(err){
+    $("#result-panel").innerHTML='<div class="empty"><div class="empty-card"><span class="em"><svg class="icon"><use href="#i-alert"/></svg></span><b>执行失败</b><p>'+esc(err.message||err)+'</p><button class="btn" type="button" id="retry-run">重试</button></div></div>';
+    const retry=$("#retry-run"); if(retry) retry.onclick=()=>runPlugin(id,payload,answers);
+    toast(String(err.message||err).slice(0,160));
+  }
+}
+/* ---------- questions ---------- */
+function renderQuestions(result){
+  const questions=result.questions||[];
+  state.answers={};
+  $("#result-panel").innerHTML='<div class="question-card"><h2>还需要确认</h2><p>'+esc(result.output&&result.output.message||"请补充以下信息。")+'</p>'+
+    questions.map(q=>{
+      const opts=(q.options||[]).map(o=>'<button type="button" data-q="'+esc(q.id)+'" data-v="'+esc(o.value)+'" aria-pressed="false">'+esc(o.label)+'</button>').join("");
+      if(q.kind==="choice"){
+        return '<div class="question"><label>'+esc(q.prompt)+'</label><div class="q-options">'+opts+'</div>'+(q.hint?'<p class="hint">'+esc(q.hint)+'</p>':'')+'</div>';
+      }
+      const type=q.kind==="number"?"number":"text";
+      return '<div class="question"><label for="q-'+esc(q.id)+'">'+esc(q.prompt)+'</label><input id="q-'+esc(q.id)+'" type="'+type+'" data-qinput="'+esc(q.id)+'" placeholder="'+(q.hint?esc(q.hint):"")+'"></div>';
+    }).join("")+
+    '<div class="actions"><button class="btn btn-primary" type="button" id="submit-answers">提交确认</button></div></div>';
+  $$(".q-options button").forEach(b=>b.addEventListener("click",()=>{
+    const q=b.dataset.q;
+    $$('.q-options button[data-q="'+q+'"]').forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+    state.answers[q]=b.dataset.v;
+  }));
+  $("#submit-answers").onclick=()=>{
+    $$("[data-qinput]").forEach(input=>{ if(input.value!=="") state.answers[input.dataset.qinput]=input.value; });
+    const missing=questions.filter(q=>q.required&&!state.answers[q.id]);
+    if(missing.length){ toast("还需要填写："+missing.map(q=>q.prompt).join("；")); return; }
+    if(state.pending) runPlugin(state.pending.id,state.pending.payload,state.answers);
+  };
+}
+/* ---------- result rendering ---------- */
+function renderResult(result){
+  const id=result.plugin_id;
+  if(result.status==="needs_provider"){
+    $("#result-panel").innerHTML='<div class="empty"><div class="empty-card"><span class="em"><svg class="icon"><use href="#i-cloud"/></svg></span><b>需要配置 provider</b><p>'+esc(result.output&&result.output.message||"该能力需要外部模型。")+'</p><p class="mono" style="font-size:11.5px">'+esc(result.output&&result.output.provider_hint||"")+'</p></div></div>';
+    return;
+  }
+  if(result.status==="failed"){
+    $("#result-panel").innerHTML='<div class="empty"><div class="empty-card"><span class="em"><svg class="icon"><use href="#i-alert"/></svg></span><b>执行失败</b><p>'+esc(result.output&&result.output.error||"未知错误")+'</p></div></div>';
+    return;
+  }
+  if(id==="licensed-asset-provider"){ renderRemote(result.output); return; }
+  if(id==="brand-sourcing"){ renderSourcingResult(result); return; }
+  if(result.output&&result.output.plan){ renderPlanResult(result); return; }
+  if(result.output&&result.output.asset){ renderAssetResult(result); return; }
+  $("#result-panel").innerHTML='<div class="empty"><div class="empty-card"><b>完成</b><p>'+esc(JSON.stringify(result.output||{}).slice(0,300))+'</p></div></div>';
+}
+function renderPlanResult(result){
+  const output=result.output||{};
+  const plan=output.plan;
+  const options=output.options||[];
+  if(!plan){ $("#result-panel").innerHTML='<div class="empty"><div class="empty-card"><b>没有平面图</b></div></div>'; return; }
+  const selected=Number.isInteger(state.planOption)?options[state.planOption]:null;
+  const current=selected?Object.assign({},plan,{rooms:selected.rooms}):plan;
+  const orientationText=plan.orientation&&plan.orientation!=="unspecified"?sideLabel(plan.orientation)+"向":"朝向未指定";
+  const entryText=plan.entry&&plan.entry!=="unspecified"?"入户 "+sideLabel(plan.entry)+"侧":"入户未指定";
+  $("#result-panel").innerHTML=
+    '<div class="plan-card"><div class="plan-toolbar"><b>'+esc(plan.area_m2+" ㎡ · "+plan.width_mm+" × "+plan.depth_mm+" mm")+'</b><span>'+esc(orientationText+" · "+entryText+" · 比例示意")+'</span></div>'+planSvg(current,false)+'</div>'+
+    (options.length?'<div class="option-grid">'+options.map((o,i)=>
+      '<button class="option" type="button" data-option="'+i+'" aria-pressed="'+(state.planOption===i)+'">'+
+        '<span class="thumb">'+planSvg(Object.assign({},plan,{rooms:o.rooms}),true)+'</span><b>'+esc(o.label)+'</b><small>'+esc(o.description)+'</small><span class="score">参考分 '+esc(String(o.score))+'</span>'+
+      '</button>').join("")+'</div>':'')+
+    '<div class="detail">'+
+      '<div class="detail-card"><h3>房间表</h3>'+roomTable(current.rooms||[])+'</div>'+
+      '<div class="detail-card"><h3>假设与提醒</h3><ul class="note-list">'+((plan.assumptions||[]).concat(result.warnings||[])).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>'+
+    '</div>';
+  $$("[data-option]").forEach(b=>b.onclick=()=>{
+    state.planOption=Number(b.dataset.option);
+    renderPlanResult(result);
+  });
+}
+function roomTable(rooms){
+  return '<table class="room-table"><thead><tr><th>房间</th><th>尺寸 mm</th><th>面积</th></tr></thead><tbody>'+
+    rooms.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.w_mm+" × "+r.d_mm)+'</td><td>'+esc(r.area_m2+" ㎡")+'</td></tr>').join("")+
+    '</tbody></table>';
+}
+function renderAssetResult(result){
+  const output=result.output||{};
+  const asset=output.asset||{};
+  const saved=output.saved_to_library;
+  const confidence=Number(asset.confidence||0);
+  const confidenceText=confidence>0?Math.round(confidence*100)+"%":"未识别";
+  $("#result-panel").innerHTML=
+    '<div class="asset-card"><div class="asset-visual">'+(asset.thumbnail_data_url?'<img src="'+esc(asset.thumbnail_data_url)+'" alt="资产缩略图">':assetSvg(asset))+'</div>'+
+    '<div class="asset-info"><h2>'+esc(asset.name)+'</h2><div class="meta">'+esc(asset.category||"")+' · '+esc(asset.mode||"")+' · '+esc(asset.source||"")+'</div>'+
+      '<div class="dims"><span>W '+esc(String(asset.width_mm))+'</span><span>D '+esc(String(asset.depth_mm))+'</span><span>H '+esc(String(asset.height_mm))+'</span></div>'+
+      '<div class="props">'+
+        '<div class="prop"><span>材质</span><b>'+esc(asset.material||"—")+'</b></div>'+
+        '<div class="prop"><span>置信度</span><b>'+esc(confidenceText)+'</b></div>'+
+        '<div class="prop"><span>许可</span><b>'+esc(asset.license||"—")+'</b></div>'+
+        '<div class="prop"><span>本地库</span><b>'+(saved?"已写入":"未写入")+'</b></div>'+
+      '</div>'+
+      (asset.needs_verification?'<div class="warn-box">'+esc(verificationNote(asset))+'</div>':'')+
+      '<div class="actions"><button class="btn" type="button" id="open-library">查看本地家具库</button></div>'+
+    '</div></div>'+
+    ((result.warnings||[]).length?'<div class="warn-box">'+result.warnings.map(esc).join("<br>")+'</div>':'');
+  $("#open-library").onclick=()=>{ toast("本地家具库文件："+ (output.library_path||"data/runtime/user_assets.json")); };
+}
+function verificationNote(asset){
+  if(asset.mode==="gaussian-splat") return "3D 高斯重建结果仍需复核尺寸、朝向与材质；发布前请人工验收。";
+  if(asset.mode==="placeholder-capture") return "占位资产：未配置 3DGS provider，只保存了照片缩略图、尺寸和占位几何，不是高斯模型。";
+  return "参数化近似 / 识别结果，需人工复核尺寸与材质；不是与原物逐件一致的 CAD 模型。";
+}
+/* ---------- brand sourcing (v0.4.0) ---------- */
+function sourcingPrice(c){
+  if(c.price_cny==null) return "价格待确认";
+  const kind={internal_purchase_price:"内购价",snapshot_price:"快照价",public_list_price:"公开价"}[c.price_type]||c.price_type||"参考价";
+  return "¥"+Number(c.price_cny).toLocaleString("zh-CN")+"（"+kind+"）";
+}
+function sourcingDims(c){
+  const d=c.dimensions_mm;
+  if(d&&d.width&&d.depth&&d.height) return Math.round(d.width)+" × "+Math.round(d.depth)+" × "+Math.round(d.height)+" mm";
+  if(c.specifications&&typeof c.specifications==="object"){
+    const spec=Object.values(c.specifications).filter(v=>typeof v==="string"&&/\d/.test(v)).slice(0,2).join(" · ");
+    if(spec) return spec;
+  }
+  return "尺寸待确认";
+}
+function renderSourcingResult(result){
+  const output=result.output||{};
+  const candidates=Array.isArray(output.candidates)?output.candidates:[];
+  const requests=Array.isArray(output.model_requests)?output.model_requests:[];
+  const summary=output.summary||output.message||"";
+  if(!candidates.length){
+    $("#result-panel").innerHTML='<div class="empty"><div class="empty-card"><span class="em"><svg class="icon" style="width:20px;height:20px"><use href="#i-grid"/></svg></span><b>未找到匹配候选</b><p>'+esc(summary||"可放宽品牌 / 型号 / 品类条件，或配置外部搜索连接器。")+'</p><p class="hint">未生成任何 3D 模型。</p></div></div>';
+    return;
+  }
+  const cards=candidates.map(c=>{
+    const tagClass=/未核验|redirected|unreachable/.test(String(c.provenance)+" "+String(c.verification_status))?"warn":"ok";
+    const notes=(Array.isArray(c.notes)?c.notes:[]).slice(0,2).map(n=>'<li>'+esc(n)+'</li>').join("");
+    const link=c.source_url?'<a class="btn" href="'+esc(c.source_url)+'" target="_blank" rel="noopener noreferrer">查看来源</a>':"";
+    return '<div class="detail-card" data-candidate="'+esc(c.id)+'" style="margin-bottom:10px">'+
+      '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">'+
+        '<div><b>'+esc(c.title)+'</b><div class="meta">'+esc([c.brand,c.model_code,c.category].filter(Boolean).join(" · "))+'</div></div>'+
+        '<span class="badge '+tagClass+'">'+esc(c.provenance==="external_search_unverified"?"外部搜索未核验":"公开检索快照")+'</span>'+
+      '</div>'+
+      '<div class="dims"><span>'+esc(sourcingPrice(c))+'</span><span>'+esc(sourcingDims(c))+'</span></div>'+
+      '<div class="props">'+
+        '<div class="prop"><span>材质 / 颜色</span><b>'+esc([c.material,c.color].filter(Boolean).join(" / ")||"—")+'</b></div>'+
+        '<div class="prop"><span>来源平台</span><b>'+esc(c.source_platform||"—")+'</b></div>'+
+        '<div class="prop"><span>置信度</span><b>'+esc(Math.round(Number(c.confidence||0)*100)+"%")+'</b></div>'+
+        '<div class="prop"><span>3D 资产</span><b>'+esc(c.asset_status==="not_modeled"?"未建模（需授权 GLB 或重建 provider）":String(c.asset_status||"—"))+'</b></div>'+
+      '</div>'+
+      (notes?'<ul class="note-list">'+notes+'</ul>':'')+
+      '<div class="actions">'+link+'</div>'+
+    '</div>';
+  }).join("");
+  const reqBlock=requests.length?'<div class="warn-box">已登记 '+requests.length+' 条建模请求（状态：'+esc(Array.from(new Set(requests.map(r=>r.status))).join(" / "))+'）。仅入队，当前未生成真实 3D 模型；需厂商 GLB 导入并审核，或配置摄影测量 / 3DGS provider。</div>':'';
+  $("#result-panel").innerHTML=
+    '<div class="sourcing-result" style="display:flex;flex-direction:column;gap:10px;min-width:0">'+
+      '<div class="detail-card"><h3>选品结果 · '+candidates.length+' 个候选</h3><p class="hint">'+esc(summary)+'</p>'+
+      '<p class="hint">以上为公开检索参考信息（快照 2026-12-22），价格 / 库存会变；商品图片与 3D 模型版权归商家，需授权后才能入库渲染。</p>'+reqBlock+'</div>'+
+      cards+
+    '</div>';
+}
+/* ---------- remote assets ---------- */
+async function loadRemote(query,category){
+  setResultLoading("正在检索授权家具库…");
+  try{
+    const params=new URLSearchParams();
+    if(query) params.set("query",query);
+    if(category) params.set("category",category);
+    const data=await api("/v1/assets/remote?"+params.toString());
+    state.remote=data.assets||[];
+    renderRemote(data);
+  }catch(err){
+    $("#result-panel").innerHTML='<div class="empty"><div class="empty-card"><b>检索失败</b><p>'+esc(err.message||err)+'</p></div></div>';
+  }
+}
+function renderRemote(data){
+  const assets=data.assets||[];
+  $("#result-panel").innerHTML=
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px"><span class="mono" style="font-size:11.5px;color:var(--ink-3)">'+assets.length+' 件 · 在线按需加载</span><span class="mono" style="font-size:11.5px;color:var(--ink-3)">不写入项目目录</span></div>'+
+    (assets.length?'<div class="remote-grid">'+assets.map(a=>
+      '<div class="remote-card"><div class="remote-visual"><svg class="icon"><use href="#'+(a.category==="sofa"?"i-sofa":"i-chair")+'"/></svg></div>'+
+      '<div class="remote-body"><b>'+esc(a.name)+'</b><small>'+esc(a.license_label||a.license)+' · '+fmtBytes(a.size_bytes||0)+'</small>'+
+      '<p>'+esc(a.attribution||a.source||"")+'</p>'+
+      '<div class="remote-actions"><a class="btn" href="/assets/remote-assets.html" target="_blank" rel="noopener">在线预览</a>'+
+      (safeHttpUrl(a.url)?'<a class="btn" href="'+esc(safeHttpUrl(a.url))+'" target="_blank" rel="noopener">来源</a>':'')+'</div></div></div>').join("")+'</div>'
+      :'<div class="empty"><div class="empty-card"><b>没有匹配资产</b><p>试试「沙发」「chair」或切换类别。</p></div></div>')+
+    '<div class="warn-box">在线模型由 CDN 流式加载；浏览器缓存可在设置中清除。CC BY 资产必须保留作者署名。</div>';
+}
+/* ---------- svg helpers ---------- */
+function sideLabel(value){
+  return ({north:"北",south:"南",east:"东",west:"西"}[value]||value||"未指定");
+}
+function planSvg(plan,mini){
+  const W=Number(plan.width_mm)||10000, D=Number(plan.depth_mm)||8000;
+  const pad=mini?260:650;
+  const vb=(-pad)+" "+(-pad)+" "+(W+pad*2)+" "+(D+pad*2);
+  const colors={living:"#f3eee2",dining:"#f3eee2",master:"#f0ede6",second:"#f0ede6",kitchen:"#edf0ea",bath:"#e8eef0",balcony:"#eef1e8",courtyard:"#eef1e8"};
+  const rooms=(plan.rooms||[]).map(r=>{
+    const cx=r.x_mm+r.w_mm/2, cy=r.y_mm+r.d_mm/2;
+    const labelSize=Math.max(160,Math.min(360,Math.floor(r.w_mm/Math.max(2,Array.from(r.name).length)*0.78)));
+    const showArea=!mini && r.w_mm>=1400 && r.d_mm>=1100;
+    return '<rect x="'+r.x_mm+'" y="'+r.y_mm+'" width="'+r.w_mm+'" height="'+r.d_mm+'" fill="'+(colors[r.type]||"#f2f0ea")+'" stroke="#59646a" stroke-width="18" vector-effect="non-scaling-stroke"/>'+
+      (mini?'':'<text x="'+cx+'" y="'+(cy+(showArea?-20:labelSize*0.35))+'" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="'+labelSize+'" font-weight="600" fill="#394246">'+esc(r.name)+'</text>'+
+      (showArea?'<text x="'+cx+'" y="'+(cy+230)+'" text-anchor="middle" font-family="monospace" font-size="210" fill="#5f6a6e">'+esc(r.area_m2)+' ㎡</text>':''));
+  }).join("");
+  const outer='<rect x="0" y="0" width="'+W+'" height="'+D+'" fill="none" stroke="#2b3236" stroke-width="'+(mini?80:120)+'" vector-effect="non-scaling-stroke"/>';
+  const openings=(plan.openings||[]).map(o=>{
+    const horizontal=o.side==="north"||o.side==="south";
+    const span=horizontal?W:D;
+    const a=Math.max(0,o.offset_mm-o.width_mm/2), b=Math.min(span,o.offset_mm+o.width_mm/2);
+    if(horizontal){
+      const y=o.side==="north"?0:D;
+      const gap='<line x1="'+a+'" y1="'+y+'" x2="'+b+'" y2="'+y+'" stroke="#f5f4ef" stroke-width="'+(mini?120:220)+'" vector-effect="non-scaling-stroke"/>';
+      if(o.type==="entry") return gap+'<path d="M'+(a+20)+' '+y+'L'+(a+20)+' '+(y+(o.side==="north"?-260:260))+'M'+(a+20)+' '+y+'L'+(b-20)+' '+y+'" stroke="#d96b5b" stroke-width="45" vector-effect="non-scaling-stroke" fill="none"/>';
+      return gap+'<line x1="'+a+'" y1="'+(y-40)+'" x2="'+b+'" y2="'+(y-40)+'" stroke="#7b868a" stroke-width="20" vector-effect="non-scaling-stroke"/><line x1="'+a+'" y1="'+(y+40)+'" x2="'+b+'" y2="'+(y+40)+'" stroke="#7b868a" stroke-width="20" vector-effect="non-scaling-stroke"/>';
+    }
+    const x=o.side==="west"?0:W;
+    const gap='<line x1="'+x+'" y1="'+a+'" x2="'+x+'" y2="'+b+'" stroke="#f5f4ef" stroke-width="'+(mini?120:220)+'" vector-effect="non-scaling-stroke"/>';
+    if(o.type==="entry") return gap+'<path d="M'+x+' '+(a+20)+'L'+(x+(o.side==="west"?260:-260))+' '+(a+20)+'" stroke="#d96b5b" stroke-width="45" vector-effect="non-scaling-stroke" fill="none"/>';
+    return gap+'<line x1="'+(x-40)+'" y1="'+a+'" x2="'+(x-40)+'" y2="'+b+'" stroke="#7b868a" stroke-width="20" vector-effect="non-scaling-stroke"/><line x1="'+(x+40)+'" y1="'+a+'" x2="'+(x+40)+'" y2="'+b+'" stroke="#7b868a" stroke-width="20" vector-effect="non-scaling-stroke"/>';
+  }).join("");
+  const annot=mini?"":(
+    '<g transform="translate('+(W-260)+' '+(-260)+')"><circle r="200" fill="none" stroke="#5f6a6e" stroke-width="20" vector-effect="non-scaling-stroke"/><path d="M0 -140L60 100L0 55L-60 100Z" fill="#3c4548"/><text y="-260" text-anchor="middle" font-family="monospace" font-size="160" fill="#5f6a6e">N</text></g>'+
+    '<g transform="translate(-520 '+(D+380)+')"><rect width="1000" height="100" fill="#3c4548"/><rect x="1000" width="1000" height="100" fill="none" stroke="#3c4548" stroke-width="20"/><rect x="2000" width="1000" height="100" fill="#3c4548"/><text x="0" y="300" font-family="monospace" font-size="150" fill="#5f6a6e">0</text><text x="1000" y="300" text-anchor="middle" font-family="monospace" font-size="150" fill="#5f6a6e">1</text><text x="2000" y="300" text-anchor="middle" font-family="monospace" font-size="150" fill="#5f6a6e">2</text><text x="3000" y="300" font-family="monospace" font-size="150" fill="#5f6a6e">3 m</text></g>'
+  );
+  return '<svg viewBox="'+vb+'" role="img" aria-label="平面图方案">'+outer+rooms+openings+annot+'</svg>';
+}
+function assetSvg(asset){
+  const w=Number(asset.width_mm)||1200,h=Number(asset.height_mm)||750;
+  const ratio=Math.max(.35,Math.min(2.6,h/w));
+  const VW=600,VH=Math.round(600*ratio);
+  const fill=/^#[0-9a-f]{6}$/i.test(asset.finish||"")?asset.finish:"#b8b0a2";
+  const cat=asset.category||"furniture";
+  let body="";
+  if(cat==="sofa"||cat==="armchair"){
+    body='<rect x="90" y="'+(VH*0.32)+'" width="420" height="'+(VH*0.52)+'" rx="18" fill="'+fill+'" stroke="#59646a" stroke-width="3"/><rect x="70" y="'+(VH*0.22)+'" width="460" height="'+(VH*0.18)+'" rx="12" fill="'+fill+'" stroke="#59646a" stroke-width="3"/>';
+  }else if(cat==="bed"){
+    body='<rect x="80" y="'+(VH*0.35)+'" width="440" height="'+(VH*0.55)+'" rx="8" fill="'+fill+'" stroke="#59646a" stroke-width="3"/><rect x="80" y="'+(VH*0.25)+'" width="440" height="'+(VH*0.16)+'" rx="6" fill="'+fill+'" stroke="#59646a" stroke-width="3"/>';
+  }else if(cat==="table"||cat==="chair"){
+    body='<rect x="80" y="'+(VH*0.2)+'" width="440" height="40" rx="4" fill="'+fill+'" stroke="#59646a" stroke-width="3"/><line x1="120" y1="'+(VH*0.28)+'" x2="120" y2="'+(VH*0.92)+'" stroke="#59646a" stroke-width="6"/><line x1="480" y1="'+(VH*0.28)+'" x2="480" y2="'+(VH*0.92)+'" stroke="#59646a" stroke-width="6"/>';
+  }else{
+    body='<rect x="100" y="'+(VH*0.12)+'" width="400" height="'+(VH*0.78)+'" rx="6" fill="'+fill+'" stroke="#59646a" stroke-width="3"/><line x1="300" y1="'+(VH*0.12)+'" x2="300" y2="'+(VH*0.9)+'" stroke="#59646a" stroke-width="2"/>';
+  }
+  return '<svg viewBox="0 0 '+VW+' '+VH+'" role="img" aria-label="家具正立面示意">'+body+'<text x="300" y="'+(VH-14)+'" text-anchor="middle" font-family="monospace" font-size="18" fill="#5f6a6e">'+esc(asset.width_mm+" × "+asset.height_mm+" mm")+'</text></svg>';
+}
+/* ---------- licenses / updates ---------- */
+async function loadLicenseSummary(){
+  try{
+    const data=await api("/v1/licenses/summary");
+    $("#license-total").textContent=data.total+" 条";
+    $("#license-big").textContent=String(data.total);
+    $("#license-sub").textContent="内置家具、材质与在线模型均已登记";
+    $("#license-commercial").textContent=String(data.commercial_use);
+    $("#license-remote").textContent=String((data.by_kind||{}).remote||0);
+  }catch(err){ $("#license-sub").textContent="许可服务不可用"; }
+}
+async function openLicenses(){
+  $("#license-dialog").showModal();
+  try{
+    const data=await api("/v1/licenses/assets");
+    state.licenseEntries=data.assets||[];
+    renderLicenseRows();
+  }catch(err){ $("#license-rows").innerHTML='<tr><td colspan="4">'+esc(err.message||err)+'</td></tr>'; }
+}
+function renderLicenseRows(){
+  const rows=state.licenseEntries.filter(e=>state.licenseKind==="all"||e.kind===state.licenseKind);
+  $("#license-rows").innerHTML=rows.map(e=>'<tr><td><b>'+esc(e.name)+'</b><br><span class="mono" style="font-size:11px;color:var(--ink-3)">'+esc(e.asset_id)+'</span></td><td>'+esc(e.license_label||e.license)+'</td><td>'+esc(e.source||"—")+'</td><td>'+(e.commercial_use?"可商用":"仅本地")+'</td></tr>').join("")||'<tr><td colspan="4">没有条目</td></tr>';
+}
+async function checkUpdate(){
+  $("#update-notes").textContent="正在检查更新…";
+  try{
+    const data=await api("/v1/system/update?current="+encodeURIComponent(state.currentVersion)+"&platform=web");
+    $("#update-latest").textContent=data.latest||"—";
+    $("#update-version").textContent=data.latest||"—";
+    $("#update-notes").textContent=data.update_available?("有新版本 "+(data.latest||"")+"："+(data.notes||"")):(data.notes||"当前已是最新版本。");
+    if(data.update_available&&data.artifact&&data.artifact.url){
+      const a=document.createElement("a"); a.className="btn"; a.href=data.artifact.url; a.target="_blank"; a.rel="noopener"; a.textContent="下载更新";
+      $("#update-notes").appendChild(document.createElement("br")); $("#update-notes").appendChild(a);
+    }
+  }catch(err){ $("#update-notes").textContent="检查失败："+String(err.message||err); }
+}
+/* ---------- events ---------- */
+function bind(){
+  $("#plugin-list").addEventListener("click",e=>{
+    const b=e.target.closest("[data-plugin]"); if(!b) return;
+    selectPlugin(b.dataset.plugin);
+  });
+  $("#open-licenses").addEventListener("click",openLicenses);
+  $("#open-licenses-2").addEventListener("click",openLicenses);
+  $("#check-update").addEventListener("click",checkUpdate);
+  $("#check-update-2").addEventListener("click",checkUpdate);
+  $$("[data-license-kind]").forEach(b=>b.addEventListener("click",()=>{
+    state.licenseKind=b.dataset.licenseKind;
+    $$("[data-license-kind]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+    renderLicenseRows();
+  }));
+  $$("[data-close]").forEach(b=>b.addEventListener("click",()=>{ const d=document.getElementById(b.dataset.close); if(d) d.close(); }));
+  $$("dialog").forEach(d=>d.addEventListener("click",e=>{ if(e.target===d) d.close(); }));
+  $("#open-token").addEventListener("click",()=>{ $("#api-token").value=token(); $("#token-dialog").showModal(); });
+  $("#token-form").addEventListener("submit",e=>{
+    e.preventDefault();
+    const value=$("#api-token").value.trim();
+    if(value) sessionStorage.setItem("zx-api-token",value); else sessionStorage.removeItem("zx-api-token");
+    $("#token-dialog").close();
+    toast(value?"API 令牌已保存":"API 令牌已清除");
+  });
+  $("#token-clear").addEventListener("click",()=>{ sessionStorage.removeItem("zx-api-token"); $("#api-token").value=""; toast("API 令牌已清除"); });
+  $("#install-app").addEventListener("click",async()=>{
+    if(state.installPrompt){ state.installPrompt.prompt(); await state.installPrompt.userChoice; state.installPrompt=null; return; }
+    toast("浏览器菜单 → 安装应用 / 添加到主屏幕");
+  });
+  window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); state.installPrompt=e; });
+  setupSwUpdateNotice();
+  /* delegated form actions */
+  $("#form-panel").addEventListener("click",async e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    if(b.id==="voice-plan"){
+      startVoiceInput();
+    }else if(b.id==="run-plan"){
+      const text=$("#plan-text").value.trim();
+      if(!text){
+        toast("请先描述需求");
+        state.planOption=null;
+        $("#result-panel").innerHTML='<div class="empty"><div class="empty-card"><span class="em"><svg class="icon"><use href="#i-mic"/></svg></span><b>还没有需求描述</b><p>输入面积、朝向、入户和水电位置，或点击“语音输入”。</p></div></div>';
+        return;
+      }
+      runPlugin("plan-from-description",{text});
+    }else if(b.id==="run-image"){
+      const input=$("#plan-image"); if(!input.files.length){ toast("请先选择平面图"); return; }
+      try{
+        const data=await readDataUrl(input.files[0]);
+        const width=$("#plan-known-width").value.trim();
+        const payload={image_data_url:data};
+        if(width) payload.known_width_mm=Number(width);
+        runPlugin("plan-from-image",payload);
+      }catch(err){ toast(err.message); }
+    }else if(b.id==="run-product"){
+      const modeButton=$('.seg button[data-product-mode][aria-pressed="true"]');
+      const mode=modeButton?modeButton.dataset.productMode:"image";
+      const payload={};
+      const cat=$("#product-category").value; if(cat) payload.category=cat;
+      const w=$("#product-w").value, d=$("#product-d").value, h=$("#product-h").value;
+      if(w) payload.width_mm=Number(w); if(d) payload.depth_mm=Number(d); if(h) payload.height_mm=Number(h);
+      if(mode==="model"){ const m=$("#product-model").value.trim(); if(!m&&!cat){ toast("请输入型号或选择类别"); return; } if(m) payload.model_number=m; }
+      else{
+        const input=$("#product-image"); if(!input.files.length&&!cat){ toast("请先选择商品图或选择类别"); return; }
+        if(input.files.length){ try{ payload.image_data_url=await readDataUrl(input.files[0]); }catch(err){ toast(err.message); return; } }
+      }
+      runPlugin("product-to-model",payload);
+    }else if(b.id==="run-capture"){
+      const input=$("#capture-images"); if(!input.files.length){ toast("请先选择环绕照片"); return; }
+      try{
+        const photos=[]; for(const f of Array.from(input.files).slice(0,8)) photos.push(await readDataUrl(f));
+        runPlugin("capture-to-asset",{photos,name:$("#capture-name").value.trim()||"拍摄家具",width_mm:Number($("#capture-w").value)||2000,depth_mm:Number($("#capture-d").value)||900,height_mm:Number($("#capture-h").value)||780});
+      }catch(err){ toast(err.message); }
+    }else if(b.id==="run-assets"){
+      loadRemote($("#asset-query").value.trim(),$("#asset-category").value);
+    }else if(b.id==="run-sourcing"){
+      const payload={};
+      const brand=$("#sourcing-brand").value.trim(); if(brand) payload.brand=brand;
+      const category=$("#sourcing-category").value; if(category) payload.category=category;
+      const modelCode=$("#sourcing-model").value.trim(); if(modelCode) payload.model_code=modelCode;
+      const keyword=$("#sourcing-keyword").value.trim(); if(keyword) payload.keyword=keyword;
+      const budget=$("#sourcing-budget").value; if(budget) payload.budget_max_cny=Number(budget);
+      const limit=$("#sourcing-limit").value; if(limit) payload.limit=Number(limit);
+      if(!brand&&!category&&!modelCode&&!keyword){ toast("请至少填写品牌、型号、品类或关键词中的一项"); return; }
+      payload.request_modeling=$("#sourcing-modeling").value==="1";
+      runPlugin("brand-sourcing",payload);
+    }
+  });
+  $("#form-panel").addEventListener("change",async e=>{
+    const input=e.target;
+    if(input.id==="plan-image"||input.id==="product-image"||input.id==="capture-images"){
+      const files=[];
+      for(const f of Array.from(input.files||[]).slice(0,8)){
+        try{ files.push({name:f.name,data:await readDataUrl(f)}); }catch(err){ toast(err.message); }
+      }
+      const target=input.id==="plan-image"?"#plan-preview":input.id==="product-image"?"#product-preview":"#capture-preview";
+      renderPreview(target,files);
+    }
+  });
+  $("#form-panel").addEventListener("click",e=>{
+    const b=e.target.closest("[data-product-mode]"); if(!b) return;
+    $$("[data-product-mode]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+    const imageMode=b.dataset.productMode==="image";
+    $("#product-image-block").hidden=!imageMode;
+    $("#product-model-block").hidden=imageMode;
+  });
+}
+/* ---------- init ---------- */
+async function init(){
+  try{
+    const plugins=await api("/v1/plugins");
+    state.plugins=Array.isArray(plugins)?plugins:[];
+    $("#api-status").dataset.kind="ok";
+    $("#api-status-text").textContent="本地服务 · "+state.plugins.length+" 个插件";
+    renderPlugins();
+    loadLicenseSummary(); checkUpdate();
+    const preferred=state.plugins.find(p=>p.id==="plan-from-description")||state.plugins[0];
+    if(preferred) selectPlugin(preferred.id);
+  }catch(err){
+    $("#api-status").dataset.kind="err";
+    $("#api-status-text").textContent="服务不可用";
+    $("#plugin-list").innerHTML='<p class="rail-note">无法连接后端。请先运行 <code>scripts/start.ps1</code>，再从 <code>http://127.0.0.1:8000/plugins</code> 打开。</p>';
+    $("#form-panel").innerHTML='<h2>后端未启动</h2><p class="hint">'+esc(err.message||err)+'</p>';
+  }
+  bind();
+}
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+{
+ "problems": [],
+ "pwa": {
+  "cache_name": "rd-shell-v9",
+  "shell_count": 17,
+  "shell": [
+   {
+    "entry": "/",
+    "status": 200,
+    "bytes": 32084,
+    "sha256_16": "02a022c878cea863",
+    "matches_disk": true
+   },
+   {
+    "entry": "/plugins",
+    "status": 200,
+    "bytes": 74121,
+    "sha256_16": "3eb6bb5943ef45c5",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/styles.css",
+    "status": 200,
+    "bytes": 97876,
+    "sha256_16": "365330ed00c5a8c6",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/app.js",
+    "status": 200,
+    "bytes": 124133,
+    "sha256_16": "fa5a6d8e789570f6",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/workbench.js",
+    "status": 200,
+    "bytes": 142957,
+    "sha256_16": "25b5128a44cfe97a",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/manifest.webmanifest",
+    "status": 200,
+    "bytes": 1440,
+    "sha256_16": "37f36875fd923c08",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/icons/icon.svg",
+    "status": 200,
+    "bytes": 931,
+    "sha256_16": "9bbdb7ddc965230e",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/icons/icon-192.png",
+    "status": 200,
+    "bytes": 5400,
+    "sha256_16": "de5ebd1ed8d930fb",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/icons/icon-512.png",
+    "status": 200,
+    "bytes": 8858,
+    "sha256_16": "c66b4ab9e84a80a5",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/icons/icon-maskable-512.png",
+    "status": 200,
+    "bytes": 8737,
+    "sha256_16": "d4227ad28aa595f9",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/icons/apple-touch-icon.png",
+    "status": 200,
+    "bytes": 5389,
+    "sha256_16": "6b2f159f336a8c19",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/vendor/lucide.min.js",
+    "status": 200,
+    "bytes": 357796,
+    "sha256_16": "3411692820cb8d47",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/vendor/three.module.js",
+    "status": 200,
+    "bytes": 338836,
+    "sha256_16": "06552c54e4071fbc",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/vendor/three.core.min.js",
+    "status": 200,
+    "bytes": 380374,
+    "sha256_16": "79f2b4f58d3e99a9",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/vendor/OrbitControls.js",
+    "status": 200,
+    "bytes": 38703,
+    "sha256_16": "b97879c748170baa",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/vendor/GLTFLoader.js",
+    "status": 200,
+    "bytes": 114642,
+    "sha256_16": "54f8d5691999358b",
+    "matches_disk": true
+   },
+   {
+    "entry": "/assets/vendor/BufferGeometryUtils.js",
+    "status": 200,
+    "bytes": 35538,
+    "sha256_16": "cbcfe1864abedcc0",
+    "matches_disk": true
+   }
+  ],
+  "extra_static": {
+   "/assets/vendor/GLTFLoader.js": {
+    "status": 200,
+    "bytes": 114642
+   },
+   "/assets/vendor/BufferGeometryUtils.js": {
+    "status": 200,
+    "bytes": 35538
+   },
+   "/assets/assets/models/modern_arm_chair_01/modern_arm_chair_01_1k.gltf": {
+    "status": 200,
+    "bytes": 5121
+   }
+  },
+  "old_snapshot": {
+   "cache_name": "rd-shell-v8",
+   "sha256": "bdbd0488970e1a5c7951cdf029171c02878d7939ef7cf34313651d984af1eb19",
+   "bytes": 2202
+  }
+ },
+ "upgrade_evidence": {
+  "pwa_upgrade_live_v8_to_v9.json": {
+   "mode": "live-upgrade",
+   "generated_at": "2026-12-22T08:24:41+08:00",
+   "passed": true,
+   "checks": 16,
+   "failed": []
+  },
+  "pwa_upgrade_seeded_v9.json": {
+   "mode": "seeded",
+   "generated_at": "2026-12-22T08:25:02+08:00",
+   "passed": true,
+   "checks": 10,
+   "failed": []
+  },
+  "pwa_upgrade_live_v8_to_v9_server_switch.json": {
+   "mode": "live-upgrade",
+   "generated_at": "2026-12-22T08:17:50+08:00",
+   "passed": true,
+   "checks": 15,
+   "failed": []
+  }
+ },
+ "version_markers": {
+  "web/index.html": [
+   "0.4.0"
+  ],
+  "web/app.js": [
+   "0.4.0"
+  ],
+  "web/styles.css": [
+   "0.4.0"
+  ],
+  "web/plugins.html": [
+   "0.4.0"
+  ],
+  "web/sw.js": [],
+  "config.py": [
+   "0.4.0"
+  ],
+  "pyproject.toml": [
+   "0.4.0"
+  ],
+  "dist/update_manifest.json": null
+ },
+ "perf": {
+  "label": "final_v0.4.0",
+  "generated_at": "2026-12-22T08:40:55+08:00",
+  "frames": 24,
+  "mean_ms": 256.93,
+  "estimated_fps": 3.89,
+  "p95_ms": 567.51,
+  "objects": 309,
+  "triangles": 171417,
+  "is_software": true,
+  "gltf_status": {
+   "loaded": 5,
+   "total": 5,
+   "failed": 0,
+   "pending": 0,
+   "source": "gltf"
+  },
+  "gltf_requests": 25,
+  "gltf_bytes": 7250777,
+  "home_fcp_ms": null,
+  "home_errors": {
+   "page_errors": [],
+   "console_errors": [],
+   "request_failures": []
+  },
+  "plugins_errors": {
+   "page_errors": [],
+   "console_errors": [],
+   "request_failures": []
+  },
+  "sw_served": {
+   "url": "http://127.0.0.1:8001/sw.js",
+   "status": 200,
+   "bytes": 4837,
+   "sha256": "839adb9272bd972dc95cc5bb6b5b3727e5bc64cf35b83201bc19437bec182297",
+   "cache_name": "rd-shell-v9",
+   "shell": [
+    "/",
+    "/plugins",
+    "/assets/styles.css",
+    "/assets/app.js",
+    "/assets/workbench.js",
+    "/assets/manifest.webmanifest",
+    "/assets/icons/icon.svg",
+    "/assets/icons/icon-192.png",
+    "/assets/icons/icon-512.png",
+    "/assets/icons/icon-maskable-512.png",
+    "/assets/icons/apple-touch-icon.png",
+    "/assets/vendor/lucide.min.js",
+    "/assets/vendor/three.module.js",
+    "/assets/vendor/three.core.min.js",
+    "/assets/vendor/OrbitControls.js",
+    "/assets/vendor/GLTFLoader.js",
+    "/assets/vendor/BufferGeometryUtils.js"
+   ],
+   "cache_control": "no-cache"
+  }
+ },
+ "all_static_ok": true
+}
