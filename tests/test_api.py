@@ -233,7 +233,7 @@ async def test_message_task_records_real_stages_and_is_project_isolated(
             started = await client.post(
                 f"/v1/projects/{project_id}/message-tasks",
                 json={
-                    "text": "厨房增加洗碗机并接入独立回路",
+                    "text": "客厅增加一盏台灯，沙发向左移动200毫米",
                     "base_spec_version": 1,
                 },
             )
@@ -252,24 +252,33 @@ async def test_message_task_records_real_stages_and_is_project_isolated(
             assert [event["sequence"] for event in events] == list(
                 range(1, len(events) + 1)
             )
+            # The trace is the agent's real behaviour: plan, one event per
+            # operation, commit, reply, memory compaction, completion.
             assert [event["stage"] for event in events] == [
                 "queued",
-                "connecting_model",
-                "extracting_intent",
-                "merging_spec",
-                "validating_rules",
-                "generating_cad",
-                "generating_mep",
-                "generating_scene",
+                "planning",
+                "running_ops",
+                "running_ops",
+                "running_ops",
+                "committing",
+                "replying",
+                "compacting_memory",
                 "complete",
             ]
             assert all(event["status"] == "complete" for event in events)
+            op_events = [
+                event for event in events if event["stage"] == "running_ops" and "op" in event["metadata"]
+            ]
+            assert [event["metadata"]["op"]["kind"] for event in op_events] == ["move_asset", "add_asset"]
+            assert all(event["metadata"]["result"]["status"] == "applied" for event in op_events)
             completion = events[-1]["metadata"]
             assert completion["model"] == "mock-semantic-agent-v1"
+            assert completion["applied"] == 2 and completion["rejected"] == 0
             assert completion["checked_rule_count"] == 13
-            assert completion["cad"]["walls"] > 0
-            assert completion["mep"]["points"] > 0
-            assert completion["scene_objects"] > 0
+            assert completion["hot_turns"] == 1
+            assert completion["kernel_calls"] == 1
+            assert completion["scene_assets"] > 0
+            assert completion["mep_points"] > 0
 
             cross_project = await client.get(
                 f"/v1/projects/{other_project_id}/message-tasks/{task_id}/events"
@@ -332,7 +341,11 @@ async def test_stale_message_task_fails_without_overwriting_spec(monkeypatch, tm
                 )
             ).json()
             assert events[-1]["stage"] == "failed"
-            assert events[-1]["metadata"] == {"expected": 1, "actual": 2}
+            assert events[-1]["metadata"] == {
+                "error_type": "version_conflict",
+                "expected": 1,
+                "actual": 2,
+            }
     finally:
         get_settings.cache_clear()
         get_agent.cache_clear()

@@ -52,6 +52,21 @@ class Settings(BaseSettings):
     semantic_agent_vision_enabled: bool = False
     semantic_agent_verify_tls: bool = True
 
+    # Agent runtime policy (DESIGN_AGENT_*).  Budgets, memory tier sizes and
+    # tool switches the operator can tune without code changes; see
+    # ``residential_design.agent.policy``.
+    agent_max_ops_per_turn: int = Field(default=8, ge=1, le=32)
+    agent_max_repair_rounds: int = Field(default=1, ge=0, le=3)
+    agent_hot_turns: int = Field(default=4, ge=1, le=20)
+    agent_warm_turns: int = Field(default=12, ge=0, le=100)
+    agent_digest_items: int = Field(default=40, ge=4, le=500)
+    agent_snapshot_max_assets: int = Field(default=80, ge=10, le=400)
+    agent_collision_clearance_mm: int = Field(default=40, ge=0, le=500)
+    # Comma-separated tool kinds the agent may not use, e.g. "remove_asset".
+    agent_disabled_tools: str = ""
+    # Master switch for the destructive tool, independent of the list above.
+    agent_allow_remove: bool = True
+
     # ------------------------------------------------------------------
     # Independent external vision agent (v0.4.0).
     #

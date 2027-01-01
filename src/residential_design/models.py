@@ -302,7 +302,20 @@ class ProjectMessageResponse(StrictModel):
 
 
 class ProcessStage(StrEnum):
+    """Agent-runtime stages.  The legacy linear-pipeline values are kept so
+    process events stored before the agent runtime still deserialize."""
+
     QUEUED = "queued"
+    COMPLETE = "complete"
+    FAILED = "failed"
+    # Agent runtime (plan → run → observe → repair → commit → compact → reply).
+    PLANNING = "planning"
+    RUNNING_OPS = "running_ops"
+    REPAIRING = "repairing"
+    COMMITTING = "committing"
+    COMPACTING_MEMORY = "compacting_memory"
+    REPLYING = "replying"
+    # Legacy fixed-stage pipeline (pre agent runtime).
     CONNECTING_MODEL = "connecting_model"
     EXTRACTING_INTENT = "extracting_intent"
     MERGING_SPEC = "merging_spec"
@@ -310,8 +323,6 @@ class ProcessStage(StrEnum):
     GENERATING_CAD = "generating_cad"
     GENERATING_MEP = "generating_mep"
     GENERATING_SCENE = "generating_scene"
-    COMPLETE = "complete"
-    FAILED = "failed"
 
 
 class MessageTask(StrictModel):

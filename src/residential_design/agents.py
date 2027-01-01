@@ -12,9 +12,11 @@ Two implementations exist:
   ``create_conversation`` + ``chat_query_v2`` blocking calls).
 * ``MockSemanticAgent`` – deterministic offline double for tests only.
 
-The external agent only returns semantic candidates and prose.  Geometry,
-validation, versioning and every write to the project store remain in the
-deterministic Python engine.
+The external agent is used as a *stateless reasoning kernel*.  It proposes
+semantic candidates, typed operations and prose; it holds no memory of its
+own.  Conversation memory, the plan/run/observe loop, geometry, validation,
+versioning and every write to the project store live in the deterministic
+Python engine (``residential_design.agent``).
 """
 from __future__ import annotations
 
@@ -30,6 +32,7 @@ from typing import Any, TypeVar
 import httpx
 from pydantic import BaseModel, Field, ValidationError
 
+from .agent.ops import OpPlan, intents_to_ops, op_to_dict
 from .cad_ingest import heuristic_semantic_result
 from .config import AgentConfigurationError, Settings, require_agent_credentials
 from .models import (
@@ -132,6 +135,26 @@ class SemanticAgent(ABC):
         changes = context.get("changes") or "本轮没有可安全落地的确定参数"
         return f"我已结合你的问题检查当前项目。{changes}。需要精确坐标的部分仍由规则引擎生成并校验。"
 
+    # ---- agent-runtime kernel interface -----------------------------------
+    # The runtime treats the kernel as a stateless proposer: it returns a raw
+    # plan (a JSON object with ``ops``) for a bounded context envelope.  The
+    # runtime validates, runs and remembers; the kernel never sees more than
+    # the compacted envelope and never executes anything itself.
+
+    async def plan_operations(self, envelope: dict[str, Any]) -> dict[str, Any]:
+        """Propose operations for one user turn.
+
+        Default: route through :meth:`extract` and bridge onto the op
+        protocol, so any existing adapter plans without new code.  External
+        adapters override this with a dedicated task.
+        """
+        ops = intents_to_ops(await self.extract(str(envelope.get("user_text", ""))))
+        return {"ops": [op_to_dict(op) for op in ops], "note": ""}
+
+    async def repair_operations(self, envelope: dict[str, Any]) -> dict[str, Any]:
+        """Propose replacements for rejected operations.  Default: none."""
+        return {"ops": [], "note": ""}
+
 
 def _reply_schema() -> dict[str, Any]:
     return {
@@ -152,9 +175,11 @@ class ExternalAgentClient(SemanticAgent):
     * ``POST {base}/chat_query_v2`` with ``ResponseMode=blocking``,
       ``AppConversationID``, ``UserID`` and ``Query`` -> ``answer``.
 
-    Every task uses a fresh conversation so previous turns can never leak
-    into the next extraction.  The agent receives one JSON task envelope:
-    ``{contract_version, task, schema, input}``.
+    Every task uses a fresh conversation, so platform-side history can never
+    leak into a call and the kernel stays stateless.  Conversation memory is
+    owned by the Python runtime (``residential_design.agent.memory``), which
+    decides exactly what the kernel sees.  The agent receives one JSON task
+    envelope: ``{contract_version, task, schema, input}``.
     """
 
     def __init__(
@@ -272,6 +297,22 @@ class ExternalAgentClient(SemanticAgent):
         """Round-trip a minimal extraction through the published agent."""
         await self.extract("健康检查：这是一条没有住宅设计需求的探针消息。")
         return "ok"
+
+    async def plan_operations(self, envelope: dict[str, Any]) -> dict[str, Any]:
+        """Ask the kernel for an operation plan; returned raw so one malformed
+        op becomes a reported rejection instead of a failed turn."""
+        return await self._call_json(
+            task="plan_operations",
+            schema=OpPlan.model_json_schema(),
+            input_data=envelope,
+        )
+
+    async def repair_operations(self, envelope: dict[str, Any]) -> dict[str, Any]:
+        return await self._call_json(
+            task="repair_operations",
+            schema=OpPlan.model_json_schema(),
+            input_data=envelope,
+        )
 
     async def analyze_furniture_image(
         self, image_data_url: str, *, width_mm: int, depth_mm: int, height_mm: int
@@ -609,6 +650,16 @@ def _error_label(outcome: object) -> str:
     return "invalid response"
 
 
+# "向左移动200(毫米)": a move word makes the unit optional (mm is implied).
+# "左边200mm": without a move word the unit is required, so "左侧3人沙发" is
+# not misread as a 3 mm displacement.
+_DISTANCE_RE = re.compile(
+    r"(?:(左|右|上|下|北|南|前|后)\s*(?:移动|挪动|移|挪)\s*(\d+(?:\.\d+)?)\s*(毫米|mm|厘米|cm|米|m)?"
+    r"|(左|右|上|下|北|南|前|后)\s*(\d+(?:\.\d+)?)\s*(毫米|mm|厘米|cm|米|m))",
+    re.I,
+)
+
+
 _OBJECT_ALIASES = (
     ("入户防盗门", "entry_door"),
     ("入户门", "entry_door"),
@@ -634,7 +685,7 @@ _OBJECT_ALIASES = (
 def deterministic_object_intents(text: str) -> list[ObjectIntent]:
     """Extract scene-changing commands that must not depend on agent wording."""
     intents: list[ObjectIntent] = []
-    move_words = ("移动", "移到", "移至", "挪到", "挪动", "放到", "放在", "旋转", "转到")
+    move_words = ("移动", "移到", "移至", "挪到", "挪动", "挪", "移", "放到", "放在", "旋转", "转到")
     add_words = ("增加", "添加", "新增", "加上", "放一个", "放一盏", "要一个")
     remove_words = ("删除", "删掉", "移除", "去掉", "移走")
     seen_categories: set[str] = set()
@@ -669,12 +720,12 @@ def deterministic_object_intents(text: str) -> list[ObjectIntent]:
                 value = float(match.group(1))
                 parameters[axis] = round(value * 1000 if match.group(2) in {"米", "m"} else value)
 
-        distance = re.search(r"(?:向)?(左|右|上|下|北|南|前|后)\s*(?:移动|挪动|移|挪)?\s*(\d+(?:\.\d+)?)\s*(毫米|mm|厘米|cm|米|m)", lowered_clause, re.I)
+        distance = _DISTANCE_RE.search(lowered_clause)
         if distance:
-            amount = float(distance.group(2))
-            unit = distance.group(3)
+            amount = float(distance.group(2) or distance.group(5))
+            unit = distance.group(3) or distance.group(6) or "毫米"
             amount_mm = round(amount * (1000 if unit in {"米", "m"} else 10 if unit in {"厘米", "cm"} else 1))
-            direction = distance.group(1)
+            direction = distance.group(1) or distance.group(4)
             if direction in {"左"}:
                 parameters["dx_mm"] = -amount_mm
             elif direction in {"右"}:
@@ -773,14 +824,35 @@ class MockSemanticAgent(SemanticAgent):
         return heuristic_semantic_result(manifest)
 
     async def compose_reply(self, user_text: str, context: dict[str, object]) -> str:
+        operations = context.get("operations")
+        if isinstance(operations, list):
+            # Agent-runtime context shape: the deterministic result block above
+            # this prose already lists every operation, so the mock only adds
+            # the verification statement and scene totals.
+            applied = [item for item in operations if isinstance(item, dict) and item.get("status") == "applied"]
+            rejected = [item for item in operations if isinstance(item, dict) and item.get("status") == "rejected"]
+            counts = context.get("scene_counts")
+            totals = counts if isinstance(counts, dict) else {}
+            if not operations:
+                # The deterministic block already states that nothing changed.
+                return ""
+            parts: list[str] = []
+            if applied:
+                parts.append(f"{len(applied)} 项变更已通过碰撞与规范校验并写入方案；")
+            if rejected:
+                parts.append(f"{len(rejected)} 项未执行，可按提示调整位置或用 asset_id 指定目标；")
+            parts.append(
+                f"场景现有 {totals.get('assets', 0)} 件家具、{totals.get('rooms', 0)} 个房间、"
+                f"{totals.get('mep_points', 0)} 个水电点位。"
+            )
+            return "".join(parts)
         changes = str(context.get("changes") or "未提取到需要修改的确定参数")
         scene = context.get("scene", {})
-        return (
-            f"我已按你的问题继续检查项目，并完成了这些可追溯更新：{changes}。"
-            f"当前场景包含 {scene.get('assets', 0)} 个案例库占位素材、"
-            f"{scene.get('staircases', 0)} 组楼梯和 {scene.get('camera_views', 0)} 个出图机位。"
-            "占位素材会在你提供具体尺寸和材料后被覆盖；规则建议仍需现场与专业设计复核。"
-        )
+        if isinstance(scene, dict):
+            return (
+                f"我已结合你的问题检查项目。{changes}。需要精确坐标的部分仍由规则引擎生成并校验。"
+            )
+        return f"我已结合你的问题检查项目。{changes}。"
 
 
 def build_semantic_agent(settings: Settings) -> SemanticAgent:

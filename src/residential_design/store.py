@@ -411,6 +411,72 @@ class SpecStore:
                 )
                 """
             )
+            # Agent runtime memory: one row per turn (audit trail) and one
+            # digest row per project (cold tier).  Both are plain JSON so the
+            # store stays free of agent-layer types.
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_agent_turns (
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    turn INTEGER NOT NULL,
+                    task_id TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    PRIMARY KEY (project_id, turn)
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS project_agent_digest (
+                    project_id TEXT PRIMARY KEY REFERENCES projects(project_id) ON DELETE CASCADE,
+                    payload_json TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+
+    # ------------------------------------------------------------ agent memory
+
+    def append_agent_turn(self, project_id: str, turn: int, task_id: str, payload_json: str) -> None:
+        self._ensure_project(project_id)
+        with self._session() as connection:
+            connection.execute(
+                """INSERT INTO project_agent_turns (project_id, turn, task_id, payload_json, created_at)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (project_id, turn, task_id, payload_json, datetime.now(UTC).isoformat()),
+            )
+
+    def list_agent_turns(self, project_id: str, *, limit: int) -> list[str]:
+        """Return the ``limit`` most recent turn payloads, oldest first."""
+        self._ensure_project(project_id)
+        with self._session() as connection:
+            rows = connection.execute(
+                """SELECT payload_json FROM project_agent_turns WHERE project_id = ?
+                   ORDER BY turn DESC LIMIT ?""",
+                (project_id, limit),
+            ).fetchall()
+        return [row[0] for row in reversed(rows)]
+
+    def get_agent_digest(self, project_id: str) -> str | None:
+        self._ensure_project(project_id)
+        with self._session() as connection:
+            row = connection.execute(
+                "SELECT payload_json FROM project_agent_digest WHERE project_id = ?",
+                (project_id,),
+            ).fetchone()
+        return row[0] if row else None
+
+    def save_agent_digest(self, project_id: str, payload_json: str) -> None:
+        self._ensure_project(project_id)
+        with self._session() as connection:
+            connection.execute(
+                """INSERT INTO project_agent_digest (project_id, payload_json, updated_at)
+                   VALUES (?, ?, ?)
+                   ON CONFLICT(project_id) DO UPDATE SET payload_json = excluded.payload_json,
+                     updated_at = excluded.updated_at""",
+                (project_id, payload_json, datetime.now(UTC).isoformat()),
+            )
 
     def save_initial(self, response: DraftResponse) -> DraftResponse:
         spec = response.spec

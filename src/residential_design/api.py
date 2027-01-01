@@ -114,6 +114,9 @@ from .agents import (
     current_agent_usage,
     heuristic_furniture_extraction,
 )
+from .agent.ops import op_to_dict
+from .agent.policy import policy_from_settings
+from .agent.runtime import AgentRuntime, Trace
 from .vision import (
     VisionAgent,
     VisionAgentError,
@@ -123,7 +126,7 @@ from .vision import (
     current_vision_telemetry,
 )
 from .rules import validate_spec
-from .service import create_draft, update_spec
+from .service import create_draft
 from .preview import build_preview, find_asset_conflict, first_free_placement
 from .procedural_modeling import procedural_model_root
 from .aesthetics import QualityReport, aesthetic_report, lifestyle_findings, plan_refine_fixes
@@ -165,6 +168,16 @@ def get_settings() -> Settings:
 def get_agent() -> SemanticAgent:
     """Return the single external semantic agent used by every AI feature."""
     return build_semantic_agent(get_settings())
+
+
+def get_agent_runtime() -> AgentRuntime:
+    """The self-built agent loop around the semantic kernel (see
+    ``residential_design.agent``); policy comes from ``DESIGN_AGENT_*``.
+
+    Not cached: the kernel is cached by :func:`get_agent` and the policy is
+    cheap to build, so a settings change never leaves a stale runtime behind.
+    """
+    return AgentRuntime(get_agent(), policy_from_settings(get_settings()))
 
 
 @lru_cache
@@ -2517,46 +2530,35 @@ async def post_project_message(
     project_id: str,
     request: ProjectMessageRequest,
     settings: Settings = Depends(get_settings),
-    agent: SemanticAgent = Depends(get_agent),
     store: SpecStore = Depends(get_store),
 ) -> ProjectMessageResponse:
+    """Synchronous agent turn without a process trace.
+
+    The workbench uses the traced ``message-tasks`` endpoint; this one serves
+    scripted clients that want the reply in a single request.
+    """
     try:
         current = store.get(project_id)
         if current.spec.spec_version != request.base_spec_version:
             raise VersionConflictError(expected=request.base_spec_version, actual=current.spec.spec_version)
         agent_source, agent_model = _configured_agent_identity(settings)
-        intent = await agent.extract(request.text)
-        actual_source, actual_model = current_agent_usage(agent_source, agent_model)
-        updated = update_spec(
-            current,
-            request.text,
-            intent,
-            agent_source=actual_source or agent_source,
-            agent_model=actual_model or agent_model,
+        outcome = await get_agent_runtime().run_turn(
+            task_id="",
+            text=request.text,
+            base_spec_version=request.base_spec_version,
+            current=current,
+            preview=_build_project_preview(store, current.spec),
+            store=store,
+            build_preview=lambda saved: _build_project_preview(store, saved.spec),
+            trace=Trace(None, project_id=project_id),
+            agent_source=agent_source,
+            agent_model=agent_model,
         )
-        saved = (
-            updated
-            if updated.spec.spec_version == current.spec.spec_version
-            else store.append(updated, expected_latest_version=request.base_spec_version)
+        return ProjectMessageResponse(
+            project=outcome.saved,
+            user_message=outcome.user_message,
+            assistant_message=outcome.assistant_message,
         )
-        user_message = store.add_message(ProjectMessage(project_id=project_id, sequence=1, role=MessageRole.USER, content=request.text, spec_version=saved.spec.spec_version))
-        scene_preview = _build_project_preview(store, saved.spec)
-        try:
-            assistant_text = await agent.compose_reply(
-                request.text,
-                _assistant_reply_context(saved, scene_preview, intent, request.text),
-            )
-        except AgentError as exc:
-            logger.warning(
-                "外接智能体回复生成失败，降级为确定性摘要 (project=%s): %s",
-                project_id, exc,
-            )
-            assistant_text = "外接智能体回复暂不可用，以下为确定性摘要。\n" + _assistant_summary(saved, scene_preview)
-        guard_prefix = _guard_reply_prefix(saved.validation)
-        if guard_prefix and "本轮有超出可执行范围的修改" not in assistant_text:
-            assistant_text = guard_prefix + "\n\n" + assistant_text
-        assistant_message = store.add_message(ProjectMessage(project_id=project_id, sequence=1, role=MessageRole.ASSISTANT, content=assistant_text, spec_version=saved.spec.spec_version))
-        return ProjectMessageResponse(project=saved, user_message=user_message, assistant_message=assistant_message)
     except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except VersionConflictError as exc:
@@ -2572,17 +2574,6 @@ def _guard_messages(validation: ValidationResult) -> list[str]:
         if finding.rule_id.startswith("GUARD.")
         and finding.outcome.value == "fail"
     ]
-
-
-def _guard_reply_prefix(validation: ValidationResult) -> str:
-    messages = _guard_messages(validation)
-    if not messages:
-        return ""
-    return (
-        "本轮有超出可执行范围的修改，已保持原值、未写入规格：\n"
-        + "\n".join(f"- {message}" for message in messages)
-        + "\n请按上面的范围调整；其余可执行部分仍已编译。"
-    )
 
 
 _CATEGORY_LABELS = {
@@ -2659,161 +2650,24 @@ def _assistant_summary(
     return "\n".join(lines)
 
 
-def _assistant_reply_context(
-    response: DraftResponse,
-    preview: ProjectPreview,
-    intent: IntentResult,
-    user_text: str,
-) -> dict[str, object]:
-    changes, _ = _intent_change_summary(intent)
-    knowledge = [
-        {
-            "id": entry["id"],
-            "title": entry["title"],
-            "kind": entry["kind"],
-            "verification_status": entry["verification_status"],
-            "guidance": entry["guidance"],
-        }
-        for entry in search_knowledge(user_text, limit=5)
-    ]
-    return {
-        "spec_version": response.spec.spec_version,
-        "changes": changes,
-        "project_context": response.spec.project_context.model_dump(),
-        "validation": {
-            "outcome": response.validation.outcome.value,
-            "checked_rules": response.validation.checked_rule_count,
-            "findings": len(response.validation.findings),
-            "questions": len(response.questions),
-        },
-        "scene": {
-            "walls": len(preview.construction.walls),
-            "openings": len(preview.construction.openings),
-            "blender_eligible_openings": len(
-                [
-                    opening
-                    for opening in preview.construction.openings
-                    if opening.eligible_for_blender
-                ]
-            ),
-            "unresolved_openings": len(
-                [
-                    opening
-                    for opening in preview.construction.openings
-                    if not opening.eligible_for_blender
-                ]
-            ),
-            "assets": len(preview.render.assets),
-            "staircases": len(preview.render.staircases),
-            "camera_views": len(preview.render.camera_views),
-            "mep_points": len(preview.mep.points),
-            "mep_routes": len(preview.mep.routes),
-            "floor_slabs": len(preview.render.floor_slabs),
-            "entry_doors": len([opening for opening in preview.construction.openings if opening.is_entry]),
-            "movable_assets": [
-                {
-                    "id": asset.id,
-                    "label": asset.label,
-                    "room": asset.room_name,
-                    "x_mm": asset.position.x_mm,
-                    "y_mm": asset.position.y_mm,
-                    "rotation_deg": asset.rotation_deg,
-                }
-                for asset in preview.render.assets
-                if asset.movable
-            ],
-        },
-        "knowledge": knowledge,
-        "intent": {
-            "objects": [
-                {
-                    "category": item.category,
-                    "action": item.parameters.get("action"),
-                    "room": item.room_name,
-                }
-                for item in intent.object_intents
-            ],
-            "requested_removals": [
-                item.category
-                for item in intent.object_intents
-                if item.parameters.get("action") == "remove"
-            ],
-        },
-        "guard": _guard_messages(response.validation),
-        "constraints": [
-            "external agent only explains and extracts intent",
-            "deterministic engine owns geometry and validation",
-            "catalog placeholders are not confirmed product selections",
-            "CAD door and window coordinates are immutable source facts",
-            "an unlocated door request must not create a synthetic Blender opening",
-            "values rejected by GUARD findings were not written to the spec; explain the allowed range and ask for a revised value",
-        ],
-    }
-
-
-def _intent_change_summary(intent: IntentResult) -> tuple[str, dict[str, object]]:
-    context_labels = {
-        "area_min_m2": "最小面积",
-        "area_max_m2": "最大面积",
-        "floor_height_mm": "层高",
-        "structure_type": "结构形式",
-        "building_condition": "房屋状态",
-        "kitchen_type": "厨房形式",
-        "bathroom_count": "卫生间数量",
-        "bathroom_locations": "卫生间位置",
-    }
-    context = intent.project_context.model_dump()
-    fields = [
-        context_labels[key]
-        for key, value in context.items()
-        if value is not None and value != []
-    ]
-    objects = [_category_label(item.category) for item in intent.object_intents]
-    parts = []
-    if fields:
-        parts.append("参数：" + "、".join(fields))
-    if objects:
-        parts.append("物件：" + "、".join(objects))
-    if intent.explicit_preferences:
-        parts.append(f"偏好 {len(intent.explicit_preferences)} 项")
-    detail = "；".join(parts) if parts else "未提取到新的明确参数，将保留原规格并进入澄清检查。"
-    return detail, {
-        "context_fields": fields,
-        "object_categories": objects,
-        "preference_count": len(intent.explicit_preferences),
-        "schema_valid": True,
-    }
-
-
-def _start_process_event(
-    store: SpecStore,
-    task: MessageTask,
-    stage: ProcessStage,
-    title: str,
-    detail: str,
-    metadata: dict[str, object] | None = None,
-) -> ProcessEvent:
-    return store.add_process_event(
-        ProcessEvent(
-            project_id=task.project_id,
-            task_id=task.id,
-            stage=stage,
-            status="running",
-            title=title,
-            detail=detail,
-            metadata=metadata or {},
-        )
-    )
-
-
 async def _run_message_task(
     task: MessageTask,
     request: ProjectMessageRequest,
     settings: Settings,
-    agent: SemanticAgent,
     store: SpecStore,
 ) -> None:
-    active_event: ProcessEvent | None = None
+    """Run one agent turn for a message task and record its real trace.
+
+    The agent loop itself lives in ``residential_design.agent.runtime``; this
+    wrapper owns the task lifecycle (queued → running → complete / failed) and
+    the version check against the locked baseline.
+    """
+    configured_source, configured_model = _configured_agent_identity(settings)
+    task = store.update_message_task(
+        task.model_copy(
+            update={"status": "running", "provider_source": configured_source, "model": configured_model}
+        )
+    )
     try:
         current = store.get(task.project_id)
         if current.spec.spec_version != request.base_spec_version:
@@ -2821,303 +2675,103 @@ async def _run_message_task(
                 expected=request.base_spec_version,
                 actual=current.spec.spec_version,
             )
-
-        configured_source, configured_model = _configured_agent_identity(settings)
+        outcome = await get_agent_runtime().run_turn(
+            task_id=task.id,
+            text=request.text,
+            base_spec_version=request.base_spec_version,
+            current=current,
+            preview=_build_project_preview(store, current.spec),
+            store=store,
+            build_preview=lambda saved: _build_project_preview(store, saved.spec),
+            trace=Trace(store, project_id=task.project_id, task_id=task.id),
+            agent_source=configured_source,
+            agent_model=configured_model,
+        )
         task = store.update_message_task(
             task.model_copy(
                 update={
-                    "status": "running",
-                    "provider_source": configured_source,
-                    "model": configured_model,
+                    "status": "complete",
+                    "result_spec_version": outcome.saved.spec.spec_version,
+                    "model": outcome.agent_model,
+                    "provider_source": outcome.agent_source,
                 }
             )
         )
-        connection_event = _start_process_event(
-            store,
-            task,
-            ProcessStage.CONNECTING_MODEL,
-            "连接外接智能体",
-            f"正在连接外接智能体 {configured_model}，发送结构化意图提取请求。",
-            {"model": configured_model, "provider_source": configured_source},
-        )
-        active_event = _start_process_event(
-            store,
-            task,
-            ProcessStage.EXTRACTING_INTENT,
-            "解析需求与参数",
-            f"外接智能体 {configured_model} 正在把自然语言转换为受 Schema 约束的意图与参数。",
-            {"model": configured_model, "schema": "IntentResult"},
-        )
-        intent = await agent.extract(request.text)
-        actual_source, actual_model = current_agent_usage(configured_source, configured_model)
-        agent_telemetry = current_agent_telemetry()
-        task = store.update_message_task(
-            task.model_copy(update={"model": actual_model, "provider_source": actual_source})
-        )
-        store.update_process_event(
-            connection_event,
-            status="complete",
-            detail=f"外接智能体 {actual_model} 已返回有效响应。",
-            metadata={
-                "model": actual_model,
-                "provider_source": actual_source,
-                "agent_telemetry": agent_telemetry,
-            },
-        )
-        change_detail, change_metadata = _intent_change_summary(intent)
-        store.update_process_event(
-            active_event,
-            status="complete",
-            detail=f"Schema 校验通过。{change_detail}",
-            metadata={"model": actual_model, **change_metadata},
-        )
-
-        active_event = _start_process_event(
-            store,
-            task,
-            ProcessStage.MERGING_SPEC,
-            "合并项目规格",
-            "正在基于当前方案合并显式参数、偏好与物件关联。",
-            {"base_spec_version": request.base_spec_version},
-        )
-        updated = update_spec(
-            current,
-            request.text,
-            intent,
-            agent_source=actual_source,
-            agent_model=actual_model,
-        )
-        store.update_process_event(
-            active_event,
-            status="complete",
-            detail="方案合并完成，已生成候选更新。",
-            metadata={"spec_version": updated.spec.spec_version},
-        )
-
-        active_event = _start_process_event(
-            store,
-            task,
-            ProcessStage.VALIDATING_RULES,
-            "执行确定性规则校验",
-            "正在运行几何、必问输入与住宅候选规范规则。",
-        )
-        validation = validate_spec(updated.spec)
-        updated = updated.model_copy(update={"validation": validation})
-        saved = (
-            updated
-            if updated.spec.spec_version == current.spec.spec_version
-            else store.append(updated, expected_latest_version=request.base_spec_version)
-        )
-        finding_counts = {
-            outcome: sum(1 for finding in validation.findings if finding.outcome.value == outcome)
-            for outcome in ("pass", "ask", "fail")
-        }
-        store.update_process_event(
-            active_event,
-            status="complete",
-            detail=(
-                f"已检查 {validation.checked_rule_count} 条规则；结果 {validation.outcome.value}，"
-                f"待澄清 {len(saved.questions)} 项。"
-            ),
-            metadata={
-                "checked_rule_count": validation.checked_rule_count,
-                "outcome": validation.outcome.value,
-                "finding_counts": finding_counts,
-                "question_count": len(saved.questions),
-            },
-        )
-
-        active_event = _start_process_event(
-            store,
-            task,
-            ProcessStage.GENERATING_CAD,
-            "重编译 CAD 建筑图",
-            "正在从规格 JSON 构建墙体、房间与门窗施工图 Scene IR。",
-        )
-        cad_preview = _build_project_preview(store, saved.spec)
-        cad_counts = {
-            "rooms": len(cad_preview.construction.rooms),
-            "walls": len(cad_preview.construction.walls),
-            "openings": len(cad_preview.construction.openings),
-            "blender_eligible_openings": len(
-                [
-                    opening
-                    for opening in cad_preview.construction.openings
-                    if opening.eligible_for_blender
-                ]
-            ),
-            "blocked_openings": len(
-                [
-                    opening
-                    for opening in cad_preview.construction.openings
-                    if not opening.eligible_for_blender
-                ]
-            ),
-        }
-        store.update_process_event(
-            active_event,
-            status="complete",
-            detail=(
-                f"CAD Scene IR 完成：{cad_counts['rooms']} 个房间、"
-                f"{cad_counts['walls']} 段墙、{cad_counts['openings']} 组源门窗系统；"
-                f"几何与候选规范校核通过 {cad_counts['blender_eligible_openings']} 组，"
-                f"暂缓进入 Blender {cad_counts['blocked_openings']} 组。"
-            ),
-            metadata=cad_counts,
-        )
-
-        active_event = _start_process_event(
-            store,
-            task,
-            ProcessStage.GENERATING_MEP,
-            "重编译水电管网",
-            "正在生成给排水、强弱电与燃气点位及路由。",
-        )
-        mep_preview = _build_project_preview(store, saved.spec)
-        system_counts: dict[str, int] = {}
-        for point in mep_preview.mep.points:
-            system_counts[point.system] = system_counts.get(point.system, 0) + 1
-        mep_counts: dict[str, object] = {
-            "points": len(mep_preview.mep.points),
-            "routes": len(mep_preview.mep.routes),
-            "systems": system_counts,
-        }
-        store.update_process_event(
-            active_event,
-            status="complete",
-            detail=(
-                f"水电 Scene IR 完成：{mep_counts['points']} 个点位、"
-                f"{mep_counts['routes']} 条路由。"
-            ),
-            metadata=mep_counts,
-        )
-
-        active_event = _start_process_event(
-            store,
-            task,
-            ProcessStage.GENERATING_SCENE,
-            "重编译 Blender 场景",
-            "正在构建 Three.js/Blender 共用的确定性房间、墙体与管线场景数据。",
-        )
-        scene_preview = _build_project_preview(store, saved.spec)
-        scene_objects = (
-            len(scene_preview.render.rooms)
-            + len(scene_preview.construction.walls)
-            + len(scene_preview.mep.points)
-            + len(scene_preview.mep.routes)
-        )
-        store.update_process_event(
-            active_event,
-            status="complete",
-            detail=f"Blender 场景 IR 完成，共编译 {scene_objects} 个可视化实体。",
-            metadata={"scene_objects": scene_objects, "native_render_started": False},
-        )
-
-        user_message = store.add_message(
-            ProjectMessage(
-                project_id=task.project_id,
-                sequence=1,
-                role=MessageRole.USER,
-                content=request.text,
-                spec_version=saved.spec.spec_version,
-            )
-        )
-        try:
-            assistant_text = await agent.compose_reply(
-                request.text,
-                _assistant_reply_context(saved, scene_preview, intent, request.text),
-            )
-        except AgentError as exc:
-            logger.warning(
-                "外接智能体回复生成失败，降级为确定性摘要 (project=%s): %s",
-                task.project_id, exc,
-            )
-            assistant_text = _assistant_summary(saved, scene_preview)
-        guard_prefix = _guard_reply_prefix(saved.validation)
-        if guard_prefix and "本轮有超出可执行范围的修改" not in assistant_text:
-            assistant_text = guard_prefix + "\n\n" + assistant_text
-        assistant_message = store.add_message(
-            ProjectMessage(
-                project_id=task.project_id,
-                sequence=1,
-                role=MessageRole.ASSISTANT,
-                content=assistant_text,
-                spec_version=saved.spec.spec_version,
-            )
-        )
-        task = store.update_message_task(
-            task.model_copy(
-                update={"status": "complete", "result_spec_version": saved.spec.spec_version}
-            )
-        )
+        applied = sum(1 for result in outcome.results if result.status == "applied")
+        rejected = sum(1 for result in outcome.results if result.status == "rejected")
         store.add_process_event(
             ProcessEvent(
                 project_id=task.project_id,
                 task_id=task.id,
                 stage=ProcessStage.COMPLETE,
                 status="complete",
-                title="本轮设计更新完成",
+                title="本轮设计更新完成" if outcome.changed else "本轮未修改方案",
                 detail=(
-                    "当前方案、对话记录和三类预览已提交到项目空间。"
+                    f"已提交 v{outcome.saved.spec.spec_version}：{applied} 项操作生效"
+                    + (f"，{rejected} 项被拒" if rejected else "")
+                    + "；对话记录与三类预览已更新。"
+                    if outcome.changed
+                    else "没有生效的操作，方案保持不变。"
                 ),
                 metadata={
-                    "spec_version": saved.spec.spec_version,
-                    "model": actual_model,
-                    "provider_source": actual_source,
-                    "agent_telemetry": agent_telemetry,
-                    "user_message_id": user_message.id,
-                    "assistant_message_id": assistant_message.id,
-                    "checked_rule_count": validation.checked_rule_count,
-                    "cad": cad_counts,
-                    "mep": mep_counts,
-                    "scene_objects": scene_objects,
+                    "spec_version": outcome.saved.spec.spec_version,
+                    "changed": outcome.changed,
+                    "applied": applied,
+                    "rejected": rejected,
+                    "ops": [op_to_dict(op) for op in outcome.ops],
+                    "results": [result.model_dump(mode="json") for result in outcome.results],
+                    "model": outcome.agent_model,
+                    "provider_source": outcome.agent_source,
+                    "agent_telemetry": current_agent_telemetry(),
+                    "kernel_calls": outcome.kernel_calls,
+                    "context_chars": outcome.context_chars,
+                    **outcome.memory_tiers,
+                    "user_message_id": outcome.user_message.id,
+                    "assistant_message_id": outcome.assistant_message.id,
+                    "checked_rule_count": outcome.saved.validation.checked_rule_count,
+                    "validation_outcome": outcome.saved.validation.outcome.value,
+                    "scene_assets": len(outcome.preview.render.assets),
+                    "mep_points": len(outcome.preview.mep.points),
                 },
             )
         )
     except VersionConflictError as exc:
-        detail = f"规格版本冲突：任务基于 v{exc.expected}，项目当前已是 v{exc.actual}。"
-        if active_event is not None and active_event.status == "running":
-            store.update_process_event(active_event, status="failed", detail=detail)
-        task = store.update_message_task(
-            task.model_copy(update={"status": "failed", "error": detail})
-        )
-        store.add_process_event(
-            ProcessEvent(
-                project_id=task.project_id,
-                task_id=task.id,
-                stage=ProcessStage.FAILED,
-                status="failed",
-                title="本轮更新未提交",
-                detail=detail,
-                metadata={"expected": exc.expected, "actual": exc.actual},
-            )
+        _fail_message_task(
+            store,
+            task,
+            f"规格版本冲突：任务基于 v{exc.expected}，项目当前已是 v{exc.actual}。",
+            {"error_type": "version_conflict", "expected": exc.expected, "actual": exc.actual},
         )
     except Exception as exc:
         if isinstance(exc, AgentError):
-            detail = "外接智能体调用或结构化解析失败，请检查智能体发布状态、API 密钥与网络。"
+            detail = "推理内核调用或结构化解析失败，请检查智能体发布状态、API 密钥与网络。方案未被覆盖。"
             error_type = "agent_error"
         else:
-            detail = "处理过程未完成，规格未被本轮任务覆盖。"
+            detail = "处理过程未完成，方案未被本轮任务覆盖。"
             error_type = type(exc).__name__
         logger.exception(
             "消息任务失败 task=%s project=%s type=%s", task.id, task.project_id, error_type
         )
-        if active_event is not None:
-            store.update_process_event(active_event, status="failed", detail=detail)
-        task = store.update_message_task(
-            task.model_copy(update={"status": "failed", "error": detail})
+        _fail_message_task(store, task, detail, {"error_type": error_type})
+
+
+def _fail_message_task(store: SpecStore, task: MessageTask, detail: str, metadata: dict[str, object]) -> None:
+    """Fail every still-running trace step, then the task itself."""
+    for event in store.list_process_events(task.project_id, task.id):
+        if event.status == "running":
+            store.update_process_event(event, status="failed", detail=detail)
+    store.update_message_task(task.model_copy(update={"status": "failed", "error": detail}))
+    store.add_process_event(
+        ProcessEvent(
+            project_id=task.project_id,
+            task_id=task.id,
+            stage=ProcessStage.FAILED,
+            status="failed",
+            title="本轮处理失败",
+            detail=detail,
+            metadata=dict(metadata),
         )
-        store.add_process_event(
-            ProcessEvent(
-                project_id=task.project_id,
-                task_id=task.id,
-                stage=ProcessStage.FAILED,
-                status="failed",
-                title="本轮处理失败",
-                detail=detail,
-                metadata={"error_type": error_type},
-            )
-        )
+    )
 
 
 @app.post(
@@ -3149,7 +2803,7 @@ async def create_project_message_task(
             )
         )
         background = asyncio.create_task(
-            _run_message_task(task, request, settings, agent, store)
+            _run_message_task(task, request, settings, store)
         )
         _background_tasks.add(background)
         background.add_done_callback(_background_tasks.discard)
