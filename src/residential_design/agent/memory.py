@@ -40,6 +40,9 @@ class TurnRecord(StrictModel):
     ops: list[dict[str, Any]] = Field(default_factory=list)
     results: list[OpResult] = Field(default_factory=list)
     reply: str = ""
+    # Coupling result of the turn (resolved / introduced / persistent pitfall
+    # ids, advisory ids) so later turns remember what was already fixed.
+    review: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -98,6 +101,15 @@ class DigestEntry(StrictModel):
             if kind in _DECISION_KINDS and result.status == "applied":
                 label = raw.get("_label") or kind
                 decisions.append(f"T{record.turn} v{record.spec_version}：{label}（{result.summary}）")
+        # The review result is a decision-grade fact: "that walkway problem
+        # was fixed in T3" must survive compression even after the ops fold away.
+        review = record.review or {}
+        resolved, introduced = review.get("resolved", []), review.get("introduced", [])
+        if resolved or introduced:
+            fixed = f"{'、'.join(resolved[:3])}{'…' if len(resolved) > 3 else ''}" if resolved else "无"
+            decisions.append(
+                f"T{record.turn} 体检：解决 {len(resolved)}（{fixed}），本次新增 {len(introduced)}"
+            )
         return cls(
             turn=record.turn,
             spec_version=record.spec_version,

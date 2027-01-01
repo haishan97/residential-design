@@ -84,5 +84,7 @@ def test_render_request_supports_weather_light_groups_and_quality():
         "engine": "eevee",
         "transparent_walls": False,
         "show_floor_slab": True,
+        "sun_elevation_deg": None,
+        "sun_azimuth_deg": None,
     }
     assert _render_variant(request) == "night-final-solid-slab-0c0"

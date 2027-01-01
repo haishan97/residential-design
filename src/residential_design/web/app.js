@@ -647,7 +647,17 @@ async function loadProjects(selectNewest = false) {
   if (state.activeId && !state.projects.some((item) => item.project_id === state.activeId)) {
     state.activeId = null;
   }
-  if (selectNewest && state.projects[0]) state.activeId = state.projects[0].project_id;
+  if (selectNewest && state.projects[0]) {
+    // Boot reconnects to the project the user was last working on, falling
+    // back to the newest one when that project is gone.
+    state.activeId = state.projects[0].project_id;
+    try {
+      const remembered = localStorage.getItem("rd.lastProjectId");
+      if (remembered && state.projects.some((item) => item.project_id === remembered)) {
+        state.activeId = remembered;
+      }
+    } catch { /* private mode */ }
+  }
   renderProjects();
   if (!state.activeId && state.projects[0]) {
     await selectProject(state.projects[0].project_id);
@@ -737,6 +747,7 @@ async function loadCases() {
 async function selectProject(id) {
   stopProcessPolling();
   state.activeId = id;
+  try { localStorage.setItem("rd.lastProjectId", id); } catch { /* private mode */ }
   state.project = null;
   state.preview = null;
   state.workflow = null;
@@ -884,6 +895,14 @@ function renderProcessTrace() {
       const badge = `<span class="op-badge" data-op-kind="${escapeHtml(op.kind)}">${escapeHtml(t(`chat.app.op.kind.${op.kind}`))}</span>`;
       const chip = result ? `<span class="op-chip" data-op-status="${escapeHtml(result.status)}">${escapeHtml(t(`chat.app.op.status.${result.status}`))}</span>` : "";
       return `<li class="process-event process-op ${event.status}" data-stage="${event.stage}" data-op-kind="${escapeHtml(op.kind)}"><i data-lucide="${icon}"></i><div><b>${badge}${escapeHtml(event.title)}${chip}</b><p>${escapeHtml(event.detail)}</p></div><time>${formatClock(event.updated_at)}</time></li>`;
+    }
+    if (event.stage === "modeling" && event.metadata?.progress != null) {
+      // Agent-authored modeling streams real sub-steps; the bar reflects them.
+      const progress = Math.max(0, Math.min(100, Number(event.metadata.progress)));
+      const steps = Array.isArray(event.metadata.steps) ? event.metadata.steps : [];
+      const bar = `<div class="modeling-progress" role="progressbar" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><div class="modeling-progress-fill" style="width:${progress}%"></div></div>`
+        + (steps.length ? `<span class="modeling-steps">${steps.map((step, index) => `<i class="${progress >= ((index + 1) / steps.length) * 100 ? "done" : ""}">${escapeHtml(step)}</i>`).join("<b>·</b>")}</span>` : "");
+      return `<li class="process-event modeling ${event.status}" data-stage="modeling"><i data-lucide="${icon}"></i><div><b>${escapeHtml(event.title)}</b><p>${escapeHtml(event.detail)}</p>${bar}</div><time>${formatClock(event.updated_at)}</time></li>`;
     }
     return `<li class="process-event ${event.status}" data-stage="${event.stage}"><i data-lucide="${icon}"></i><div><b>${escapeHtml(event.title)}</b><p>${escapeHtml(event.detail)}</p></div><time>${formatClock(event.updated_at)}</time></li>`;
   });
@@ -1774,7 +1793,85 @@ function switchDockTab(tab) {
     panel.classList.toggle("active", active);
     panel.hidden = !active;
   });
+  if (tab === "review") loadReviewPanel();
 }
+
+// ---------------------------------------------------------------------------
+// 找问题 panel: the deterministic design review, in the workbench.
+// ---------------------------------------------------------------------------
+
+async function loadReviewPanel() {
+  const list = $("#review-list");
+  const counts = $("#review-counts");
+  if (!list || !counts || !state.activeId) return;
+  counts.textContent = t("workbench.review.loading");
+  try {
+    state.review = await api(`/v1/projects/${state.activeId}/review?grids=lighting,airflow,robot`);
+  } catch (error) {
+    counts.textContent = t("workbench.review.error");
+    list.innerHTML = "";
+    return;
+  }
+  renderReviewPanel();
+}
+
+function renderReviewPanel() {
+  const review = state.review;
+  if (!review) return;
+  $("#review-counts").textContent = t("workbench.review.summary", {
+    must: review.counts.fail ?? 0,
+    warn: review.counts.warning ?? 0,
+    tip: review.counts.suggestion ?? 0,
+  });
+  const groups = [
+    ["fail", "workbench.review.severity.fail"],
+    ["warning", "workbench.review.severity.warning"],
+    ["suggestion", "workbench.review.severity.suggestion"],
+  ];
+  $("#review-list").innerHTML = groups.map(([severity, label]) => {
+    const items = review.findings.filter((item) => item.severity === severity);
+    if (!items.length) return "";
+    const rows = items.map((item) => `
+      <button type="button" class="review-item severity-${severity}"
+              data-focus-x="${item.focus?.[0] ?? ""}" data-focus-y="${item.focus?.[1] ?? ""}">
+        <span class="review-item-head">
+          ${item.room ? `<span class="review-item-room">${escapeHtml(item.room)}</span>` : ""}
+          <span class="review-item-text">${escapeHtml(item.message)}</span>
+        </span>
+        <span class="review-item-fix">${escapeHtml(item.fix)}</span>
+      </button>`).join("");
+    return `<div class="review-group"><h4>${escapeHtml(t(label))}</h4>${rows}</div>`;
+  }).join("") || `<p class="review-empty">${escapeHtml(t("workbench.review.empty"))}</p>`;
+  applyActiveHeatmap();
+}
+
+function applyActiveHeatmap() {
+  const kind = state.reviewHeatmapKind || null;
+  $$("#review-heatmaps .review-chip").forEach((chip) => chip.classList.toggle("active", chip.dataset.heatmap === kind));
+  if (!kind) {
+    blender.clearReviewHeatmap();
+    return;
+  }
+  const grids = Object.entries(state.review?.grids || {})
+    .filter(([key]) => key === kind || key.startsWith(`${kind}:`))
+    .map(([, grid]) => grid);
+  blender.showReviewHeatmap(kind, grids);
+}
+
+$$("#review-heatmaps .review-chip").forEach((chip) => chip.addEventListener("click", () => {
+  state.reviewHeatmapKind = state.reviewHeatmapKind === chip.dataset.heatmap ? null : chip.dataset.heatmap;
+  applyActiveHeatmap();
+}));
+
+$("#review-refresh")?.addEventListener("click", () => loadReviewPanel());
+
+$("#review-list")?.addEventListener("click", (event) => {
+  const item = event.target.closest(".review-item");
+  if (!item) return;
+  const x = Number(item.dataset.focusX);
+  const y = Number(item.dataset.focusY);
+  if (item.dataset.focusX !== "" && Number.isFinite(x) && Number.isFinite(y)) blender.focusPoint(x, y);
+});
 
 function renderRenderDock() {
   const host = $("#render-dock-gallery");
@@ -2694,7 +2791,11 @@ $$('[data-cad-view]').forEach((button) => button.addEventListener("click", () =>
 $$('[data-mep-filter]').forEach((button) => button.addEventListener("click", () => setMepFilter(button.dataset.mepFilter)));
 $$('[data-cad-tool]').forEach((button) => button.addEventListener("click", () => setCadTool(button.dataset.cadTool)));
 $("[data-cad-action='fit']").addEventListener("click", fitCad);
-$$('[data-blender-view]').forEach((button) => button.addEventListener("click", () => button.dataset.blenderView === "fit" ? blender.fitView() : blender.setView(button.dataset.blenderView)));
+$$('[data-blender-view]').forEach((button) => button.addEventListener("click", () => {
+  if (button.dataset.blenderView === "walk") blender.toggleWalkMode();
+  else if (button.dataset.blenderView === "fit") blender.fitView();
+  else blender.setView(button.dataset.blenderView);
+}));
 $("#blender-camera-view").addEventListener("change", (event) => blender.setCameraView(event.target.value));
 $$('[data-blender-toggle]').forEach((button) => button.addEventListener("click", () => {
   button.classList.toggle("active");

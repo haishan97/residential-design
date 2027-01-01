@@ -741,6 +741,172 @@ const flooringActiveMaterials = new Set();
 const flooringStatus = { loaded: 0, total: 0, failed: 0 };
 let flooringAnisotropy = 8;
 
+// ---------------------------------------------------------------------------
+// Furniture PBR library (CC0 maps, see data/pbr_library.json — authoritative).
+// PBR_LIBRARY mirrors items[] (viewport fields only), PBR_MATERIAL_MAP mirrors
+// material_map; tests/test_pbr_library.py keeps the manifest, this mirror and
+// the blender_worker.py mirror in sync. Textures are served by FastAPI
+// StaticFiles (web/ -> /assets), hence /assets/assets/pbr/...
+// ---------------------------------------------------------------------------
+
+const PBR_TEXTURE_BASE = "/assets/assets/pbr";
+const PBR_TEXTURE_KINDS = ["map", "normalMap", "roughnessMap", "metalnessMap"];
+
+// Keep in sync with items[] in data/pbr_library.json.
+const PBR_LIBRARY = {
+  pbr_oak_warm: { dir: "../flooring/floor_oak_natural_wide", repeatM: 0.75, roughness: 0.45, normalStrength: 0.45, metallic: 0 },
+  pbr_walnut_dark: { dir: "../flooring/floor_walnut_dark", repeatM: 0.8, roughness: 0.42, normalStrength: 0.45, metallic: 0 },
+  pbr_stone_light: { dir: "../flooring/floor_limestone_cream", repeatM: 0.9, roughness: 0.4, normalStrength: 0.5, metallic: 0 },
+  pbr_fabric_linen: { dir: "pbr_fabric_linen", repeatM: 0.35, roughness: 0.88, normalStrength: 0.55, metallic: 0 },
+  pbr_leather_grain: { dir: "pbr_leather_grain", repeatM: 0.45, roughness: 0.41, normalStrength: 0.5, metallic: 0 },
+  pbr_plaster_paint: { dir: "pbr_plaster_paint", repeatM: 1.4, roughness: 0.62, normalStrength: 0.35, metallic: 0 },
+  pbr_metal_brushed: { dir: "pbr_metal_brushed", repeatM: 0.5, roughness: 0.34, normalStrength: 0.4, metallic: 1 },
+};
+
+// Keep in sync with material_map in data/pbr_library.json.
+const PBR_MATERIAL_MAP = {
+  mat_oak: { item: "pbr_oak_warm" },
+  mat_gray_oak: { item: "pbr_oak_warm", tint: "#cfd8de" },
+  mat_walnut: { item: "pbr_walnut_dark" },
+  mat_stone_light: { item: "pbr_stone_light" },
+  mat_linen_green: { item: "pbr_fabric_linen", tint: "#8a9a7e" },
+  mat_linen_warm: { item: "pbr_fabric_linen", tint: "#e2d3b6" },
+  mat_fabric_gray: { item: "pbr_fabric_linen", tint: "#a8a49b" },
+  mat_fabric_terracotta: { item: "pbr_fabric_linen", tint: "#c07a58" },
+  mat_leather_black: { item: "pbr_leather_grain", tint: "#2a2624" },
+  mat_leather_brown: { item: "pbr_leather_grain", tint: "#7a4a2b" },
+  mat_leather_cream: { item: "pbr_leather_grain", tint: "#e0d2ba" },
+  mat_cabinet_white: { item: "pbr_plaster_paint", tint: "#f4f1ea" },
+  mat_paint_warmwhite: { item: "pbr_plaster_paint", tint: "#f5efe2" },
+  mat_paint_sage: { item: "pbr_plaster_paint", tint: "#d2d7c5" },
+  mat_paint_clay: { item: "pbr_plaster_paint", tint: "#dcbcaa" },
+  mat_metal_black: { item: "pbr_metal_brushed", tint: "#3d3d40" },
+  __brass: { item: "pbr_metal_brushed", tint: "#b89668" },
+  __bronze: { item: "pbr_metal_brushed", tint: "#35322d" },
+  __darkBronze: { item: "pbr_metal_brushed", tint: "#2c2925" },
+  __wall: { item: "pbr_plaster_paint", tint: "#e6ddcd" },
+  __ceiling: { item: "pbr_plaster_paint", tint: "#f1ecdf" },
+};
+
+const pbrTextureCache = new Map();
+const pbrActiveMaterials = new Set();
+
+// Heat-map palette for the review overlays.  Robot: amber = reachable (swept),
+// red = free but cut off from the dock, transparent = blocked.  Lighting and
+// airflow ramp dim→strong along the same blue→yellow→red scale.
+function reviewHeatmapColor(kind, v) {
+  if (kind === "robot") {
+    if (v < 0) return [0, 0, 0, 0];
+    if (v < 0.5) return [220, 60, 40, 150];
+    return [235, 170, 60, 110];
+  }
+  const span = kind === "airflow" ? 0.35 : 220;
+  const t = Math.max(0, Math.min(1, v / span));
+  const ramp = t <= 0.55
+    ? [30 + Math.round((225 - 30) * (t / 0.55)), 90 + Math.round((200 - 90) * (t / 0.55)), 230 + Math.round((40 - 230) * (t / 0.55))]
+    : [225, 200 - Math.round((200 - 60) * ((t - 0.55) / 0.45)), 40];
+  return [ramp[0], ramp[1], ramp[2], 120];
+}
+
+function pbrLibraryTexture(itemId, kind) {
+  const item = PBR_LIBRARY[itemId];
+  const file = { map: "diff.jpg", normalMap: "nor_gl.jpg", roughnessMap: "rough.jpg", metalnessMap: "metal.jpg" }[kind];
+  const key = `${itemId}:${kind}`;
+  let entry = pbrTextureCache.get(key);
+  if (entry) return entry;
+  entry = { texture: null, url: file ? `${PBR_TEXTURE_BASE}/${item.dir}/${file}` : "" };
+  pbrTextureCache.set(key, entry);
+  if (!item || !file) return entry;
+  new THREE.TextureLoader().load(entry.url, (texture) => {
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = kind === "map" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    texture.anisotropy = flooringAnisotropy;
+    texture.needsUpdate = true;
+    entry.texture = texture;
+    refreshFurniturePbrMaterials();
+  }, undefined, () => {
+    // Load failure: the procedural catalog material is the fallback.
+    entry.texture = null;
+  });
+  return entry;
+}
+
+function refreshFurniturePbrMaterials() {
+  for (const material of Array.from(pbrActiveMaterials)) {
+    const state = material.userData.pbr;
+    if (!state) { pbrActiveMaterials.delete(material); continue; }
+    const item = PBR_LIBRARY[state.itemId];
+    let pending = 0;
+    for (const kind of PBR_TEXTURE_KINDS) {
+      const entry = state.entries[kind];
+      if (!entry) continue;
+      if (!entry.texture) { if (entry.url) pending += 1; continue; }
+      const texture = entry.texture.clone();
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.colorSpace = kind === "map" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      texture.anisotropy = flooringAnisotropy;
+      // Furniture meshes carry per-face 0..1 UVs, so the tile repeats within
+      // each face; physical per-piece scale lands with the UV rework.
+      texture.repeat.set(1 / (item.repeatM || 0.8), 1 / (item.repeatM || 0.8));
+      texture.needsUpdate = true;
+      state.applied[kind] = texture;
+      if (kind === "map") material.map = texture;
+      else if (kind === "normalMap") {
+        material.normalMap = texture;
+        material.normalScale.set(item.normalStrength ?? 0.5, item.normalStrength ?? 0.5);
+      } else if (kind === "roughnessMap") {
+        material.roughnessMap = texture;
+        material.roughness = 1.0; // The Rough map is already absolute (0..1).
+      } else if (kind === "metalnessMap") {
+        material.metalnessMap = texture;
+        material.metalness = 1.0;
+      }
+      material.needsUpdate = true;
+    }
+    if (pending === 0) pbrActiveMaterials.delete(material);
+  }
+}
+
+function makeFurniturePbrMaterial(id, opts = {}) {
+  const mapped = PBR_MATERIAL_MAP[id];
+  const item = mapped && PBR_LIBRARY[mapped.item];
+  if (!item) return null;
+  // The catalog definition still tunes the secondary response (sheen on
+  // fabric, clearcoat on leather); the CC0 maps own colour/normal/roughness.
+  const def = MATERIAL_LIBRARY[id] || ACCENTS[id] || null;
+  const material = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(opts.tint ?? mapped.tint ?? "#ffffff"),
+    roughness: item.roughness ?? 0.5,
+    metalness: item.metallic ? 1 : 0,
+    envMapIntensity: 0.7,
+  });
+  if (def?.clearcoat > 0) {
+    material.clearcoat = def.clearcoat;
+    material.clearcoatRoughness = def.clearcoatRoughness ?? 0.3;
+  }
+  if (def?.sheen > 0) {
+    material.sheen = def.sheen;
+    material.sheenRoughness = def.sheenRoughness ?? 0.65;
+    material.sheenColor = new THREE.Color(def.sheenColor ?? 0xffffff);
+  }
+  const state = {
+    itemId: mapped.item,
+    entries: {},
+    applied: {},
+  };
+  for (const kind of PBR_TEXTURE_KINDS) {
+    if (kind === "metalnessMap" && !item.metallic) continue;
+    state.entries[kind] = pbrLibraryTexture(mapped.item, kind);
+  }
+  material.userData.pbr = state;
+  pbrActiveMaterials.add(material);
+  refreshFurniturePbrMaterials();
+  material.name = `pbr_${id}`;
+  return material;
+}
+
 function resolveFlooring(id) {
   if (typeof id !== "string") return null;
   if (FLOORING_LIBRARY[id]) return { itemId: id, tint: null };
@@ -950,6 +1116,12 @@ function makeMaterial(id, opts = {}) {
     const repeatM = FLOORING_LIBRARY[id].repeatM || 1.7;
     return makeFlooringMaterial(id, { widthM: repeatM, depthM: repeatM, anisotropy: flooringAnisotropy });
   }
+  // Furniture PBR: real CC0 maps when the material id maps into the library
+  // (data/pbr_library.json); the procedural path below stays the fallback.
+  if (typeof id === "string" && PBR_MATERIAL_MAP[id]) {
+    const material = makeFurniturePbrMaterial(id, opts);
+    if (material) return material;
+  }
   const def = MATERIAL_LIBRARY[id] || ACCENTS[id] || null;
   const color = def ? new THREE.Color(def.color) : new THREE.Color(resolveMaterialColor(id));
   if (opts.tint) color.multiply(new THREE.Color(opts.tint));
@@ -1110,7 +1282,7 @@ function pleatedPanelGeometry(width, height, folds, amplitude, columns = 36) {
 const LIGHT_LOOKS = {
   daylight: {
     bgTop: "#F1E8DA", bgBottom: "#D0C2AE", sun: 2.2, sunColor: 0xfff3e2, hemi: 0.30,
-    hemiSky: 0xfff5e6, hemiGround: 0x9a8a76, fill: 0.20, fillColor: 0xffe9d2, envIntensity: 0.44, exposure: 0.78,
+    hemiSky: 0xfff5e6, hemiGround: 0x9a8a76, fill: 0.20, fillColor: 0xcdd8ec, envIntensity: 0.44, exposure: 0.78,
   },
   golden: {
     bgTop: "#F2D6B0", bgBottom: "#C49A74", sun: 1.9, sunColor: 0xffc27a, hemi: 0.34,
@@ -1268,26 +1440,28 @@ export class BlenderWorkbench {
   }
 
   buildStudioEnvironment() {
-    // Equirectangular warm studio used as IBL: soft ceiling glow, two large
-    // window-like softboxes and a warm floor bounce. Gives leather, brass and
-    // lacquer believable reflections without any external HDRI.
+    // Equirectangular IBL with a warm/cool split: cool zenith, one large warm
+    // window-like softbox (the key) and a cool sky patch opposite (the fill),
+    // over a warm floor bounce.  Gives leather, brass and lacquer believable
+    // reflections that carry the same warm-key/cool-fill contrast as the
+    // lights, without any external HDRI.
     const canvas = document.createElement("canvas");
     canvas.width = 1024; canvas.height = 512;
     const ctx = canvas.getContext("2d");
     ctx.scale(2, 2); // keep the softbox layout below in 512x256 design units
     const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-    gradient.addColorStop(0, "#fff8ec");
-    gradient.addColorStop(0.42, "#f3e8d6");
-    gradient.addColorStop(0.56, "#e2d3bd");
+    gradient.addColorStop(0, "#bccadb");
+    gradient.addColorStop(0.34, "#e3e2d6");
+    gradient.addColorStop(0.52, "#eadfc9");
     gradient.addColorStop(0.72, "#a8927a");
     gradient.addColorStop(1, "#6f5f4e");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 512, 256);
-    const softbox = (x, y, rx, ry, strength) => {
+    const softbox = (x, y, rx, ry, strength, inner, outer) => {
       const glow = ctx.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
-      glow.addColorStop(0, `rgba(255,250,240,${strength})`);
-      glow.addColorStop(0.55, `rgba(255,244,226,${strength * 0.45})`);
-      glow.addColorStop(1, "rgba(255,244,226,0)");
+      glow.addColorStop(0, inner.replace("$", strength.toFixed(2)));
+      glow.addColorStop(0.55, outer.replace("$", (strength * 0.45).toFixed(2)));
+      glow.addColorStop(1, outer.replace("$", "0"));
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(1, ry / Math.max(rx, ry));
@@ -1297,9 +1471,13 @@ export class BlenderWorkbench {
       ctx.fill();
       ctx.restore();
     };
-    softbox(92, 86, 78, 48, 0.95);
-    softbox(360, 74, 96, 44, 0.85);
-    softbox(250, 36, 180, 26, 0.5);
+    const warmInner = "rgba(255,242,214,$)";
+    const warmOuter = "rgba(255,236,200,$)";
+    const coolInner = "rgba(196,214,236,$)";
+    const coolOuter = "rgba(176,198,226,$)";
+    softbox(92, 92, 96, 54, 0.95, warmInner, warmOuter);   // window side: warm key
+    softbox(408, 70, 88, 46, 0.6, coolInner, coolOuter);   // opposite: cool sky fill
+    softbox(250, 30, 180, 26, 0.45, warmInner, warmOuter); // soft ceiling glow
     const source = new THREE.CanvasTexture(canvas);
     source.mapping = THREE.EquirectangularReflectionMapping;
     source.colorSpace = THREE.SRGBColorSpace;
@@ -2013,6 +2191,24 @@ export class BlenderWorkbench {
       rbox("WC tank", [width * 0.96, height * 0.56, 0.20], [0, height * 0.70, depth * 0.40], porcelain, 0.045, null, 4);
       rbox("WC tank lid", [width * 0.99, 0.03, 0.23], [0, height * 0.985, depth * 0.40], porcelain, 0.014);
       cyl("WC flush button", 0.028, 0.028, 0.012, [0, height + 0.008, depth * 0.40], brass, null, 28);
+    } else if (category === "appliance") {
+      // Agent-modeled parametric appliance (model_asset): washer, fridge, generic.
+      const kind = String(asset.custom_params?.agent_model || "generic_appliance");
+      if (kind === "refrigerator") {
+        rbox("Fridge body", [width, height, depth], [0, height / 2, 0], primary, 0.02, null, 4);
+        rbox("Fridge door split", [width * 0.98, 0.012, 0.02], [0, height * 0.615, -depth * 0.51], metal, 0.0);
+        rbox("Fridge handle upper", [0.03, height * 0.22, 0.03], [width * 0.32, height * 0.78, -depth * 0.53], metal, 0.0);
+        rbox("Fridge handle lower", [0.03, height * 0.28, 0.03], [width * 0.32, height * 0.42, -depth * 0.53], metal, 0.0);
+        rbox("Fridge toe kick", [width * 0.94, 0.06, depth * 0.9], [0, 0.03, 0], metal, 0.0);
+      } else {
+        const door = Math.min(width, height) * 0.62;
+        rbox("Washer body", [width, height, depth], [0, height / 2, 0], primary, 0.02, null, 4);
+        rbox("Washer door recess", [door, door, 0.02], [0, height * 0.42, -depth * 0.52], metal, 0.0);
+        rbox("Washer door glass", [door * 0.66, door * 0.66, 0.014], [0, height * 0.42, -depth * 0.55], metal, 0.0);
+        rbox("Washer panel", [width * 0.92, 0.09, 0.03], [0, height - 0.09, -depth * 0.5], metal, 0.0);
+        rbox("Washer knob", [0.05, 0.05, 0.03], [width * 0.3, height - 0.09, -depth * 0.55], metal, 0.0);
+        rbox("Washer feet", [width * 0.9, 0.04, depth * 0.9], [0, 0.02, 0], metal, 0.0);
+      }
     } else {
       // Wardrobe / kitchen base / vanity joinery.
       const isKitchen = catalogId.startsWith("kitchen_base");
@@ -3397,6 +3593,75 @@ export class BlenderWorkbench {
     });
   }
 
+  focusPoint(xMm, yMm, { distance = 3.4 } = {}) {
+    // Keep the current viewing direction and move the orbit target onto the
+    // finding: the user keeps their mental camera pose, just closer.
+    if (!this.preview) return;
+    const target = new THREE.Vector3(xMm / 1000, 0.55, yMm / 1000);
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    if (offset.lengthSq() < 1e-6) offset.set(-2.6, 2.4, -2.6);
+    offset.setLength(Math.max(1.2, distance));
+    this.viewMode = "focus";
+    this.activeHorizontalFov = null;
+    this.camera.up.set(0, 1, 0);
+    this.camera.fov = 45;
+    this.controls.target.copy(target);
+    this.camera.position.copy(target).add(offset);
+    const size = Math.max(this.preview.width_mm, this.preview.height_mm) / 1000;
+    this.camera.near = 0.03;
+    this.camera.far = size * 20;
+    this.camera.updateProjectionMatrix();
+    this.controls.update();
+    this.refreshPresentation();
+  }
+
+  showReviewHeatmap(kind, grids) {
+    this.clearReviewHeatmap();
+    const sheets = (Array.isArray(grids) ? grids : [grids]).filter(
+      (grid) => grid && Array.isArray(grid.values) && grid.values.length,
+    );
+    if (!sheets.length) return;
+    const group = new THREE.Group();
+    group.name = "review-heatmap";
+    for (const grid of sheets) {
+      const { x0, y0, step_mm: step, nx, ny, values } = grid;
+      if (!nx || !ny) continue;
+      const data = new Uint8Array(nx * ny * 4);
+      for (let i = 0; i < ny; i++) {
+        for (let j = 0; j < nx; j++) {
+          const [r, g, b, a] = reviewHeatmapColor(kind, Number(values[i][j]) || 0);
+          // DataTexture rows start at v=0, which the -90°-rotated plane maps to
+          // the plan's +y side; grid rows run the other way.
+          const index = ((ny - 1 - i) * nx + j) * 4;
+          data[index] = r; data[index + 1] = g; data[index + 2] = b; data[index + 3] = a;
+        }
+      }
+      const texture = new THREE.DataTexture(data, nx, ny, THREE.RGBAFormat);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.needsUpdate = true;
+      const widthM = (nx * step) / 1000;
+      const depthM = (ny * step) / 1000;
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(widthM, depthM),
+        new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, opacity: 0.85 }),
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(x0 / 1000 + widthM / 2, 0.012, y0 / 1000 + depthM / 2);
+      mesh.renderOrder = 5;
+      mesh.name = "review-heatmap";
+      group.add(mesh);
+    }
+    this.root.add(group);
+    this.reviewHeatmap = group;
+  }
+
+  clearReviewHeatmap() {
+    if (this.reviewHeatmap) {
+      this.reviewHeatmap.removeFromParent();
+      this.reviewHeatmap = null;
+    }
+  }
+
   fitView() {
     if (!this.preview) return;
     const width = this.preview.width_mm / 1000;
@@ -3529,12 +3794,121 @@ export class BlenderWorkbench {
   }
 
   animate() {
+    if (this.walkMode) this.walkTick();
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
     this.frame = requestAnimationFrame(this.animate);
   }
 
+  // ------------------------------------------------------------------
+  // Walk mode: first person at ~1.55 m eye height.  WASD / arrows move,
+  // drag turns the head.  Deliberately separate from the orbit views: inside
+  // a room the camera must behave like a person, not a satellite.
+  // ------------------------------------------------------------------
+
+  toggleWalkMode() {
+    if (this.walkMode) this.exitWalkMode();
+    else this.enterWalkMode();
+  }
+
+  enterWalkMode() {
+    if (!this.preview || this.walkMode) return;
+    const width = this.preview.width_mm / 1000;
+    const depth = this.preview.height_mm / 1000;
+    const entry = (this.preview.construction.openings || []).find((opening) => opening.kind === "door" && opening.is_entry);
+    const startX = entry ? entry.position.x_mm / 1000 : width / 2;
+    const startZ = entry ? Math.min(entry.position.y_mm / 1000 + 0.9, depth - 0.5) : depth / 2;
+    this.walkMode = true;
+    this.viewMode = "walk";
+    this.walkEye = new THREE.Vector3(startX, 1.55, startZ);
+    // Face into the plan from the entry door.
+    const inward = new THREE.Vector3(width / 2 - startX, 0, depth / 2 - startZ);
+    this.walkYaw = Math.atan2(inward.x, inward.z);
+    this.walkPitch = -0.04;
+    this.walkKeys = new Set();
+    this.walkDragging = false;
+    this.camera.fov = 62;
+    this.camera.up.set(0, 1, 0);
+    this.activeHorizontalFov = null;
+    this.controls.enabled = false;
+    this.walkHandlers = {
+      keydown: (event) => {
+        if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(event.code)) {
+          event.preventDefault();
+        }
+        this.walkKeys.add(event.code);
+      },
+      keyup: (event) => this.walkKeys.delete(event.code),
+      pointerdown: () => { this.walkDragging = true; },
+      pointermove: (event) => {
+        if (!this.walkDragging) return;
+        this.walkYaw -= event.movementX * 0.0031;
+        this.walkPitch = Math.max(-1.2, Math.min(1.2, this.walkPitch - event.movementY * 0.0027));
+      },
+      pointerup: () => { this.walkDragging = false; },
+    };
+    window.addEventListener("keydown", this.walkHandlers.keydown);
+    window.addEventListener("keyup", this.walkHandlers.keyup);
+    this.canvas.addEventListener("pointerdown", this.walkHandlers.pointerdown);
+    window.addEventListener("pointermove", this.walkHandlers.pointermove);
+    window.addEventListener("pointerup", this.walkHandlers.pointerup);
+    this.camera.updateProjectionMatrix();
+    this.walkApply();
+  }
+
+  walkDirection() {
+    return new THREE.Vector3(Math.sin(this.walkYaw), 0, Math.cos(this.walkYaw));
+  }
+
+  walkApply() {
+    const forward = this.walkDirection();
+    const target = this.walkEye.clone()
+      .add(forward.clone().multiplyScalar(Math.cos(this.walkPitch)))
+      .add(new THREE.Vector3(0, Math.sin(this.walkPitch), 0));
+    this.camera.position.copy(this.walkEye);
+    this.camera.lookAt(target);
+  }
+
+  walkTick() {
+    const now = performance.now();
+    const delta = Math.min(0.05, (now - (this.walkLast ?? now)) / 1000);
+    this.walkLast = now;
+    const keys = this.walkKeys;
+    const forward = this.walkDirection();
+    const strafe = new THREE.Vector3(forward.z, 0, -forward.x);
+    const move = new THREE.Vector3();
+    if (keys.has("KeyW") || keys.has("ArrowUp")) move.add(forward);
+    if (keys.has("KeyS") || keys.has("ArrowDown")) move.sub(forward);
+    if (keys.has("KeyD") || keys.has("ArrowRight")) move.add(strafe);
+    if (keys.has("KeyA") || keys.has("ArrowLeft")) move.sub(strafe);
+    if (move.lengthSq() > 0) {
+      move.normalize().multiplyScalar(2.4 * delta);
+      const width = this.preview.width_mm / 1000;
+      const depth = this.preview.height_mm / 1000;
+      this.walkEye.x = Math.min(width - 0.3, Math.max(0.3, this.walkEye.x + move.x));
+      this.walkEye.z = Math.min(depth - 0.3, Math.max(0.3, this.walkEye.z + move.z));
+    }
+    this.walkApply();
+  }
+
+  exitWalkMode() {
+    this.walkMode = false;
+    this.controls.enabled = true;
+    if (this.walkHandlers) {
+      window.removeEventListener("keydown", this.walkHandlers.keydown);
+      window.removeEventListener("keyup", this.walkHandlers.keyup);
+      this.canvas.removeEventListener("pointerdown", this.walkHandlers.pointerdown);
+      window.removeEventListener("pointermove", this.walkHandlers.pointermove);
+      window.removeEventListener("pointerup", this.walkHandlers.pointerup);
+      this.walkHandlers = null;
+    }
+    this.walkKeys?.clear();
+    this.walkLast = null;
+    this.fitView();
+  }
+
   destroy() {
+    if (this.walkMode) this.exitWalkMode();
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
     if (this.beginInteraction) this.canvas.removeEventListener("pointerdown", this.beginInteraction);

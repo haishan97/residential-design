@@ -189,6 +189,8 @@
   "chat.app.op.kind.remove_asset": "删除",
   "chat.app.op.kind.set_finish": "换材质",
   "chat.app.op.kind.set_context": "项目条件",
+  "chat.app.op.kind.model_asset": "自主建模",
+  "chat.app.op.kind.add_mep_point": "加点位",
   "chat.app.op.status.applied": "已生效",
   "chat.app.op.status.rejected": "未执行",
   "chat.app.op.status.noop": "无需变更",

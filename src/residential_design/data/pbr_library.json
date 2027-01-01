@@ -1,0 +1,392 @@
+{
+  "schema": "pbr-library/1.0",
+  "note": "Furniture PBR texture registry; mirrors live in blender_worker.py (PBR_LIBRARY) and web/workbench.js (PBR_LIBRARY). Refetch sets with tools/fetch_pbr_sets.py and regenerate with tools/build_pbr_manifest.py.",
+  "items": {
+    "pbr_oak_warm": {
+      "display_name": "暖橡木（家具面）",
+      "category": "wood",
+      "texture_dir": "../flooring/floor_oak_natural_wide",
+      "repeat_m": 0.75,
+      "roughness": 0.45,
+      "normal_strength": 0.45,
+      "metallic": 0,
+      "asset_id": "Planks??? (flooring set; see flooring_library.json)",
+      "source": "bundled flooring set floor_oak_natural_wide",
+      "textures": {
+        "diff": {
+          "file": "diff.jpg",
+          "sha256": "2a1c07687b6dbb214c4b9213739c6d92d425f1f0fc8ab3ac157f105d78240789",
+          "size_bytes": 734493,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "nor_gl": {
+          "file": "nor_gl.jpg",
+          "sha256": "452247f0d0d1b7fc7f8324ff3b6ed60bcc6de1405f4284eeb8d9bce90d4939c2",
+          "size_bytes": 423303,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "rough": {
+          "file": "rough.jpg",
+          "sha256": "061f1e1293251b2d28c76e3fac1ea9452b0e8648bb8f9b3728e09db386166e5c",
+          "size_bytes": 527754,
+          "resolution": [
+            1024,
+            1024
+          ]
+        }
+      },
+      "license": "CC0-1.0",
+      "source_url": null
+    },
+    "pbr_walnut_dark": {
+      "display_name": "深胡桃木（家具面）",
+      "category": "wood",
+      "texture_dir": "../flooring/floor_walnut_dark",
+      "repeat_m": 0.8,
+      "roughness": 0.42,
+      "normal_strength": 0.45,
+      "metallic": 0,
+      "asset_id": "(flooring set; see flooring_library.json)",
+      "source": "bundled flooring set floor_walnut_dark",
+      "textures": {
+        "diff": {
+          "file": "diff.jpg",
+          "sha256": "db386853009b92b9edd7255b35c9f7b0d4b7de16837a7a9da8422148754bc758",
+          "size_bytes": 629271,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "nor_gl": {
+          "file": "nor_gl.jpg",
+          "sha256": "f428496e5d6c726d17d9ecea29c0acd8660348630acf791cea7bdd7f3c6e262b",
+          "size_bytes": 636603,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "rough": {
+          "file": "rough.jpg",
+          "sha256": "9d7492db1197f1386466dfd7dd43f692446166c1433ddeebf66c10e8b226a6d0",
+          "size_bytes": 290570,
+          "resolution": [
+            1024,
+            1024
+          ]
+        }
+      },
+      "license": "CC0-1.0",
+      "source_url": null
+    },
+    "pbr_stone_light": {
+      "display_name": "浅石材（台面）",
+      "category": "stone",
+      "texture_dir": "../flooring/floor_limestone_cream",
+      "repeat_m": 0.9,
+      "roughness": 0.4,
+      "normal_strength": 0.5,
+      "metallic": 0,
+      "asset_id": "(flooring set; see flooring_library.json)",
+      "source": "bundled flooring set floor_limestone_cream",
+      "textures": {
+        "diff": {
+          "file": "diff.jpg",
+          "sha256": "b10dabea976d68baa976a0d4e8dac58789df8d26a1b50697f320106f1b00a229",
+          "size_bytes": 305029,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "nor_gl": {
+          "file": "nor_gl.jpg",
+          "sha256": "77c2a9b549a6a408659f8197be91945aeb0abc33e697f1dd2ce24ee8dc7c2bc0",
+          "size_bytes": 110230,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "rough": {
+          "file": "rough.jpg",
+          "sha256": "a3e9f373d22aebc449af73f6a18c9817e2146f17e567a083609ba8fbb62a72f5",
+          "size_bytes": 91848,
+          "resolution": [
+            1024,
+            1024
+          ]
+        }
+      },
+      "license": "CC0-1.0",
+      "source_url": null
+    },
+    "pbr_fabric_linen": {
+      "display_name": "亚麻织物",
+      "category": "fabric",
+      "repeat_m": 0.35,
+      "roughness": 0.88,
+      "normal_strength": 0.55,
+      "metallic": 0,
+      "asset_id": "Fabric019",
+      "source": "ambientCG",
+      "texture_dir": null,
+      "textures": {
+        "diff": {
+          "file": "diff.jpg",
+          "sha256": "aa6dfd091735228f85545906014ad0755c03e67ce2d53eea8523f620b6d22146",
+          "size_bytes": 576993,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "nor_gl": {
+          "file": "nor_gl.jpg",
+          "sha256": "ae72fff5f8c645d1749604c1775b22e10d4b9a1b458cb51780dd92e00c5eaab3",
+          "size_bytes": 2177428,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "rough": {
+          "file": "rough.jpg",
+          "sha256": "dd0240cdc492fb104bca2f7ec1386da9bf7b6d837b1ecfcca1f349381a7edc53",
+          "size_bytes": 438520,
+          "resolution": [
+            1024,
+            1024
+          ]
+        }
+      },
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com"
+    },
+    "pbr_leather_grain": {
+      "display_name": "皮革纹理",
+      "category": "leather",
+      "repeat_m": 0.45,
+      "roughness": 0.41,
+      "normal_strength": 0.5,
+      "metallic": 0,
+      "asset_id": "Leather037",
+      "source": "ambientCG",
+      "texture_dir": null,
+      "textures": {
+        "diff": {
+          "file": "diff.jpg",
+          "sha256": "e1033ea8a95a313bdd80ea52aa04b1eee9a8934f1c695430408dacfc8636cc1a",
+          "size_bytes": 583727,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "nor_gl": {
+          "file": "nor_gl.jpg",
+          "sha256": "b0684254670e067d88fa89d04b1dabb832e4652246c7e3878604c713eecd50f7",
+          "size_bytes": 1820470,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "rough": {
+          "file": "rough.jpg",
+          "sha256": "b67300743ff88fe4aafd0d303997d9acaa7f2f730262a3079814d5b673721e46",
+          "size_bytes": 728299,
+          "resolution": [
+            1024,
+            1024
+          ]
+        }
+      },
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com"
+    },
+    "pbr_plaster_paint": {
+      "display_name": "漆面 / 石膏",
+      "category": "paint",
+      "repeat_m": 1.4,
+      "roughness": 0.62,
+      "normal_strength": 0.35,
+      "metallic": 0,
+      "asset_id": "PaintedPlaster017",
+      "source": "ambientCG",
+      "texture_dir": null,
+      "textures": {
+        "diff": {
+          "file": "diff.jpg",
+          "sha256": "ed8a69a6437de9d41d2cf380f7e6a216232fc4754f256c3405985c857547ffef",
+          "size_bytes": 378542,
+          "resolution": [
+            1024,
+            512
+          ]
+        },
+        "nor_gl": {
+          "file": "nor_gl.jpg",
+          "sha256": "1bef1887c10e1ce104be1a557e4dbd7634ef6d5ece6e3b4237dab2d0962f57fa",
+          "size_bytes": 1115299,
+          "resolution": [
+            1024,
+            512
+          ]
+        },
+        "rough": {
+          "file": "rough.jpg",
+          "sha256": "a83ecc2ba5b9d80bb9a27381f3389ccdb20c77ef6358b92f3d11455403d651d8",
+          "size_bytes": 193304,
+          "resolution": [
+            1024,
+            512
+          ]
+        }
+      },
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com"
+    },
+    "pbr_metal_brushed": {
+      "display_name": "拉丝金属",
+      "category": "metal",
+      "repeat_m": 0.5,
+      "roughness": 0.34,
+      "normal_strength": 0.4,
+      "metallic": 1,
+      "asset_id": "Metal009",
+      "source": "ambientCG",
+      "texture_dir": null,
+      "textures": {
+        "diff": {
+          "file": "diff.jpg",
+          "sha256": "e066e240ad0eaab6a73fb0f40fa7caa94365160770331babc91de2e8ce6a986f",
+          "size_bytes": 616678,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "nor_gl": {
+          "file": "nor_gl.jpg",
+          "sha256": "45c7c88685e6b44da7e8d25e2cf6d8645d42209793ccc4354e68c16cdae15d62",
+          "size_bytes": 814572,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "rough": {
+          "file": "rough.jpg",
+          "sha256": "6d06dfe8c240d3b6f33030740110284245bd8aefb2e10e8eb0c563444d9c0c5b",
+          "size_bytes": 486233,
+          "resolution": [
+            1024,
+            1024
+          ]
+        },
+        "metal": {
+          "file": "metal.jpg",
+          "sha256": "843102638fa0a5bf897888868877efab8ccdc4cb84a48e57bdb52bfb30f5e714",
+          "size_bytes": 4257,
+          "resolution": [
+            1024,
+            1024
+          ]
+        }
+      },
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com"
+    }
+  },
+  "material_map": {
+    "mat_oak": {
+      "item": "pbr_oak_warm"
+    },
+    "mat_gray_oak": {
+      "item": "pbr_oak_warm",
+      "tint": "#cfd8de"
+    },
+    "mat_walnut": {
+      "item": "pbr_walnut_dark"
+    },
+    "mat_stone_light": {
+      "item": "pbr_stone_light"
+    },
+    "mat_linen_green": {
+      "item": "pbr_fabric_linen",
+      "tint": "#8a9a7e"
+    },
+    "mat_linen_warm": {
+      "item": "pbr_fabric_linen",
+      "tint": "#e2d3b6"
+    },
+    "mat_fabric_gray": {
+      "item": "pbr_fabric_linen",
+      "tint": "#a8a49b"
+    },
+    "mat_fabric_terracotta": {
+      "item": "pbr_fabric_linen",
+      "tint": "#c07a58"
+    },
+    "mat_leather_black": {
+      "item": "pbr_leather_grain",
+      "tint": "#2a2624"
+    },
+    "mat_leather_brown": {
+      "item": "pbr_leather_grain",
+      "tint": "#7a4a2b"
+    },
+    "mat_leather_cream": {
+      "item": "pbr_leather_grain",
+      "tint": "#e0d2ba"
+    },
+    "mat_cabinet_white": {
+      "item": "pbr_plaster_paint",
+      "tint": "#f4f1ea"
+    },
+    "mat_paint_warmwhite": {
+      "item": "pbr_plaster_paint",
+      "tint": "#f5efe2"
+    },
+    "mat_paint_sage": {
+      "item": "pbr_plaster_paint",
+      "tint": "#d2d7c5"
+    },
+    "mat_paint_clay": {
+      "item": "pbr_plaster_paint",
+      "tint": "#dcbcaa"
+    },
+    "mat_metal_black": {
+      "item": "pbr_metal_brushed",
+      "tint": "#3d3d40"
+    },
+    "__brass": {
+      "item": "pbr_metal_brushed",
+      "tint": "#b89668"
+    },
+    "__bronze": {
+      "item": "pbr_metal_brushed",
+      "tint": "#35322d"
+    },
+    "__darkBronze": {
+      "item": "pbr_metal_brushed",
+      "tint": "#2c2925"
+    },
+    "__wall": {
+      "item": "pbr_plaster_paint",
+      "tint": "#e6ddcd"
+    },
+    "__ceiling": {
+      "item": "pbr_plaster_paint",
+      "tint": "#f1ecdf"
+    }
+  }
+}

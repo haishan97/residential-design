@@ -240,6 +240,46 @@
       "redistributable": false,
       "url": null,
       "kind": "asset"
+    },
+    "pbr_fabric_linen": {
+      "name": "PBR 贴图套图 Fabric019（亚麻织物）",
+      "license": "CC0-1.0",
+      "source": "ambientCG",
+      "attribution": "ambientCG Fabric019 (CC0 1.0); bundled 1K JPG diff/nor_gl/rough",
+      "commercial_use": true,
+      "redistributable": true,
+      "url": "https://ambientcg.com",
+      "kind": "texture"
+    },
+    "pbr_leather_grain": {
+      "name": "PBR 贴图套图 Leather037（皮革纹理）",
+      "license": "CC0-1.0",
+      "source": "ambientCG",
+      "attribution": "ambientCG Leather037 (CC0 1.0); bundled 1K JPG diff/nor_gl/rough",
+      "commercial_use": true,
+      "redistributable": true,
+      "url": "https://ambientcg.com",
+      "kind": "texture"
+    },
+    "pbr_plaster_paint": {
+      "name": "PBR 贴图套图 PaintedPlaster017（漆面 / 石膏）",
+      "license": "CC0-1.0",
+      "source": "ambientCG",
+      "attribution": "ambientCG PaintedPlaster017 (CC0 1.0); bundled 1K JPG diff/nor_gl/rough",
+      "commercial_use": true,
+      "redistributable": true,
+      "url": "https://ambientcg.com",
+      "kind": "texture"
+    },
+    "pbr_metal_brushed": {
+      "name": "PBR 贴图套图 Metal009（拉丝金属）",
+      "license": "CC0-1.0",
+      "source": "ambientCG",
+      "attribution": "ambientCG Metal009 (CC0 1.0); bundled 1K JPG diff/nor_gl/rough",
+      "commercial_use": true,
+      "redistributable": true,
+      "url": "https://ambientcg.com",
+      "kind": "texture"
     }
   },
   "materials": {

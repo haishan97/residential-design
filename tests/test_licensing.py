@@ -20,8 +20,8 @@ def test_every_catalog_asset_and_material_has_a_license():
     assert missing == []
     summary = registry.summary()
     assert summary["total"] >= 45
-    assert summary["by_kind"] == {"asset": 24, "material": 18, "remote": 3}
-    assert summary["commercial_use"] == 3
+    assert summary["by_kind"] == {"asset": 28, "material": 18, "remote": 3}
+    assert summary["commercial_use"] == 7  # 3 remote + 4 CC0 texture sets
 
 
 def test_cc_by_requires_attribution():

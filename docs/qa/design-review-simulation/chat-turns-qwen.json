@@ -1,0 +1,535 @@
+[
+  {
+    "brief": "living",
+    "text": "客厅增加一盏台灯，放在沙发旁边",
+    "spec_version": 2,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied",
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "LIGHT.CCT",
+        "LIGHT.GLARE",
+        "LIGHT.LAYERS"
+      ]
+    },
+    "context_chars": 3971,
+    "elapsed_s": 22.4,
+    "reply_head": "已完成：「古铜台灯 · 亚麻灯罩」放入客餐厅 (3500, 1500)；已在客餐厅「三人位低靠背亚麻沙发 · 2.4m」旁新增插座点位「沙发侧插座 · 台灯」（管线路由随水电图深化） / 另有 3 项关键信息待确认。 /  / ## 本次已应用的改动（2 项） /  / 1. **新增灯具**：「古铜台灯 · 亚麻灯罩」已放入客餐厅（引擎"
+  },
+  {
+    "brief": "living",
+    "text": "把沙发向左移动300毫米",
+    "spec_version": 3,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": []
+    },
+    "context_chars": 4319,
+    "elapsed_s": 16.4,
+    "reply_head": "已完成：「三人位低靠背亚麻沙发 · 2.4m」移动到 (1764, 1686)，Δ(-300, +0) mm / 另有 3 项关键信息待确认。 /  / **已执行的变更** /  / - 「三人位低靠背亚麻沙发 · 2.4m」向左平移 300 mm，现位于 (1764, 1686)，位移 Δ(-300, 0) mm。此操作由引擎执行成功"
+  },
+  {
+    "brief": "living",
+    "text": "层高改成3米",
+    "spec_version": 4,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": []
+    },
+    "context_chars": 4470,
+    "elapsed_s": 15.6,
+    "reply_head": "已完成：项目条件已更新：层高=3000 / 另有 3 项关键信息待确认。 /  / **已执行的修改** /  / - 项目条件 · 层高：**3000 mm**（引擎已应用，状态 applied）。 / - 校验：13 条规则，结论为「需确认」，1 处提示；引擎未给出该项明细，我不代它推断。 / - 层高 3.0 m 的好处：有约 600 mm"
+  },
+  {
+    "brief": "living",
+    "text": "把餐桌旋转90度",
+    "spec_version": 5,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [
+        "LAYOUT.WALKWAY.COMFORT"
+      ],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "LIGHT.CCT",
+        "LIGHT.LAYERS"
+      ]
+    },
+    "context_chars": 4582,
+    "elapsed_s": 18.4,
+    "reply_head": "已完成：「六人位黑胡桃餐桌 · 1.8m」朝向 90° → 180° / 另有 3 项关键信息待确认。 /  / **已执行（引擎已应用）** / - 餐桌旋转 90°：「六人位黑胡桃餐桌 · 1.8m」朝向 90° → 180°。操作状态 applied。 /  / **校验结果（引擎判定：需确认，13 条规则 / 1 条问题）** / - 新"
+  },
+  {
+    "brief": "living",
+    "text": "沙发挪到入户门旁边",
+    "spec_version": 5,
+    "kernel_calls": 1,
+    "statuses": [],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": []
+    },
+    "context_chars": 4712,
+    "elapsed_s": 18.4,
+    "reply_head": "本轮没有需要落地的修改，方案保持不变。 / 另有 3 项关键信息待确认。 /  / **结论：沙发这次没有动。** 本轮引擎执行记录为空（operations 为空），校验结果是 `ask`（13 条规则、1 条待确认），所以没有任何家具位移落地，不能当作\"已挪到入户门旁\"。 /  / **卡住的原因（引擎待确认项）** / 1. 住宅设计面"
+  },
+  {
+    "brief": "bedroom",
+    "text": "主卧增加一个1.8米的衣柜",
+    "spec_version": 2,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": []
+    },
+    "context_chars": 3991,
+    "elapsed_s": 39.8,
+    "reply_head": "已完成：已自主建模「通顶无拉手衣柜 · 1.8m」并布置在主卧 最近空位（参数化几何/贴图/水管感知布置 完成） / 另有 3 项关键信息待确认。 /  / ## 本次变更 /  / **已执行**：自主建模「通顶无拉手衣柜 · 1.8m」，布置在主卧最近空位（参数化几何 / 贴图 / 管线避让布置均已完成）。这是唯一被执行的操作，结果为"
+  },
+  {
+    "brief": "bedroom",
+    "text": "把空调移到不直吹床的位置",
+    "spec_version": 2,
+    "kernel_calls": 1,
+    "statuses": [],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "HVAC.CEILING.CLEAR",
+        "HVAC.DRAIN",
+        "HVAC.OUTDOOR"
+      ]
+    },
+    "context_chars": 4282,
+    "elapsed_s": 123.6,
+    "reply_head": "本轮没有需要落地的修改，方案保持不变。 / 另有 3 项关键信息待确认。 /  / **本次执行结果：空调移位没有落地。** /  / 引擎校验结论是「需要澄清」，操作清单为空，所以模型没有任何改动；审查数据仍是 **解决 0 / 新增 0 / 仍存在 33**，其中「挂机正对床/沙发直吹（客餐厅）」依旧在遗留问题里，未消除。 /  / **卡住"
+  },
+  {
+    "brief": "bedroom",
+    "text": "客厅放一台扫地机器人基站",
+    "spec_version": 3,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied",
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [
+        "LIGHT.SPACING"
+      ],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "ROBOT.CABLES",
+        "ROBOT.THRESHOLD",
+        "ROBOT.WATER.DOCK"
+      ]
+    },
+    "context_chars": 4345,
+    "elapsed_s": 26.6,
+    "reply_head": "已完成：已自主建模「扫地机器人基站 · 自动集尘」并布置在客餐厅 最近空位（参数化几何/贴图/水管感知布置 完成）；已在客餐厅「悬浮黑胡桃电视柜 · 1.8m」旁新增插座点位「基站插座 · 16A 带漏电保护+防水盒」（管线路由随水电图深化） / 另有 3 项关键信息待确认。 /  / ## 已完成（引擎执行结果） /  / - **自主"
+  },
+  {
+    "brief": "bedroom",
+    "text": "把次卧的床转个方向",
+    "spec_version": 4,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "LIGHT.CCT",
+        "MEP.SOCKET.BED.HEIGHT"
+      ]
+    },
+    "context_chars": 4723,
+    "elapsed_s": 25.8,
+    "reply_head": "已完成：「软包靠背双人床 · 1.8m」朝向 90° → 180° / 另有 3 项关键信息待确认。 /  / ## 本次操作结果 /  / **已执行：** 次卧「软包靠背双人床 · 1.8m」旋转 180°（朝向 90° → 180°），床的摆放方向已按你的要求改变，引擎确认生效。 /  / **但复核结论未变：解决 0 / 新增 0 / 仍"
+  },
+  {
+    "brief": "bedroom",
+    "text": "厨房加一个冰箱",
+    "spec_version": 5,
+    "kernel_calls": 2,
+    "statuses": [
+      "applied",
+      "applied",
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [
+        "LAYOUT.DOOR.SWING",
+        "LAYOUT.WALKWAY.MIN"
+      ],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "APPLIANCE.FRIDGE.ZEROGAP",
+        "APPLIANCE.MODEL.FIRST"
+      ]
+    },
+    "context_chars": 4849,
+    "elapsed_s": 42.4,
+    "reply_head": "已完成：已自主建模「风冷十字门冰箱 · 0.9m 嵌入式」并布置在厨房 给排水点（水槽冷水）旁（参数化几何/贴图/水管感知布置 完成）；已在厨房「厨房地柜与岩板台面 · 1.8m」旁新增插座点位「冰箱插座 · 嵌入式薄款(柜体侧上方)」（管线路由随水电图深化）；「风冷十字门冰箱 · 0.9m 嵌入式」移动到 (6893"
+  },
+  {
+    "brief": "living",
+    "text": "客厅加一台洗衣机",
+    "spec_version": 6,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied",
+      "applied",
+      "applied",
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [
+        "MEP.SOCKET.WATER"
+      ],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": []
+    },
+    "context_chars": 4617,
+    "elapsed_s": 17.2,
+    "reply_head": "已完成：已在客餐厅新增给水点位「洗衣机给水点」（管线路由随水电图深化）；已在客餐厅新增排水点位「洗衣机排水地漏」（管线路由随水电图深化）；已在客餐厅新增插座点位「洗衣机专用插座」（管线路由随水电图深化）；已自主建模「滚筒洗衣机 · 10kg」并布置在客餐厅 给排水点（洗衣机给水点）旁（参数化几何/贴图/水管感知布置 完"
+  },
+  {
+    "brief": "bedroom",
+    "text": "在阳台放一台洗衣机，加个给水点和排水点，旁边要个插座",
+    "spec_version": 6,
+    "kernel_calls": 2,
+    "statuses": [
+      "applied",
+      "applied",
+      "applied",
+      "applied",
+      "applied",
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [
+        "MEP.SOCKET.WATER",
+        "LAYOUT.WALKWAY.COMFORT"
+      ],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "LAYOUT.DOOR.SWING",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "APPLIANCE.WASHER.DEPTH",
+        "MEP.DISCLOSE",
+        "MEP.SOCKET.BED.HEIGHT"
+      ]
+    },
+    "context_chars": 5253,
+    "elapsed_s": 35.6,
+    "reply_head": "已完成：已在天井新增给水点位「洗衣机给水点 · 单冷水龙头+角阀」（管线路由随水电图深化）；已在天井新增排水点位「洗衣机排水点 · 专用地漏+存水弯」（管线路由随水电图深化）；已在天井新增插座点位「洗衣机插座 · 10A 三孔带防溅盒(高出水龙头≥300mm)」（管线路由随水电图深化）；已自主建模「滚筒洗衣机 · 10"
+  }
+]
