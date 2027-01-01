@@ -1927,6 +1927,14 @@ def _apply_object_intents(
             str(parameters.get("action", "")), str(parameters.get("action", ""))
         )
         if action == "remove":
+            requested_id = str(parameters.get("asset_id") or "")
+            if requested_id:
+                # Agent operations address pieces by stable id: remove exactly
+                # that piece instead of the first category match.
+                target = next((asset for asset in result if asset.id == requested_id), None)
+                if target is not None:
+                    result.remove(target)
+                continue
             candidates = [asset for asset in result if asset.category == category]
             requested_room = str(parameters.get("room_name") or intent.room_name or "")
             if requested_room:

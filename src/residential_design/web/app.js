@@ -876,6 +876,15 @@ function renderProcessTrace() {
     : task.model || t("chat.app.process.connectingAgent");
   const eventMarkup = state.processEvents.map((event) => {
     const icon = event.status === "running" ? "loader-circle" : event.status === "complete" ? "circle-check" : event.status === "failed" ? "triangle-alert" : "circle";
+    // Operation rows carry the typed op and its structured result; render the
+    // verb as a badge and the outcome as a status chip so the trace reads like
+    // a command history of the workbench.
+    const op = event.metadata?.op, result = event.metadata?.result;
+    if (op) {
+      const badge = `<span class="op-badge" data-op-kind="${escapeHtml(op.kind)}">${escapeHtml(t(`chat.app.op.kind.${op.kind}`))}</span>`;
+      const chip = result ? `<span class="op-chip" data-op-status="${escapeHtml(result.status)}">${escapeHtml(t(`chat.app.op.status.${result.status}`))}</span>` : "";
+      return `<li class="process-event process-op ${event.status}" data-stage="${event.stage}" data-op-kind="${escapeHtml(op.kind)}"><i data-lucide="${icon}"></i><div><b>${badge}${escapeHtml(event.title)}${chip}</b><p>${escapeHtml(event.detail)}</p></div><time>${formatClock(event.updated_at)}</time></li>`;
+    }
     return `<li class="process-event ${event.status}" data-stage="${event.stage}"><i data-lucide="${icon}"></i><div><b>${escapeHtml(event.title)}</b><p>${escapeHtml(event.detail)}</p></div><time>${formatClock(event.updated_at)}</time></li>`;
   });
   if (hasDeterministicRevision) {
