@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from residential_design.agent.ops import (
     AddAssetOp,
+    ModelAssetOp,
     MoveAssetOp,
     OP_KINDS,
     RemoveAssetOp,
@@ -63,11 +64,14 @@ def test_norms_are_encoded_in_the_op_schema(model, payload):
 
 def test_every_op_kind_is_registered_in_the_protocol():
     assert set(OP_KINDS) == {
-        "add_asset", "move_asset", "rotate_asset", "remove_asset", "set_finish", "set_context"
+        "add_asset", "model_asset", "add_mep_point", "move_asset", "rotate_asset", "remove_asset", "set_finish", "set_context"
     }
 
 
 def test_op_labels_read_like_professional_verbs():
+    assert op_label(ModelAssetOp(kind="model_asset", category="appliance", label="滚筒洗衣机", room_name="厨房")) == (
+        "自主建模「滚筒洗衣机」@厨房"
+    )
     assert op_label(AddAssetOp(kind="add_asset", category="table_lamp", room_name="客厅", quantity=2)) == (
         "新增 table_lamp@客厅 ×2"
     )

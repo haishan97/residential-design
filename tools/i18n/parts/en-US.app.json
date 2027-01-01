@@ -189,6 +189,8 @@
   "chat.app.op.kind.remove_asset": "Remove",
   "chat.app.op.kind.set_finish": "Finish",
   "chat.app.op.kind.set_context": "Project",
+  "chat.app.op.kind.model_asset": "Model",
+  "chat.app.op.kind.add_mep_point": "Add point",
   "chat.app.op.status.applied": "Applied",
   "chat.app.op.status.rejected": "Not applied",
   "chat.app.op.status.noop": "No change",

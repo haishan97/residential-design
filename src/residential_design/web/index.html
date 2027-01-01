@@ -216,6 +216,7 @@
           <div class="tool-column blender-tools" aria-label="Blender tools" data-i18n-attr="aria-label:workbench.tools.aria">
             <button class="tool-button active" title="Select object" aria-label="Select object" data-i18n-attr="title:workbench.tool.select;aria-label:workbench.tool.select"><i data-lucide="mouse-pointer-2"></i></button>
             <button class="tool-button" data-blender-view="perspective" title="Orbit view" aria-label="Orbit view" data-i18n-attr="title:workbench.tool.orbit;aria-label:workbench.tool.orbit"><i data-lucide="orbit"></i></button>
+            <button class="tool-button" data-blender-view="walk" title="Walk view" aria-label="Walk view" data-i18n-attr="title:workbench.tool.walk;aria-label:workbench.tool.walk"><i data-lucide="footprints"></i></button>
             <span class="tool-separator"></span>
             <button class="tool-button toggle active" data-blender-toggle="walls" title="Transparent walls" aria-label="Transparent walls" data-i18n-attr="title:workbench.toggle.walls;aria-label:workbench.toggle.walls"><i data-lucide="panels-top-left"></i></button>
             <button class="tool-button toggle active" data-blender-toggle="floor" title="Show/hide floor slab" aria-label="Show/hide floor slab" data-i18n-attr="title:workbench.toggle.floor;aria-label:workbench.toggle.floor"><i data-lucide="layers-3"></i></button>
@@ -225,6 +226,7 @@
           </div>
           <div class="viewport-stage blender-stage" id="blender-stage">
             <canvas id="blender-canvas" aria-label="Blender 3D residential scene" data-i18n-attr="aria-label:workbench.canvas.aria"></canvas>
+            <div class="viewport-vignette" aria-hidden="true"></div>
             <div class="axis-gizmo" aria-hidden="true"><span class="axis-z">Z</span><span class="axis-y">Y</span><span class="axis-x">X</span></div>
             <div class="viewport-badge"><span class="live-dot"></span>WebGL · Scene IR</div>
             <section class="render-gallery" id="render-gallery" hidden>
@@ -240,7 +242,21 @@
               <button role="tab" aria-selected="false" data-dock-tab="assets"><i data-lucide="armchair"></i><span data-i18n="workbench.tabs.assets">Asset library</span></button>
               <button role="tab" aria-selected="false" data-dock-tab="gallery"><i data-lucide="images"></i><span data-i18n="workbench.tabs.gallery">Renders</span></button>
               <button role="tab" aria-selected="false" data-dock-tab="scene"><i data-lucide="list-tree"></i><span data-i18n="workbench.tabs.scene">Scene</span></button>
+              <button role="tab" aria-selected="false" data-dock-tab="review"><i data-lucide="search"></i><span data-i18n="workbench.tabs.review">Find issues</span></button>
             </nav>
+            <section class="dock-tabpanel" data-dock-panel="review" hidden>
+              <div class="review-toolbar">
+                <span class="review-counts" id="review-counts" data-i18n="workbench.review.loading">Running the review…</span>
+                <button class="tool-button" id="review-refresh" type="button" title="Refresh" data-i18n-attr="title:workbench.review.refresh;aria-label:workbench.review.refresh"><i data-lucide="refresh-cw"></i></button>
+              </div>
+              <div class="review-heatmaps" id="review-heatmaps" role="group" data-i18n-attr="aria-label:workbench.review.heatmaps.aria">
+                <button class="review-chip" type="button" data-heatmap="lighting" data-i18n="workbench.review.heatmap.lighting">Lighting</button>
+                <button class="review-chip" type="button" data-heatmap="airflow" data-i18n="workbench.review.heatmap.airflow">Airflow</button>
+                <button class="review-chip" type="button" data-heatmap="robot" data-i18n="workbench.review.heatmap.robot">Robot</button>
+              </div>
+              <p class="review-hint" data-i18n="workbench.review.hint">Click a finding to look at it; toggle a heat map to see coverage on the floor.</p>
+              <div class="review-list" id="review-list"></div>
+            </section>
             <section class="dock-tabpanel active" data-dock-panel="cases">
               <div class="case-filter" role="group" aria-label="Filter cases by style" data-i18n-attr="aria-label:workbench.cases.filter.aria">
                 <button class="active" data-case-style="all" data-i18n="workbench.caseStyle.all">All</button>

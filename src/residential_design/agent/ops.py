@@ -52,6 +52,45 @@ class AddAssetOp(_OpBase):
     spacing_mm: int | None = Field(default=None, ge=100, le=5_000)
 
 
+class ModelAssetOp(_OpBase):
+    """Agent-authored parametric piece.
+
+    Only legitimate when the catalog cannot serve the request: the tool
+    refuses when the requested category has catalog pieces.  The result is a
+    parametric appliance (washing machine, refrigerator) placed with plumbing
+    awareness, so "我要洗衣机" works even with an empty appliance catalog.
+    """
+
+    kind: Literal["model_asset"]
+    category: str = Field(min_length=1, max_length=40)
+    label: str = Field(min_length=1, max_length=60)
+    room_name: str | None = Field(default=None, max_length=40)
+    style_hint: str | None = Field(default=None, max_length=200)
+    width_mm: Dimension | None = None
+    depth_mm: Dimension | None = None
+    height_mm: Dimension | None = None
+    x_mm: Coordinate | None = None
+    y_mm: Coordinate | None = None
+    rotation_deg: Rotation | None = None
+
+
+class AddMepPointOp(_OpBase):
+    """Add a plumbing / gas terminal so appliances can be placed sensibly.
+
+    "洗衣机放阳台" needs a water point and a drain first: without them the
+    appliance has nowhere honest to go.  The point rides on the spec, so it
+    survives rebuilds and the review reads it like any other terminal.
+    """
+
+    kind: Literal["add_mep_point"]
+    system: Literal["cold_water", "hot_water", "drainage", "gas", "power"]
+    label: str | None = Field(default=None, max_length=40)
+    room_name: str | None = Field(default=None, max_length=40)
+    x_mm: Coordinate | None = None
+    y_mm: Coordinate | None = None
+    near_asset_id: str | None = Field(default=None, max_length=120)
+
+
 class _TargetedOp(_OpBase):
     """Address one existing piece.
 
@@ -100,12 +139,14 @@ class SetContextOp(_OpBase):
 
 
 Op = Annotated[
-    AddAssetOp | MoveAssetOp | RotateAssetOp | RemoveAssetOp | SetFinishOp | SetContextOp,
+    AddAssetOp | ModelAssetOp | AddMepPointOp | MoveAssetOp | RotateAssetOp | RemoveAssetOp | SetFinishOp | SetContextOp,
     Field(discriminator="kind"),
 ]
 OP_ADAPTER: TypeAdapter[Op] = TypeAdapter(Op)
 OP_BY_KIND: dict[str, type[StrictModel]] = {
     "add_asset": AddAssetOp,
+    "model_asset": ModelAssetOp,
+    "add_mep_point": AddMepPointOp,
     "move_asset": MoveAssetOp,
     "rotate_asset": RotateAssetOp,
     "remove_asset": RemoveAssetOp,
@@ -192,6 +233,12 @@ def op_label(op: Any) -> str:
         where = f"@{op.room_name}" if op.room_name else ""
         count = f" ×{op.quantity}" if op.quantity > 1 else ""
         return f"新增 {op.category}{where}{count}"
+    if kind == "model_asset":
+        where = f"@{op.room_name}" if op.room_name else ""
+        return f"自主建模「{op.label}」{where}"
+    if kind == "add_mep_point":
+        where = f"@{op.room_name}" if op.room_name else ""
+        return f"新增{op.system}{where}"
     target = getattr(op, "asset_id", None) or " ".join(
         part for part in (getattr(op, "category", None), getattr(op, "room_name", None)) if part
     ) or ""

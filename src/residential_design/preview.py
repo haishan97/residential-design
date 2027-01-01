@@ -2044,6 +2044,37 @@ def _apply_object_intents(
                 asset.rotation_deg = _coerce_int(parameters["rotation_deg"], asset.rotation_deg) % 360
             asset.provenance = "user_selected"
             asset.confidence = 1.0
+        elif action == "add" and str(parameters.get("source")) == "agent_modeled":
+            # Agent-authored parametric piece: rebuilt from the intent itself,
+            # no catalog entry involved, any catalog-missing category.  The id
+            # derives from the intent position, so every replay rebuilds the
+            # same asset.
+            result.append(
+                RenderAsset(
+                    id=f"asset_modeled_{intent_index:03d}",
+                    catalog_id=f"agent:{parameters.get('model_kind', 'generic_appliance')}",
+                    label=str(parameters.get("label") or "家具"),
+                    category=str(parameters.get("category") or "appliance"),
+                    position=_point(
+                        _coerce_int(parameters.get("x_mm", 0), 0),
+                        _coerce_int(parameters.get("y_mm", 0), 0),
+                    ),
+                    width_mm=max(40, _coerce_int(parameters.get("width_mm", 600), 600)),
+                    depth_mm=max(40, _coerce_int(parameters.get("depth_mm", 600), 600)),
+                    height_mm=max(40, _coerce_int(parameters.get("height_mm", 900), 900)),
+                    rotation_deg=_coerce_int(parameters.get("rotation_deg", 0), 0) % 360,
+                    material_id="mat_cabinet_white",
+                    room_name=intent.room_name,
+                    movable=True,
+                    provenance="custom_match",
+                    confidence=0.9,
+                    custom_params={
+                        "agent_model": str(parameters.get("model_kind", "generic_appliance")),
+                        "under_clearance_mm": 0,
+                    },
+                )
+            )
+            continue
         elif action == "add" and (
             category in catalog_for_category or "catalog_id" in parameters
         ):
@@ -4180,6 +4211,9 @@ def build_preview(
         height,
     )
     _append_fixture_connection_lines(points, routes, render_assets)
+    # User/agent-added plumbing terminals ride on the spec and merge here, so
+    # the review and appliance placement see them on every rebuild.
+    points = [*points, *spec.user_mep_points]
     ceiling_zones = _render_ceiling_zones(render_assets, wall_height, rooms, construction_walls)
     light_fixtures = _render_light_fixtures(
         MepPreview(points=points, routes=routes), ceiling_zones, wall_height

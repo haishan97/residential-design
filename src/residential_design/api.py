@@ -90,6 +90,7 @@ from .catalog import load_asset_catalog, load_case_library, public_real_product_
 from .clarification import ClarificationValueError, apply_clarification_answers
 from .clarification import select_questions
 from .guard import guard_intent, merge_guard_validation
+from .review import review_design
 from .user_config import (
     CustomRuleInput,
     OPERATORS,
@@ -1866,6 +1867,69 @@ async def get_project_preview(project_id: str, store: SpecStore = Depends(get_st
         return _build_project_preview(store, store.get(project_id).spec)
     except ProjectNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+def _decimate_grid(grid, factor: int = 2):
+    """Halve a grid's resolution for transport (the panel paints at ~100 mm)."""
+    values = [row[::factor] for row in grid.values[::factor]]
+    return {
+        "x0": grid.x0,
+        "y0": grid.y0,
+        "step_mm": grid.step_mm * factor,
+        "nx": len(values[0]) if values else 0,
+        "ny": len(values),
+        "unit": grid.unit,
+        "label": grid.label,
+        "model": grid.model,
+        "values": values,
+    }
+
+
+@app.get("/v1/projects/{project_id}/review")
+async def get_project_review(
+    project_id: str,
+    grids: str = Query(default="", description="Comma-separated grid families: lighting, airflow, robot"),
+    store: SpecStore = Depends(get_store),
+) -> dict:
+    """Design review for the workbench's 找问题 panel.
+
+    Same deterministic engine the agent turns run before and after their
+    operations, so what the panel shows is exactly what the agent saw.
+    """
+    try:
+        preview = _build_project_preview(store, store.get(project_id).spec)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    wanted = {item.strip() for item in grids.split(",") if item.strip()}
+    report = await asyncio.to_thread(review_design, preview)
+    findings = [
+        item.compact()
+        | {
+            "verify": item.verify,
+            "source": item.source,
+            "url": item.url,
+            "object_ids": item.object_ids,
+            "actual": item.actual,
+            "expected": item.expected,
+        }
+        for item in report.findings
+    ]
+    selected_grids = {}
+    for key, grid in report.grids.items():
+        if wanted and key.split(":")[0] not in wanted:
+            continue
+        # The robot lattice is plan-wide at 50 mm; the panel paints at ~100 mm.
+        selected_grids[key] = _decimate_grid(grid) if key == "robot" else grid.model_dump()
+    return {
+        "project_id": project_id,
+        "spec_version": preview.spec_version,
+        "counts": report.counts,
+        "findings": findings,
+        "rooms": [room.model_dump() for room in report.rooms],
+        "utilities": report.utilities,
+        "elapsed_ms": report.elapsed_ms,
+        "grids": selected_grids,
+    }
 
 
 @app.get("/v1/projects/{project_id}/workflow", response_model=ProjectWorkflow)

@@ -861,6 +861,13 @@ def build_semantic_agent(settings: Settings) -> SemanticAgent:
     if settings.agent_mode == "external":
         require_agent_credentials(settings)
         return ExternalAgentClient(settings)
+    if settings.agent_mode in {"deepseek", "qwen"}:
+        # Imported lazily: the kernel module imports this module for the base
+        # class and the shared helpers.  "qwen" reuses the same OpenAI-
+        # compatible kernel with the Qwen gateway settings.
+        from .agent.kernels import DeepSeekKernel
+
+        return DeepSeekKernel(settings, provider=settings.agent_mode)
     raise AgentConfigurationError(f"Unsupported agent mode: {settings.agent_mode}")
 
 

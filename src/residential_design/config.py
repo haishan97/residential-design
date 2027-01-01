@@ -7,7 +7,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-AgentMode = Literal["external", "mock"]
+AgentMode = Literal["external", "mock", "deepseek", "qwen"]
 VisionAgentMode = Literal["disabled", "external", "openai_compatible", "mock"]
 
 
@@ -62,10 +62,16 @@ class Settings(BaseSettings):
     agent_digest_items: int = Field(default=40, ge=4, le=500)
     agent_snapshot_max_assets: int = Field(default=80, ge=10, le=400)
     agent_collision_clearance_mm: int = Field(default=40, ge=0, le=500)
+    agent_add_nudge_limit_mm: int = Field(default=600, ge=0, le=3_000)
     # Comma-separated tool kinds the agent may not use, e.g. "remove_asset".
     agent_disabled_tools: str = ""
     # Master switch for the destructive tool, independent of the list above.
     agent_allow_remove: bool = True
+    # Design review around every agent turn (pre-turn health check, post-turn
+    # coupling diff) and how many kernel rounds may be spent repairing problems
+    # the turn itself introduced.
+    agent_review_enabled: bool = True
+    agent_coupling_repair_rounds: int = Field(default=1, ge=0, le=2)
 
     # ------------------------------------------------------------------
     # Independent external vision agent (v0.4.0).
@@ -118,6 +124,16 @@ class Settings(BaseSettings):
     deepseek_max_images: int = Field(default=5, ge=1, le=8)
     deepseek_image_detail: Literal["low", "high", "auto"] = "high"
     deepseek_verify_tls: bool = True
+    # Alternative OpenAI-compatible kernel (e.g. the Qwen comparison runs).
+    # Same wire protocol as DeepSeek; the DeepSeek-specific `thinking`
+    # parameter is not sent to other providers.  Timeout / max tokens reuse
+    # the deepseek_* settings.
+    qwen_api_key: SecretStr | None = None
+    qwen_base_url: str = "https://agi.tongji.edu.cn/v1"
+    qwen_model: str = "Qwen4-35B-A3B"
+    # Campus/VPN gateways often resolve to private addresses; the kernel's
+    # SSRF guard refuses them unless the operator explicitly acknowledges it.
+    qwen_allow_private_endpoint: bool = False
     procedural_model_root: Path | None = None
     procedural_render_timeout_seconds: float = Field(default=90.0, gt=0, le=300)
     blender_executable: Path | None = None

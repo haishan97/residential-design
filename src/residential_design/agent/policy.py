@@ -34,10 +34,20 @@ class AgentPolicy(StrictModel):
     snapshot_max_assets: int = Field(default=80, ge=10, le=400)
     # Footprint clearance used by the deterministic collision check.
     collision_clearance_mm: int = Field(default=40, ge=0, le=500)
+    # When an add names a position that is taken, the engine may move it to
+    # the nearest free spot within this radius (and say so) instead of failing.
+    add_nudge_limit_mm: int = Field(default=600, ge=0, le=3_000)
     # Tools the agent may use.  ``remove_asset`` is destructive and can be
     # switched off independently for demo / review deployments.
     enabled_tools: frozenset[str] = Field(default=frozenset(OP_KINDS))
     allow_remove: bool = True
+    # Design review (体检): run the deterministic detectors before planning so
+    # the kernel knows what is already wrong, and again after the operations to
+    # check coupling (what the edit fixed, what it broke).
+    review_enabled: bool = True
+    # Extra kernel rounds allowed when the turn's own operations introduced a
+    # fail/warning finding; 0 reports the regression without trying to fix it.
+    coupling_repair_rounds: int = Field(default=1, ge=0, le=2)
 
     def tool_enabled(self, kind: str) -> bool:
         if kind == "remove_asset" and not self.allow_remove:
@@ -65,6 +75,9 @@ def policy_from_settings(settings: Settings) -> AgentPolicy:
         digest_items=settings.agent_digest_items,
         snapshot_max_assets=settings.agent_snapshot_max_assets,
         collision_clearance_mm=settings.agent_collision_clearance_mm,
+        add_nudge_limit_mm=settings.agent_add_nudge_limit_mm,
         enabled_tools=frozenset(set(OP_KINDS) - disabled),
         allow_remove=settings.agent_allow_remove,
+        review_enabled=settings.agent_review_enabled,
+        coupling_repair_rounds=settings.agent_coupling_repair_rounds,
     )

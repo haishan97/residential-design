@@ -192,6 +192,10 @@ class ProjectSpec(StrictModel):
     provenance: list[Provenance] = Field(default_factory=list)
     assumptions: list[Assumption] = Field(default_factory=list)
     cad_imports: list[CadImportBinding] = Field(default_factory=list)
+    # User/agent-added plumbing terminals (给水/排水/燃气点位).  Ride on the
+    # spec so every rebuild reproduces them; build_preview merges them into
+    # the MEP layer, where the review and appliance placement read them.
+    user_mep_points: list[MepPoint] = Field(default_factory=list)
 
 
 class Severity(StrEnum):
@@ -315,6 +319,13 @@ class ProcessStage(StrEnum):
     COMMITTING = "committing"
     COMPACTING_MEMORY = "compacting_memory"
     REPLYING = "replying"
+    # Design review around a turn: pre-turn health check and post-turn
+    # coupling diff (what the edit fixed / broke).
+    REVIEWING = "reviewing"
+    COUPLING_CHECK = "coupling_check"
+    # Agent-authored parametric modeling (model_asset): real sub-steps
+    # (geometry / materials / plumbing-aware placement) stream as progress.
+    MODELING = "modeling"
     # Legacy fixed-stage pipeline (pre agent runtime).
     CONNECTING_MODEL = "connecting_model"
     EXTRACTING_INTENT = "extracting_intent"
@@ -467,7 +478,7 @@ class MepPoint(StrictModel):
     label: str
     position: Point2D
     elevation_mm: int = Field(ge=0)
-    provenance: Literal["source_drawing", "rule_generated"] = "rule_generated"
+    provenance: Literal["source_drawing", "rule_generated", "user_added"] = "rule_generated"
     confidence: float = Field(default=0.6, ge=0, le=1)
     point_kind: str = "terminal"
     circuit_id: str | None = None
@@ -701,6 +712,12 @@ class BlenderRenderRequest(StrictModel):
     engine: Literal["eevee", "cycles"] = "eevee"
     transparent_walls: bool = False
     show_floor_slab: bool = True
+    # Sun override for the daylight key.  None keeps the scene default
+    # (elevation 30°, azimuth 150°).  Converting a geographic location and
+    # date into these angles is the caller's job (solar declination); the
+    # worker only aims the light.
+    sun_elevation_deg: float | None = Field(default=None, ge=0, le=90)
+    sun_azimuth_deg: float | None = Field(default=None, ge=-180, le=360)
 
 
 class BlenderRenderImage(StrictModel):

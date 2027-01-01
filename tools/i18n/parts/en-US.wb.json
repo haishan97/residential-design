@@ -51,5 +51,20 @@
   "workbench.wb.material.oak": "Oak",
   "workbench.wb.material.succulentCeramicPot": "Succulent / ceramic pot",
   "workbench.wb.list.enumeration": ", ",
-  "workbench.wb.list.semicolon": "; "
+  "workbench.wb.list.semicolon": "; ",
+  "workbench.tabs.review": "Find issues",
+  "workbench.review.loading": "Running the review…",
+  "workbench.review.error": "Review failed; try refreshing",
+  "workbench.review.summary": "Must {must} · Should fix {warn} · Nice {tip}",
+  "workbench.review.severity.fail": "Must fix",
+  "workbench.review.severity.warning": "Should fix",
+  "workbench.review.severity.suggestion": "Nice to fix",
+  "workbench.review.empty": "No findings in this version.",
+  "workbench.review.refresh": "Re-run review",
+  "workbench.review.heatmaps.aria": "Heat map overlays",
+  "workbench.review.heatmap.lighting": "Lighting",
+  "workbench.review.heatmap.airflow": "Airflow",
+  "workbench.review.heatmap.robot": "Robot",
+  "workbench.review.hint": "Click a finding to fly the camera there; toggle a heat map to see floor coverage.",
+  "workbench.tool.walk": "Walk view: WASD / arrows to move, drag to look around, click again to exit"
 }

@@ -53,6 +53,43 @@ async def test_mock_draft_endpoint(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_review_endpoint_serves_findings_rooms_and_grids(monkeypatch, tmp_path):
+    monkeypatch.setenv("DESIGN_AGENT_MODE", "mock")
+    monkeypatch.setenv("DESIGN_DATABASE_PATH", str(tmp_path / "review.db"))
+    get_settings.cache_clear()
+    get_agent.cache_clear()
+    get_store.cache_clear()
+    try:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            draft = await client.post(
+                "/v1/projects", json={"text": "90 平方米新房，层高 2.8 米，封闭厨房，放冰箱"}
+            )
+            project_id = draft.json()["spec"]["project_id"]
+
+            review = await client.get(f"/v1/projects/{project_id}/review?grids=lighting,robot")
+            assert review.status_code == 200
+            body = review.json()
+            assert body["project_id"] == project_id and body["spec_version"] >= 1
+            assert sum(body["counts"].values()) == len(body["findings"]) >= 1
+            for finding in body["findings"]:
+                assert finding["fix"] and finding["verify"] and finding["id"]
+            assert all(room["walkway_mm"] is not None for room in body["rooms"])
+            assert "robot" in body["grids"] and any(key.startswith("lighting:") for key in body["grids"])
+            robot = body["grids"]["robot"]
+            assert robot["step_mm"] == 100  # decimated for transport
+            # Unrequested families stay out of the payload.
+            assert not any(key.startswith("airflow:") for key in body["grids"])
+
+            unknown = await client.get("/v1/projects/prj_missing/review")
+            assert unknown.status_code == 404
+    finally:
+        get_settings.cache_clear()
+        get_agent.cache_clear()
+        get_store.cache_clear()
+
+
+@pytest.mark.asyncio
 async def test_catalog_knowledge_and_render_download_are_project_isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("DESIGN_AGENT_MODE", "mock")
     monkeypatch.setenv("DESIGN_DATABASE_PATH", str(tmp_path / "artifacts.db"))
@@ -252,14 +289,18 @@ async def test_message_task_records_real_stages_and_is_project_isolated(
             assert [event["sequence"] for event in events] == list(
                 range(1, len(events) + 1)
             )
-            # The trace is the agent's real behaviour: plan, one event per
-            # operation, commit, reply, memory compaction, completion.
+            # The trace is the agent's real behaviour: pre-turn review, plan,
+            # one event per operation, coupling check, commit, reply, memory
+            # compaction, completion.
             assert [event["stage"] for event in events] == [
                 "queued",
+                "reviewing",
                 "planning",
                 "running_ops",
                 "running_ops",
                 "running_ops",
+                "reviewing",
+                "coupling_check",
                 "committing",
                 "replying",
                 "compacting_memory",

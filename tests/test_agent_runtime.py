@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from residential_design.agent.memory import TurnRecord
@@ -144,7 +146,11 @@ async def test_full_loop_runs_repairs_commits_and_remembers(tmp_path):
         repairs=[{"ops": [{"kind": "move_asset", "asset_id": sofa.id, "dy_mm": -300}]}],
     )
 
-    outcome = await run(kernel, store, current, text="沙发挪一下，层高改3米")
+    # Coupling repair is exercised in test_review.py; here the op-repair loop
+    # is the subject, so the turn reports regressions without a third call.
+    outcome = await run(
+        kernel, store, current, text="沙发挪一下，层高改3米", policy=AgentPolicy(coupling_repair_rounds=0)
+    )
 
     assert [result.status for result in outcome.results] == ["applied", "rejected", "applied", "applied"]
     assert table.label in (outcome.results[1].conflicts_with or "")
@@ -154,6 +160,9 @@ async def test_full_loop_runs_repairs_commits_and_remembers(tmp_path):
     assert [p.field_path for p in outcome.saved.spec.provenance if p.field_path.startswith("/operations/")] == [
         "/operations/1", "/operations/3", "/operations/4"
     ]
+    # Raising the ceiling moved the fixtures up: the post-turn review must
+    # notice the new problems and the reply must state them.
+    assert outcome.review["introduced"] and "🔎 体检" in outcome.assistant_message.content
 
     # Transforms persist through the overlay path, i.e. exactly like a drag.
     overlays = {o["asset_id"]: o for o in store.list_furniture_overlays(current.spec.project_id)}
@@ -169,13 +178,17 @@ async def test_full_loop_runs_repairs_commits_and_remembers(tmp_path):
     assert kernel.repair_envelopes[0]["scene"]["assets"]
     assert "operations" in kernel.reply_contexts[0] and len(kernel.reply_contexts[0]["operations"]) == 4
 
-    # A real trace: round header + one event per op, for both rounds.
+    # A real trace: pre-turn review, round header + one event per op for both
+    # rounds, coupling check, commit, reply, memory.
     events = events_of(store, current.spec.project_id)
     assert [event.stage.value for event in events] == [
+        "reviewing",
         "planning",
         "running_ops", "running_ops", "running_ops", "running_ops",
         "repairing",
         "running_ops", "running_ops",
+        "reviewing",
+        "coupling_check",
         "committing",
         "replying",
         "compacting_memory",
@@ -183,16 +196,22 @@ async def test_full_loop_runs_repairs_commits_and_remembers(tmp_path):
     op_events = [event for event in events if event.stage == ProcessStage.RUNNING_OPS and "op" in event.metadata]
     assert [event.status for event in op_events] == ["complete", "failed", "complete", "complete"]
     assert all(event.status == "complete" for event in events if event not in op_events)
-    assert events[0].metadata["proposed"] == 3 and events[0].metadata["note"] == "沙发避开茶几"
+    assert events[0].metadata["counts"]["fail"] >= 0 and "walkway_mm" in events[0].metadata["rooms"][0]
+    planning = next(event for event in events if event.stage == ProcessStage.PLANNING)
+    assert planning.metadata["proposed"] == 3 and planning.metadata["note"] == "沙发避开茶几"
+    coupling = next(event for event in events if event.stage == ProcessStage.COUPLING_CHECK)
+    assert re.fullmatch(r"解决 \d+ / 新增 \d+ / 仍存在 \d+.*", coupling.detail)
 
     # Memory: the turn record and digest are persisted; the envelope was bounded.
     turns = store.list_agent_turns(current.spec.project_id, limit=10)
     record = TurnRecord.model_validate_json(turns[0])
-    assert record.turn == 1 and len(record.ops) == 4 and record.reply.endswith("内核说明。")
+    assert record.turn == 1 and len(record.ops) == 4 and "内核说明。" in record.reply
+    assert record.review["introduced"] == outcome.review["introduced"]
     assert store.get_agent_digest(current.spec.project_id) is not None
     envelope = kernel.plan_envelopes[0]
     assert envelope["max_ops"] == 8 and envelope["memory"]["recent_turns"] == []
     assert any(item["id"] == sofa.id for item in envelope["scene"]["assets"])
+    assert "known_issues" in envelope and envelope["review_rules"]
     assert outcome.context_chars < 6_000
 
 
@@ -229,7 +248,7 @@ async def test_plan_is_capped_to_the_budget_and_parse_errors_are_reported(tmp_pa
 
     assert len(outcome.ops) == 2 and [r.status for r in outcome.results] == ["applied", "applied"]
     events = events_of(store, current.spec.project_id)
-    planning = events[0]
+    planning = next(event for event in events if event.stage.value == "planning")
     assert planning.metadata["proposed"] == 4 and "截断 1 项" in planning.detail
     assert any(e.title == "无法解析的操作" and e.status == "failed" for e in events)
 
@@ -254,8 +273,9 @@ async def test_kernel_failure_leaves_a_failed_planning_event_and_no_write(tmp_pa
         await run(kernel, store, current)
 
     events = events_of(store, current.spec.project_id)
-    assert [event.stage.value for event in events] == ["planning"]
-    assert events[0].status == "failed"
+    # The pre-turn review ran before the kernel was called; planning failed.
+    assert [event.stage.value for event in events] == ["reviewing", "planning"]
+    assert events[1].status == "failed"
     assert len(store.list_versions(current.spec.project_id)) == 1
     assert not store.list_furniture_overlays(current.spec.project_id)
 

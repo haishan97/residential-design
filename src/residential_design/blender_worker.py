@@ -126,6 +126,23 @@ def _input(node, *names):
     return None
 
 
+def _principled_node(nodes):
+    """The material's Principled BSDF, whatever the UI language calls it.
+
+    Node *names* are localized ("原理化 BSDF" on a Chinese-language install)
+    but the node type is not.  The worker itself resets to factory settings
+    before building anything, yet materials are also built in live sessions
+    (the DSH Blender bridge), so a name-only lookup would crash there.
+    """
+    node = nodes.get("Principled BSDF")
+    if node is not None:
+        return node
+    for candidate in nodes:
+        if candidate.type == "BSDF_PRINCIPLED":
+            return candidate
+    return None
+
+
 def principled_material(
     name, color, roughness=0.55, metallic=0.0, texture=None, alpha=1.0,
     *, clearcoat=0.0, clearcoat_roughness=0.3, sheen=0.0, sheen_roughness=0.6,
@@ -142,7 +159,7 @@ def principled_material(
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
-    bsdf = nodes.get("Principled BSDF")
+    bsdf = _principled_node(nodes)
     bsdf.inputs["Base Color"].default_value = (*color[:3], 1)
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = metallic
@@ -232,7 +249,7 @@ def principled_material(
 
 def emissive_material(name, color, strength):
     mat = principled_material(name, color, .24)
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    bsdf = _principled_node(mat.node_tree.nodes)
     emission_color = bsdf.inputs.get("Emission Color") or bsdf.inputs.get("Emission")
     emission_strength = bsdf.inputs.get("Emission Strength")
     if emission_color:
@@ -323,6 +340,143 @@ def flooring_item_for(identifier):
     return None, None
 
 
+# Furniture PBR registry: mirrors items[] + material_map of
+# data/pbr_library.json (parity-tested).  Aliased items reuse a flooring set's
+# files via texture_dir; the procedural catalog material stays as the offline
+# fallback and is only *upgraded* when the maps are on disk.
+PBR_LIBRARY = {
+    "pbr_oak_warm": {"texture_dir": "../flooring/floor_oak_natural_wide", "repeat_m": 0.75, "normal_strength": 0.45, "metallic": 0},
+    "pbr_walnut_dark": {"texture_dir": "../flooring/floor_walnut_dark", "repeat_m": 0.8, "normal_strength": 0.45, "metallic": 0},
+    "pbr_stone_light": {"texture_dir": "../flooring/floor_limestone_cream", "repeat_m": 0.9, "normal_strength": 0.5, "metallic": 0},
+    "pbr_fabric_linen": {"texture_dir": None, "repeat_m": 0.35, "normal_strength": 0.55, "metallic": 0},
+    "pbr_leather_grain": {"texture_dir": None, "repeat_m": 0.45, "normal_strength": 0.5, "metallic": 0},
+    "pbr_plaster_paint": {"texture_dir": None, "repeat_m": 1.4, "normal_strength": 0.35, "metallic": 0},
+    "pbr_metal_brushed": {"texture_dir": None, "repeat_m": 0.5, "normal_strength": 0.4, "metallic": 1},
+}
+PBR_MATERIAL_MAP = {
+    "mat_oak": {"item": "pbr_oak_warm"},
+    "mat_gray_oak": {"item": "pbr_oak_warm", "tint": "#cfd8de"},
+    "mat_walnut": {"item": "pbr_walnut_dark"},
+    "mat_stone_light": {"item": "pbr_stone_light"},
+    "mat_linen_green": {"item": "pbr_fabric_linen", "tint": "#8a9a7e"},
+    "mat_linen_warm": {"item": "pbr_fabric_linen", "tint": "#e2d3b6"},
+    "mat_fabric_gray": {"item": "pbr_fabric_linen", "tint": "#a8a49b"},
+    "mat_fabric_terracotta": {"item": "pbr_fabric_linen", "tint": "#c07a58"},
+    "mat_leather_black": {"item": "pbr_leather_grain", "tint": "#2a2624"},
+    "mat_leather_brown": {"item": "pbr_leather_grain", "tint": "#7a4a2b"},
+    "mat_leather_cream": {"item": "pbr_leather_grain", "tint": "#e0d2ba"},
+    "mat_cabinet_white": {"item": "pbr_plaster_paint", "tint": "#f4f1ea"},
+    "mat_paint_warmwhite": {"item": "pbr_plaster_paint", "tint": "#f5efe2"},
+    "mat_paint_sage": {"item": "pbr_plaster_paint", "tint": "#d2d7c5"},
+    "mat_paint_clay": {"item": "pbr_plaster_paint", "tint": "#dcbcaa"},
+    "mat_metal_black": {"item": "pbr_metal_brushed", "tint": "#3d3d40"},
+    "__brass": {"item": "pbr_metal_brushed", "tint": "#b89668"},
+    "__bronze": {"item": "pbr_metal_brushed", "tint": "#35322d"},
+    "__darkBronze": {"item": "pbr_metal_brushed", "tint": "#2c2925"},
+    "__wall": {"item": "pbr_plaster_paint", "tint": "#e6ddcd"},
+    "__ceiling": {"item": "pbr_plaster_paint", "tint": "#f1ecdf"},
+}
+
+
+def pbr_directory():
+    """Locate web/assets/pbr with the same fallback walk as flooring_directory()."""
+    override = os.environ.get("DESIGN_PBR_DIR")
+    if override:
+        return Path(override)
+    local = Path(__file__).resolve().parent / "web" / "assets" / "pbr"
+    if local.is_dir():
+        return local
+    anchors = [Path.cwd(), *(Path(entry) for entry in sys.path if entry)]
+    for anchor in anchors:
+        try:
+            resolved = anchor.resolve()
+        except OSError:
+            continue
+        for root in (resolved, *resolved.parents):
+            for candidate in (
+                root / "src" / "residential_design" / "web" / "assets" / "pbr",
+                root / "residential_design" / "web" / "assets" / "pbr",
+            ):
+                if candidate.is_dir():
+                    return candidate
+    return local
+
+
+def apply_furniture_pbr(mat, material_id):
+    """Upgrade a catalog material with the bundled CC0 maps (box-projected).
+
+    Box projection reads the texture in object space, so parametric furniture
+    needs no UVs and the grain keeps a constant physical scale (a 0.75 m tile
+    on a 1.8 m top tiles 2.4×, on a 0.3 m drawer front 0.4×).  glTF-style
+    metallic-roughness: the roughness map drives Roughness, the metal map (when
+    the set ships one) drives Metallic.  Missing maps change nothing.
+    """
+    mapping = PBR_MATERIAL_MAP.get(material_id)
+    if not mapping or mat is None or not getattr(mat, "use_nodes", False) or mat.node_tree is None:
+        return False
+    item = PBR_LIBRARY.get(mapping.get("item"))
+    if item is None:
+        return False
+    folder = pbr_directory() / (item.get("texture_dir") or mapping["item"])
+    diffuse_path = folder / "diff.jpg"
+    if not diffuse_path.is_file():
+        return False
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = _principled_node(nodes)
+    if bsdf is None:
+        return False
+    diffuse = _load_flooring_image(diffuse_path, "sRGB")
+    if diffuse is None:
+        return False
+    coord = nodes.new("ShaderNodeTexCoord")
+    scale_node = nodes.new("ShaderNodeMapping")
+    scale = 1.0 / float(item.get("repeat_m", 0.8))
+    scale_node.inputs["Scale"].default_value = (scale, scale, scale)
+    links.new(coord.outputs["Object"], scale_node.inputs["Vector"])
+    vector = scale_node.outputs["Vector"]
+
+    def box_image(image, label):
+        texture = nodes.new("ShaderNodeTexImage")
+        texture.image = image
+        texture.label = label
+        texture.extension = "REPEAT"
+        texture.projection = "BOX"
+        texture.projection_blend = 0.3
+        links.new(vector, texture.inputs["Vector"])
+        return texture
+
+    base = box_image(diffuse, "Furniture Diffuse (CC0)")
+    tint_hex = mapping.get("tint") or "#ffffff"
+    if tint_hex.lower() != "#ffffff":
+        mix = nodes.new("ShaderNodeMixRGB")
+        mix.blend_type = "MULTIPLY"
+        mix.inputs["Fac"].default_value = 1.0
+        links.new(base.outputs["Color"], mix.inputs["Color1"])
+        mix.inputs["Color2"].default_value = srgb_hex_to_linear(tint_hex)
+        links.new(mix.outputs["Color"], bsdf.inputs["Base Color"])
+    else:
+        links.new(base.outputs["Color"], bsdf.inputs["Base Color"])
+    normal_path = folder / "nor_gl.jpg"
+    if normal_path.is_file():
+        normal_image = _load_flooring_image(normal_path, "Non-Color")
+        if normal_image is not None:
+            normal_map = nodes.new("ShaderNodeNormalMap")
+            normal_map.inputs["Strength"].default_value = float(item.get("normal_strength", 0.5))
+            links.new(box_image(normal_image, "Furniture Normal GL (CC0)").outputs["Color"], normal_map.inputs["Color"])
+            links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
+    rough_path = folder / "rough.jpg"
+    if rough_path.is_file():
+        rough_image = _load_flooring_image(rough_path, "Non-Color")
+        if rough_image is not None:
+            links.new(box_image(rough_image, "Furniture Roughness (CC0)").outputs["Color"], bsdf.inputs["Roughness"])
+    metal_path = folder / "metal.jpg"
+    if metal_path.is_file() and int(item.get("metallic", 0)):
+        metal_image = _load_flooring_image(metal_path, "Non-Color")
+        if metal_image is not None:
+            links.new(box_image(metal_image, "Furniture Metalness (CC0)").outputs["Color"], bsdf.inputs["Metallic"])
+    return True
+
+
 def _load_flooring_image(path, colorspace):
     try:
         image = bpy.data.images.load(str(path), check_existing=True)
@@ -356,7 +510,7 @@ def apply_flooring_textures(mat, item_id, *, tint_override=None):
         return False
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
-    bsdf = nodes.get("Principled BSDF")
+    bsdf = _principled_node(nodes)
     if bsdf is None:
         return False
     diffuse = _load_flooring_image(diffuse_path, "sRGB")
@@ -481,12 +635,14 @@ def catalog_material(identifier, texture=None):
     # shadow for fabric and leather.
     secondary_hex = MATERIAL_SECONDARY.get(identifier)
     grain = srgb_hex_to_linear(secondary_hex)[:3] if secondary_hex else None
-    return principled_material(
+    mat = principled_material(
         identifier, color, roughness, metallic, preset_texture,
         clearcoat=clearcoat, clearcoat_roughness=coat_rough,
         sheen=sheen, sheen_roughness=sheen_rough, grain=grain,
         transmission=0.9 if preset_texture == "glass" else 0.0,
     )
+    apply_furniture_pbr(mat, identifier)
+    return mat
 
 
 def wood_floor_material(identifier="Wood plank floor", tone_hex=None):
@@ -502,7 +658,7 @@ def wood_floor_material(identifier="Wood plank floor", tone_hex=None):
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
     links = mat.node_tree.links
-    bsdf = nodes.get("Principled BSDF")
+    bsdf = _principled_node(nodes)
     bsdf.inputs["Roughness"].default_value = 0.42
     coord = nodes.new("ShaderNodeTexCoord")
     mapping = nodes.new("ShaderNodeMapping")
@@ -1249,6 +1405,42 @@ def add_toilet(asset, mat, collection):
     return root
 
 
+def add_appliance(asset, mat, collection):
+    """Agent-modeled parametric appliance (model_asset): washer, fridge, generic.
+
+    The agent authored this piece when the catalog could not serve the
+    request; the geometry stays deliberately box-composed and readable.
+    """
+    kind = str((asset.get("custom_params") or {}).get("agent_model") or "generic_appliance")
+    x, z = asset["position"]["x_mm"] / 1000, asset["position"]["y_mm"] / 1000
+    width, depth, height = asset["width_mm"] / 1000, asset["depth_mm"] / 1000, asset["height_mm"] / 1000
+    root = bpy.data.objects.new(asset["label"], None); collection.objects.link(root)
+    white = mat
+    dark = accent_material(f"{asset['id']}_trim", "#2A2A2C", 0.35, 0.1, None)
+    steel = accent_material(f"{asset['id']}_steel", "#B9BDBF", 0.28, 0.9, "metal")
+    if kind == "refrigerator":
+        parts = [
+            cube("Fridge body", (x, height / 2, z), (width, height, depth), white, collection, 0.02),
+            cube("Fridge door split", (x, height * 0.615, z - depth * 0.51), (width * 0.98, 0.012, 0.02), dark, collection, 0.0),
+            cube("Fridge handle upper", (x + width * 0.32, height * 0.78, z - depth * 0.53), (0.03, height * 0.22, 0.03), steel, collection, 0.0),
+            cube("Fridge handle lower", (x + width * 0.32, height * 0.42, z - depth * 0.53), (0.03, height * 0.28, 0.03), steel, collection, 0.0),
+            cube("Fridge toe kick", (x, 0.03, z), (width * 0.94, 0.06, depth * 0.9), dark, collection, 0.0),
+        ]
+    else:
+        door = min(width, height) * 0.62
+        parts = [
+            cube("Washer body", (x, height / 2, z), (width, height, depth), white, collection, 0.02),
+            cube("Washer door recess", (x, height * 0.42, z - depth * 0.52), (door, door, 0.02), dark, collection, 0.0),
+            cube("Washer door glass", (x, height * 0.42, z - depth * 0.55), (door * 0.66, door * 0.66, 0.014), steel, collection, 0.0),
+            cube("Washer panel", (x, height - 0.09, z - depth * 0.5), (width * 0.92, 0.09, 0.03), dark, collection, 0.0),
+            cylinder("Washer knob", (x + width * 0.3, height - 0.09, z - depth * 0.55), 0.028, 0.03, steel, collection, vertices=20),
+            cube("Washer feet", (x, 0.02, z), (width * 0.9, 0.04, depth * 0.9), dark, collection, 0.0),
+        ]
+    parent_parts_at_origin(root, parts, x, z)
+    root.rotation_euler[1] = math.radians(asset.get("rotation_deg", 0))
+    return root
+
+
 def add_socket_plates(preview, collection):
     """Small wall plates / panels for outlets, data points and switchboards so
     the initial reference design shows the electrical layout in 3D."""
@@ -1711,6 +1903,7 @@ def add_asset(asset, collection):
     hex_texture = CATEGORY_HEX_TEXTURES.get(category) if identifier.startswith("#") else None
     mat = catalog_material(identifier, texture=hex_texture)
     if category == "toilet": return add_toilet(asset, mat, collection)
+    if category == "appliance": return add_appliance(asset, mat, collection)
     if category == "sofa": return add_sofa(asset, mat, collection)
     if category == "bed": return add_bed(asset, mat, collection)
     if category == "table": return add_table(asset, mat, collection)
@@ -2757,7 +2950,11 @@ def configure_scene(scene, width, depth, options):
         "sunny": ((0.58, 0.50, 0.41, 1), .40),
         "cloudy": ((0.50, 0.47, 0.43, 1), .34),
         "rainy": ((0.20, 0.21, 0.23, 1), .22),
-        "night": ((0.012, 0.014, 0.022, 1), .08),
+        # Night keeps a cool moonlit dome: through the windows it draws faint
+        # cool outlines on the walls, against the warm practicals.  The colour
+        # carries the moonlit-sky luminance (strength multiplies it, so a near
+        # black dome would stay near black — the old 0.08 read as pure black).
+        "night": ((0.55, 0.65, 0.85, 1), .10),
     }
     world_color, world_strength = weather_worlds.get(weather, weather_worlds["sunny"])
     if not options.get("daylight", True):
@@ -2768,16 +2965,34 @@ def configure_scene(scene, width, depth, options):
         # Physical Nishita sky gives window views and ambient light real
         # colour gradients instead of a flat backdrop. Kept at a restrained
         # strength: the old 0.55 + exposure 0.35 combination washed the walls.
+        # The caller may aim the sun explicitly (geographic location → solar
+        # angles); otherwise the scene default (30° / 150°) applies.
+        elevation_deg = float(options.get("sun_elevation_deg") or 30.0)
+        azimuth_deg = float(options.get("sun_azimuth_deg") or 150.0)
         try:
             sky = scene.world.node_tree.nodes.new("ShaderNodeTexSky")
             sky.sky_type = "NISHITA"
-            sky.sun_elevation = math.radians(30)
-            sky.sun_rotation = math.radians(150)
+            sky.sun_elevation = math.radians(elevation_deg)
+            sky.sun_rotation = math.radians(azimuth_deg)
             sky.altitude = 40
             sky.air_density = 1.25
             sky.dust_density = 2.4
             scene.world.node_tree.links.new(sky.outputs["Color"], background.inputs["Color"])
-            background.inputs["Strength"].default_value = 0.30
+            background.inputs["Strength"].default_value = 0.38
+        except Exception:
+            pass
+        # A real key light with a direction: without it the dome dominates and
+        # everything reads flat.  Same elevation/azimuth as the sky's sun so
+        # the shadows agree with the bright side of the windows; slightly warm
+        # (~5000 K) against the cool sky dome for a warm/cool contrast.
+        try:
+            key_data = bpy.data.lights.new("Daylight key", type="SUN")
+            key_data.energy = 3.2  # W/m²: a hazy-sky key, not full noon
+            key_data.angle = math.radians(1.8)  # slightly soft penumbra
+            key_data.color = (1.0, 0.955, 0.895)
+            key = bpy.data.objects.new("Daylight key", key_data)
+            scene.collection.objects.link(key)
+            key.rotation_euler = (math.radians(90.0 - elevation_deg), 0.0, math.radians(azimuth_deg))
         except Exception:
             pass
     scene.render.film_transparent = False
@@ -2791,6 +3006,60 @@ def configure_scene(scene, width, depth, options):
         pass
     try:
         scene.view_settings.exposure = -0.15
+    except Exception:
+        pass
+    _configure_compositor(scene, final_quality=options.get("quality") == "final")
+
+
+def _configure_compositor(scene, *, final_quality: bool) -> None:
+    """Subtle lens character on the stills.
+
+    Bloom picks up only the highlights past 1.0 (light lenses, glossy sun
+    pools) at a mix level that keeps the AgX base dominant, plus a gentle
+    edge falloff matching the live viewport's vignette.
+    """
+    try:
+        scene.render.use_compositing = True
+        scene.use_nodes = True
+        tree = scene.node_tree
+        tree.nodes.clear()
+        render_layers = tree.nodes.new("CompositorNodeRLayers")
+        glare = tree.nodes.new("CompositorNodeGlare")
+        glare.glare_type = "BLOOM"
+        try:
+            glare.quality = "HIGH" if final_quality else "MEDIUM"
+        except Exception:
+            pass
+        glare.threshold = 1.0
+        glare.mix = -0.55  # mostly the original render; the bloom only breathes
+        glare.size = 8 if final_quality else 6
+        # Edge falloff: image × (1 − 0.22 · (1 − ellipse mask)).
+        ellipse = tree.nodes.new("CompositorNodeEllipseMask")
+        ellipse.width = 1.42
+        ellipse.height = 1.18
+        darken = tree.nodes.new("CompositorNodeMixRGB")
+        darken.blend_type = "MULTIPLY"
+        darken.inputs["Fac"].default_value = 1.0
+        darken.inputs["Color2"].default_value = (0.78, 0.78, 0.78, 1.0)
+        invert = tree.nodes.new("CompositorNodeMath")
+        invert.operation = "SUBTRACT"
+        invert.inputs[0].default_value = 1.0
+        scale = tree.nodes.new("CompositorNodeMath")
+        scale.operation = "MULTIPLY"
+        scale.inputs[1].default_value = 0.22
+        vignette = tree.nodes.new("CompositorNodeMixRGB")
+        vignette.blend_type = "MIX"
+        vignette.inputs["Color2"].default_value = (0.0, 0.0, 0.0, 1.0)
+        composite = tree.nodes.new("CompositorNodeComposite")
+        links = tree.links
+        links.new(render_layers.outputs["Image"], glare.inputs["Image"])
+        links.new(glare.outputs["Image"], darken.inputs["Color1"])
+        links.new(glare.outputs["Image"], vignette.inputs["Color1"])
+        links.new(render_layers.outputs["Image"], vignette.inputs["Color2"])
+        links.new(ellipse.outputs["Mask"], invert.inputs[1])
+        links.new(invert.outputs["Value"], scale.inputs[0])
+        links.new(scale.outputs["Value"], vignette.inputs["Fac"])
+        links.new(vignette.outputs["Image"], composite.inputs["Image"])
     except Exception:
         pass
 
@@ -2895,14 +3164,18 @@ def add_lighting(preview, width, depth, height, options):
     bpy.ops.object.light_add(type="POINT", location=(width * .38, height * .70, depth * .30))
     fill = bpy.context.object
     fill.name = "Warm interior bounce"
-    fill.data.energy = (260 if weather == "sunny" else 190) if daylight_on else 0
+    # Sunny gets a real sun key above, so the fake GI drops; other weathers
+    # keep the warm bounce as their main soft source.  At night a small warm
+    # bounce stands in for floor/ceiling interreflection — without it any wall
+    # outside a fixture's reach goes pure black.
+    fill.data.energy = (170 if weather == "sunny" else 190) if daylight_on else 110
     fill.data.color = (1.0, .91, .80)
     fill.data.shadow_soft_size = min(1.6, size * .16)
     for fixture in preview["render"].get("light_fixtures", []):
         group = fixture.get("group", "ceiling")
         enabled = options.get("ceiling_lights", True) if group == "ceiling" else options.get("accent_lights", True)
         bpy.ops.object.light_add(
-            type="POINT",
+            type="AREA",
             location=(
                 fixture["position"]["x_mm"] / 1000,
                 fixture["elevation_mm"] / 1000 - .12,
@@ -2911,9 +3184,14 @@ def add_lighting(preview, width, depth, height, options):
         )
         light = bpy.context.object
         light.name = fixture["label"]
-        light.data.energy = fixture.get("power_w", 9) * (9 if enabled else 0)
+        # Disk-shaped area lights throw the elongated highlights a real
+        # downlight leaves on a lacquered table; point lights only make round
+        # blobs.  Watts are scaled up because an area light spreads them over
+        # the disc.
+        light.data.shape = "DISK"
+        light.data.size = .22 if group == "accent" else .34
+        light.data.energy = fixture.get("power_w", 9) * (9 if enabled else 0) * 4.0
         light.data.color = (1.0, .74, .52) if group == "accent" else (1.0, .86, .70)
-        light.data.shadow_soft_size = .28 if group == "accent" else .42
 
 
 def main(input_path, blend_path, image_path):

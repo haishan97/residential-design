@@ -24,16 +24,18 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
 from ..agents import AgentError, SemanticAgent, current_agent_usage
+from ..catalog import load_asset_catalog
 from ..clarification import select_questions
 from ..models import (
     DraftResponse,
     MessageRole,
     Origin,
+    Point2D,
     PreviewOpening,
     PreviewRoom,
     ProcessEvent,
@@ -43,6 +45,9 @@ from ..models import (
     Provenance,
     RenderAsset,
 )
+from ..review.knowledge import Pitfall, advisory_for, pitfall, pitfall_summary
+from ..review.models import ReviewDiff, ReviewFinding, ReviewReport
+from ..review.service import diff_reviews, known_issues_for_envelope, review_design
 from ..rules import validate_spec
 from ..service import MAX_SOURCE_TEXT_CHARS
 from ..store import SpecStore
@@ -68,6 +73,41 @@ REPLY_CONSTRAINTS: tuple[str, ...] = (
     "catalog placeholders are not confirmed product selections",
     "CAD door and window coordinates are immutable source facts",
     "answer in the user's language, briefly, like a professional interior designer reporting changes",
+    "the review block (已解决 / 新增 / 仍存在) is measured by the engine; mention it as is, never soften a fail",
+)
+
+REVIEW_RULES: tuple[str, ...] = (
+    "known_issues are problems the deterministic review measured before this turn; do not make any of them worse",
+    "when the user asks to fix an issue, prefer the fix text of the matching known_issue",
+    "advisory items cannot be seen in geometry; mention the relevant ones briefly when they concern what the user is doing",
+)
+
+# Detectors whose findings the agent's tools (move / rotate / add / remove) can
+# actually change.  Context-only regressions (sockets, daylight, lux levels)
+# are reported in the reply but never spend a kernel repair round.
+_TOOL_ACTIONABLE = frozenset(
+    {
+        "walkway_width",
+        "door_swing",
+        "wall_overlap",
+        "bed_clearance",
+        "cabinet_clearance",
+        "dining_pullout",
+        "sofa_coffee_gap",
+        "tv_distance",
+        "bed_toilet_wall",
+        "door_facing",
+        "fridge_clearance",
+        "curtain_cabinet",
+        "socket_covered",
+        "ac_direct_blow",
+        "ac_blocked",
+        "airflow_coverage",
+        "robot_under_furniture",
+        "robot_passage",
+        "robot_reach",
+        "robot_dock",
+    }
 )
 
 
@@ -87,6 +127,9 @@ class TurnOutcome:
     memory_tiers: dict[str, int]
     agent_source: str | None
     agent_model: str | None
+    # Coupling result of the turn: resolved / introduced / persistent pitfall
+    # ids plus the advisory items surfaced to the user.
+    review: dict[str, Any] = field(default_factory=dict)
 
 
 class Trace:
@@ -169,6 +212,14 @@ class AgentRuntime:
     ) -> TurnOutcome:
         policy = self.policy
         project_id = current.spec.project_id
+        # Persisted transforms (drag or earlier agent moves) are merged here, not
+        # trusted to the caller's preview builder: the runtime must reason about
+        # the scene as it currently stands.
+        preview = with_overlays(preview, store.list_furniture_overlays(project_id))
+
+        # 0. Pre-turn health check: what is already wrong with the scene, so the
+        # kernel plans against reality instead of a clean-sheet assumption.
+        review_before = await self._review(preview, trace, project_id, phase="操作前体检") if policy.review_enabled else None
 
         # 1. Bounded context envelope: tiered memory + compact scene snapshot.
         memory = load_memory(store, project_id, policy)
@@ -186,7 +237,7 @@ class AgentRuntime:
             "digest_turns": len(memory.digest.entries),
             "archived_turns": memory.digest.archive.turns,
         }
-        envelope = {
+        envelope: dict[str, Any] = {
             "role": "You are the planning kernel of a residential design workbench. "
             "Translate the user's request into typed operations on the scene. "
             "Address existing pieces by asset_id from the scene snapshot whenever possible.",
@@ -194,14 +245,28 @@ class AgentRuntime:
             "scene": snapshot,
             "user_text": text,
             "tools": [kind for kind in self.registry.kinds() if policy.tool_enabled(kind)],
+            # What can actually be added: the kernel picks ids from this list.
+            "catalog": catalog_summary(),
             "max_ops": policy.max_ops_per_turn,
             "norms": {
                 "coordinates_in_mm": True,
                 "relative_move_limit_mm": 10_000,
                 "floor_height_mm": [2_200, 4_500],
                 "quantity": [1, 12],
+                "catalog_miss": "when the user asks for a piece the catalog cannot serve "
+                "(e.g. 洗衣机/冰箱/洗碗机 — anything the catalog list lacks), propose model_asset "
+                "with a matching category instead of failing; do not use it for pieces the catalog has. "
+                "When that piece needs water/drain/power the room lacks, also propose add_mep_point "
+                "(system=cold_water/drainage/power, near_asset_id=the piece) so it can be placed honestly",
             },
         }
+        if review_before is not None:
+            envelope["known_issues"] = known_issues_for_envelope(review_before)
+            envelope["review_rules"] = list(REVIEW_RULES)
+        pre_advisory = advisory_for(text, limit=3)
+        if pre_advisory:
+            envelope["advisory"] = [pitfall_summary(item) for item in pre_advisory]
+        context_chars = view_size_chars(view) + len(json.dumps({**snapshot, "known_issues": envelope.get("known_issues", [])}, ensure_ascii=False))
 
         # 2. Plan.
         event = trace.start(
@@ -243,12 +308,37 @@ class AgentRuntime:
             width_mm=preview.width_mm,
             height_mm=preview.height_mm,
             policy=policy,
+            walls=preview.construction.walls,
+            mep_points=preview.mep.points,
         )
         all_ops: list[Any] = []
         all_results: list[OpResult] = []
         round_index = 0
         while True:
+            modeling_ops = [op for op in ops if getattr(op, "kind", "") == "model_asset"]
+            modeling_event = None
+            if modeling_ops:
+                modeling_event = trace.start(
+                    ProcessStage.MODELING,
+                    f"自主建模（{len(modeling_ops)} 件）",
+                    "参数化几何 → 贴图 → 水管感知布置。",
+                    {"steps": ["参数化几何", "贴图", "水管感知布置"], "progress": 0},
+                )
             results = self.registry.run(ops, ctx, text=text)
+            if modeling_event is not None:
+                modeled = [
+                    result.after.get("modeling_steps") or []
+                    for result in results
+                    if result.kind == "model_asset" and result.after
+                ]
+                progress = 100 if all(len(steps) >= 3 for steps in modeled) and modeled else (50 if modeled else 0)
+                applied_count = sum(1 for result in results if result.kind == "model_asset" and result.status == "applied")
+                trace.finish(
+                    modeling_event,
+                    "complete" if applied_count == len(modeling_ops) else "failed",
+                    f"{applied_count}/{len(modeling_ops)} 件建模完成" if applied_count else "建模未完成",
+                    {"progress": progress, "steps": ["参数化几何", "贴图", "水管感知布置"], "applied": applied_count},
+                )
             # Op indices are per round; make them global so trace, provenance
             # and the repair envelope can address any op of the turn.
             offset = len(all_ops)
@@ -299,6 +389,85 @@ class AgentRuntime:
             ops = ops[: policy.max_ops_per_turn]
             trace.finish(event, "complete", f"内核修正为 {len(ops)} 项操作" if ops else "内核未提出修正")
 
+        # 4b. Coupling check: review the scene the operations produced and
+        # compare with the pre-turn review.  Anything the turn itself broke
+        # goes back to the kernel once (bounded) before anything is committed.
+        delta: ReviewDiff | None = None
+        if review_before is not None:
+            coupling_round = 0
+            while True:
+                review_after = await self._review(
+                    await asyncio.to_thread(self._candidate_preview, build_preview, current, ctx, store),
+                    trace,
+                    project_id,
+                    phase="操作后耦合检查",
+                )
+                if review_after is None:
+                    break
+                delta = diff_reviews(review_before, review_after)
+                blocking = delta.introduced_blocking()
+                actionable = [item for item in blocking if item.detector in _TOOL_ACTIONABLE]
+                event = trace.start(ProcessStage.COUPLING_CHECK, "耦合检查", "对比操作前后的体检结果。")
+                trace.finish(
+                    event,
+                    "complete",
+                    delta.summary + (f"，其中 {len(blocking)} 项为 fail/warning" if blocking else ""),
+                    {
+                        "resolved": [item.compact() for item in delta.resolved],
+                        "introduced": [item.compact() for item in delta.introduced],
+                        "persistent_blocking": len([item for item in delta.persistent if item.severity != "suggestion"]),
+                        "regressions": len(blocking),
+                    },
+                )
+                if not actionable or coupling_round >= policy.coupling_repair_rounds or not applied_so_far(all_results):
+                    break
+                coupling_round += 1
+                event = trace.start(
+                    ProcessStage.REPAIRING,
+                    f"修复本次操作新增的问题（第 {coupling_round} 轮）",
+                    f"{len(actionable)} 项可由家具摆位解决的新增问题，携带位置与整改建议请求内核修正。",
+                    {"introduced": [item.pitfall_id for item in actionable]},
+                )
+                try:
+                    raw_fix = await self.agent.repair_operations(
+                        {
+                            "user_text": text,
+                            "task": "The last operations introduced the problems in introduced_issues. "
+                            "Propose operations that remove them while keeping the user's request satisfied. "
+                            "Prefer moving the piece you just placed; never move a piece the user did not mention.",
+                            "scene": scene_snapshot(
+                                ctx.assets, ctx.rooms, ctx.openings, ctx.width_mm, ctx.height_mm, policy
+                            ),
+                            "introduced_issues": [
+                                {**item.compact(), "object_ids": item.object_ids, "fix": item.fix}
+                                for item in actionable
+                            ],
+                            "applied_ops": [
+                                {"op": op_to_dict(all_ops[result.op_index - 1]), "summary": result.summary}
+                                for result in all_results
+                                if result.status == "applied"
+                            ],
+                            "max_ops": policy.max_ops_per_turn,
+                        }
+                    )
+                except AgentError:
+                    trace.finish(event, "failed", "推理内核修复请求失败，新增问题将在回复中如实报告。")
+                    break
+                kernel_calls += 1
+                ops, errors = parse_plan(raw_fix) if isinstance(raw_fix, dict) else ([], ["内核返回的不是对象"])
+                ops = ops[: policy.max_ops_per_turn]
+                if not ops:
+                    trace.finish(event, "complete", "内核未提出修复操作")
+                    break
+                trace.finish(event, "complete", f"内核提出 {len(ops)} 项修复操作")
+                results = self.registry.run(ops, ctx, text=text)
+                offset = len(all_ops)
+                for result in results:
+                    result.op_index += offset
+                self._trace_ops(trace, round_index + coupling_round, ops, results, errors)
+                all_ops.extend(ops)
+                all_results.extend(results)
+
         # 5. Commit.
         applied = [result for result in all_results if result.status == "applied"]
         event = trace.start(
@@ -344,7 +513,7 @@ class AgentRuntime:
             )
         else:
             saved = current
-        preview_after = build_preview(saved)
+        preview_after = with_overlays(build_preview(saved), store.list_furniture_overlays(project_id))
         trace.finish(
             event,
             "complete",
@@ -362,13 +531,30 @@ class AgentRuntime:
         # 6. Reply from actual results.
         event = trace.start(ProcessStage.REPLYING, "生成回复", "按实际操作结果撰写说明。")
         result_block = compose_reply_text(all_results, saved)
+        categories, labels = _touched(ctx, all_ops)
+        advisory_items = advisory_for(text, categories=categories, labels=labels, limit=3)
+        review_block = compose_review_block(delta, advisory_items)
+        review_record = {
+            "resolved": [item.pitfall_id for item in delta.resolved] if delta else [],
+            "introduced": [item.pitfall_id for item in delta.introduced] if delta else [],
+            "persistent_blocking": [item.pitfall_id for item in delta.persistent if item.severity != "suggestion"] if delta else [],
+            "advisory": [item.id for item in advisory_items],
+        }
         try:
-            prose = await self.agent.compose_reply(text, reply_context(saved, preview_after, all_ops, all_results))
-            assistant_text = result_block + "\n\n" + prose.strip() if prose.strip() else result_block
+            context = reply_context(saved, preview_after, all_ops, all_results)
+            if delta is not None:
+                context["review"] = {
+                    "summary": delta.summary,
+                    "resolved": [_finding_label(item) for item in delta.resolved],
+                    "introduced": [_finding_label(item) for item in delta.introduced],
+                    "persistent_blocking": [_finding_label(item) for item in delta.persistent if item.severity != "suggestion"],
+                }
+            prose = await self.agent.compose_reply(text, context)
         except AgentError as exc:
             logger.warning("内核回复生成失败，使用确定性结果说明 (project=%s): %s", project_id, exc)
-            assistant_text = result_block
-        trace.finish(event, "complete", "回复已生成。", {"chars": len(assistant_text)})
+            prose = ""
+        assistant_text = "\n\n".join(part for part in (result_block, prose.strip(), review_block) if part)
+        trace.finish(event, "complete", "回复已生成。", {"chars": len(assistant_text), "review": review_record})
 
         user_message = store.add_message(
             ProjectMessage(
@@ -394,6 +580,7 @@ class AgentRuntime:
             ops=[{**op_to_dict(op), "_label": op_label(op)} for op in all_ops],
             results=all_results,
             reply=assistant_text,
+            review=review_record,
         )
         compacted = compact(
             AgentMemory(project_id=project_id, digest=memory.digest, turns=[*memory.turns, record]), policy
@@ -425,7 +612,67 @@ class AgentRuntime:
             memory_tiers=tiers,
             agent_source=actual_source or agent_source,
             agent_model=actual_model or agent_model,
+            review=review_record,
         )
+
+    async def _review(
+        self, preview: ProjectPreview, trace: Trace, project_id: str, *, phase: str
+    ) -> ReviewReport | None:
+        """Run the deterministic review off the loop; a failure never fails the turn."""
+        event = trace.start(ProcessStage.REVIEWING, phase, "运行光照 / 气流 / 扫地机可达性模拟与几何检测器。")
+        try:
+            report = await asyncio.to_thread(review_design, preview, with_grids=False, with_utilities=False)
+        except Exception as exc:  # the review is advisory; the turn must go on
+            logger.warning("design review failed (project=%s): %s", project_id, exc)
+            trace.finish(event, "failed", f"体检未能完成：{exc}")
+            return None
+        counts = report.counts
+        trace.finish(
+            event,
+            "complete",
+            f"{counts['fail']} 项必须处理 / {counts['warning']} 项建议处理 / {counts['suggestion']} 项可优化（{report.elapsed_ms} ms）",
+            {
+                "counts": counts,
+                "elapsed_ms": report.elapsed_ms,
+                "rooms": [
+                    {
+                        "name": room.room_name,
+                        "walkway_mm": room.walkway_mm,
+                        "mean_lx": (room.lighting or {}).get("interior_mean_lx"),
+                        "reached_pct": (room.robot or {}).get("reached_pct"),
+                    }
+                    for room in report.rooms
+                ],
+            },
+        )
+        return report
+
+    @staticmethod
+    def _candidate_preview(
+        build_preview: Callable[[DraftResponse], ProjectPreview],
+        current: DraftResponse,
+        ctx: ToolContext,
+        store: SpecStore,
+    ) -> ProjectPreview:
+        """The scene as the working copy stands right now (spec edits + overlays).
+
+        The persisted overlays carry every previous transform (drag or agent
+        move): without them the candidate reverts moved furniture to its spec
+        position and the coupling check accuses the turn of problems it never
+        touched.  This turn's own patches are applied last so they win.
+        """
+        candidate = DraftResponse(
+            spec=ctx.spec,
+            questions=current.questions,
+            validation=current.validation,
+            provider_source=current.provider_source,
+            model=current.model,
+        )
+        overlays = [
+            *store.list_furniture_overlays(ctx.project_id),
+            *[patch.model_dump() for patch in ctx.overlays.values()],
+        ]
+        return with_overlays(build_preview(candidate), overlays)
 
     def _trace_ops(
         self, trace: Trace, round_index: int, ops: list[Any], results: list[OpResult], errors: list[str]
@@ -459,6 +706,46 @@ class AgentRuntime:
 
 
 # --------------------------------------------------------------------------- envelope pieces
+
+
+def with_overlays(preview: ProjectPreview, overlays: list[dict[str, object]]) -> ProjectPreview:
+    """Merge persisted overlay patches (drag / agent transforms) onto a copy of
+    the preview.  Same semantics as the API's overlay merge, kept here so the
+    runtime is self-sufficient whichever builder the caller supplies."""
+    if not overlays:
+        return preview
+    merged = preview.model_copy(deep=True)
+    by_id = {asset.id: asset for asset in merged.render.assets}
+    for overlay in overlays:
+        asset = by_id.get(str(overlay.get("asset_id")))
+        if asset is None:
+            continue
+        x, y = overlay.get("position_x_mm"), overlay.get("position_y_mm")
+        if x is not None or y is not None:
+            asset.position = Point2D(
+                x_mm=int(x if x is not None else asset.position.x_mm),
+                y_mm=int(y if y is not None else asset.position.y_mm),
+            )
+        if overlay.get("rotation_deg") is not None:
+            asset.rotation_deg = int(overlay["rotation_deg"])
+        if overlay.get("finish_material_id"):
+            asset.material_id = str(overlay["finish_material_id"])
+    return merged
+
+
+def catalog_summary() -> list[dict[str, Any]]:
+    """The addable catalog, compact: id, name, category and nominal size."""
+    return [
+        {
+            "id": item["id"],
+            "name": item["name"],
+            "category": item["category"],
+            "w": item["width_mm"],
+            "d": item["depth_mm"],
+            "h": item["height_mm"],
+        }
+        for item in load_asset_catalog()["assets"]
+    ]
 
 
 def scene_snapshot(
@@ -583,4 +870,46 @@ def compose_reply_text(results: list[OpResult], saved: DraftResponse) -> str:
         lines.append(f"规则校验：{validation.checked_rule_count} 条规则中 {len(failed)} 条未通过，详见规则审查面板。")
     if saved.questions:
         lines.append(f"另有 {len(saved.questions)} 项关键信息待确认。")
+    return "\n".join(lines)
+
+
+def applied_so_far(results: list[OpResult]) -> bool:
+    return any(result.status == "applied" for result in results)
+
+
+def _touched(ctx: ToolContext, ops: list[Any]) -> tuple[list[str], list[str]]:
+    """Categories and labels of the pieces this turn touched (for advisory hints)."""
+    ids = {getattr(op, "asset_id", None) for op in ops} - {None, ""}
+    categories = {getattr(op, "category", None) for op in ops} - {None, ""}
+    labels = {getattr(op, "catalog_id", None) for op in ops} - {None, ""}
+    for asset in ctx.assets:
+        if asset.id in ids:
+            categories.add(asset.category)
+            labels.add(asset.label)
+    return sorted(categories), sorted(labels)
+
+
+def _finding_label(item: ReviewFinding) -> str:
+    entry: Pitfall | None = pitfall(item.pitfall_id)
+    title = entry.title if entry else item.pitfall_id
+    return f"{title}（{item.room_name}）" if item.room_name else title
+
+
+def compose_review_block(delta: ReviewDiff | None, advisory_items: list[Pitfall]) -> str:
+    """Measured coupling result + advisory hints, appended after the kernel's prose."""
+    if delta is None and not advisory_items:
+        return ""
+    lines: list[str] = []
+    if delta is not None:
+        lines.append(f"🔎 体检：{delta.summary}")
+        if delta.resolved:
+            lines.append("✓ 已解决：" + "；".join(_finding_label(item) for item in delta.resolved[:5]))
+        if delta.introduced:
+            lines.append("⚠ 本次新增：" + "；".join(_finding_label(item) for item in delta.introduced[:5]))
+        remaining = [item for item in delta.persistent if item.severity != "suggestion"]
+        if remaining:
+            more = f" 等 {len(remaining)} 项" if len(remaining) > 5 else ""
+            lines.append("▸ 仍待处理：" + "；".join(_finding_label(item) for item in remaining[:5]) + more)
+    if advisory_items:
+        lines.append("📌 装修提醒：" + "；".join(f"{item.title}——{item.fix.split('；')[0]}" for item in advisory_items))
     return "\n".join(lines)

@@ -1,0 +1,460 @@
+[
+  {
+    "brief": "living",
+    "text": "客厅增加一盏台灯，放在沙发旁边",
+    "spec_version": 2,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "LIGHT.CCT",
+        "LIGHT.GLARE",
+        "LIGHT.LAYERS"
+      ]
+    },
+    "context_chars": 4370,
+    "elapsed_s": 5.7,
+    "reply_head": "已完成：「古铜台灯 · 亚麻灯罩」放入客餐厅 (3210, 2510)，已就近调整 2547 mm 避让 / 另有 3 项关键信息待确认。 /  / 已完成你所要求的一项操作： /  / **已应用**：在客餐厅新增「古铜台灯 · 亚麻灯罩」一盏，位于沙发旁（引擎记录的落位为 3210, 2510）。落位时因与既有物件冲突，系统自动做了 "
+  },
+  {
+    "brief": "living",
+    "text": "把沙发向左移动300毫米",
+    "spec_version": 3,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": []
+    },
+    "context_chars": 4662,
+    "elapsed_s": 4.8,
+    "reply_head": "已完成：「三人位低靠背亚麻沙发 · 2.4m」移动到 (1764, 1686)，Δ(-300, +0) mm / 另有 3 项关键信息待确认。 /  / 已完成沙发左移操作，结果如下： /  / **移动结果** / - 「三人位低靠背亚麻沙发 · 2.4m」已移动到 (1764, 1686)，位移 Δ(-300, 0) mm。 / - 校验结果"
+  },
+  {
+    "brief": "living",
+    "text": "层高改成3米",
+    "spec_version": 4,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": []
+    },
+    "context_chars": 4813,
+    "elapsed_s": 6.2,
+    "reply_head": "已完成：项目条件已更新：层高=3000 / 另有 3 项关键信息待确认。 /  / **已应用：层高改为 3000 mm**（项目条件 `floor_height_mm` 已更新）。 /  / **核查结果（引擎度量）：解决 0 / 新增 0 / 仍存在 37。** 层高这一项没有消除任何既有问题，也没有带来新问题——因为问题清单里列的都"
+  },
+  {
+    "brief": "living",
+    "text": "把餐桌旋转90度",
+    "spec_version": 4,
+    "kernel_calls": 2,
+    "statuses": [
+      "rejected",
+      "rejected",
+      "rejected"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "LIGHT.CCT",
+        "LIGHT.LAYERS"
+      ]
+    },
+    "context_chars": 4927,
+    "elapsed_s": 7.1,
+    "reply_head": "3 项未执行，方案保持原状： / - 「六人位黑胡桃餐桌 · 1.8m」旋转到 180° 与「古铜台灯 · 亚麻灯罩」重叠 / - 「古铜台灯 · 亚麻灯罩」移动到 (4110, 2510) 与「六人位黑胡桃餐桌 · 1.8m」重叠 / - 「六人位黑胡桃餐桌 · 1.8m」旋转到 180° 与「古铜台灯 · 亚麻灯罩」重叠 / 另有"
+  },
+  {
+    "brief": "living",
+    "text": "沙发挪到入户门旁边",
+    "spec_version": 4,
+    "kernel_calls": 1,
+    "statuses": [],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": []
+    },
+    "context_chars": 5250,
+    "elapsed_s": 5.7,
+    "reply_head": "本轮没有需要落地的修改，方案保持不变。 / 另有 3 项关键信息待确认。 /  / ## 变更结果 /  / **本次操作未执行**：把沙发移到入户门旁边的请求没有通过生成，操作列表为空（`operations: []`），因此场景没有任何改动，沙发仍在原位。您看到的仍是我原先提出的方案，而非已应用的结果。 /  / ## 校验（引擎实测） /  / -"
+  },
+  {
+    "brief": "bedroom",
+    "text": "主卧增加一个1.8米的衣柜",
+    "spec_version": 2,
+    "kernel_calls": 2,
+    "statuses": [
+      "applied",
+      "noop"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [
+        "CABINET.DOOR.CLEAR"
+      ],
+      "persistent_blocking": [
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "HVAC.DIRECT.BLOW",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "CABINET.HINGE",
+        "CABINET.KICK",
+        "CABINET.MEASURE"
+      ]
+    },
+    "context_chars": 3983,
+    "elapsed_s": 8.0,
+    "reply_head": "已完成：「通顶无拉手衣柜 · 2.4m」放入主卧 (7500, 6296) / 无需变更：「通顶无拉手衣柜 · 2.4m」位置未变化 / 另有 3 项关键信息待确认。 /  / 已按你的要求在主卧新增一组衣柜，但**尺寸与“1.8 米”不一致**：引擎实际放入的是「通顶无拉手衣柜 · 2.4m」，位置在 (7500, 6296)，靠墙"
+  },
+  {
+    "brief": "bedroom",
+    "text": "把空调移到不直吹床的位置",
+    "spec_version": 3,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [
+        "HVAC.DIRECT.BLOW"
+      ],
+      "introduced": [],
+      "persistent_blocking": [
+        "CABINET.DOOR.CLEAR",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "HVAC.CEILING.CLEAR",
+        "HVAC.DRAIN",
+        "HVAC.OUTDOOR"
+      ]
+    },
+    "context_chars": 4355,
+    "elapsed_s": 5.3,
+    "reply_head": "已完成：「壁挂式空调 · 1.5 匹」移动到 (660, 5100)，Δ(+80, +4894) mm / 另有 3 项关键信息待确认。 /  / 已完成移动：壁挂式空调（1.5 匹）已贴墙移至新位置 (660, 5100)，位移 Δ(+80, +4894) mm，即基本挪到了客餐厅的另一侧墙面，避开了原床头/沙发正对面的直吹方向"
+  },
+  {
+    "brief": "bedroom",
+    "text": "客厅放一台扫地机器人基站",
+    "spec_version": 4,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [
+        "LIGHT.SPACING"
+      ],
+      "persistent_blocking": [
+        "CABINET.DOOR.CLEAR",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "ROBOT.CABLES",
+        "ROBOT.THRESHOLD",
+        "ROBOT.WATER.DOCK"
+      ]
+    },
+    "context_chars": 4521,
+    "elapsed_s": 4.6,
+    "reply_head": "已完成：「立式柜机空调 · 3 匹」放入客餐厅 (3000, 446) / 另有 3 项关键信息待确认。 /  / 已按你的要求在客餐厅放入扫地机器人基站（robot_vacuum_dock）。 /  / 需要说明的是，引擎记录该操作已应用（applied），但摘要中显示的放置对象是「立式柜机空调 · 3 匹」(3000, 446)，与操"
+  },
+  {
+    "brief": "bedroom",
+    "text": "把次卧的床转个方向",
+    "spec_version": 5,
+    "kernel_calls": 1,
+    "statuses": [
+      "applied"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "CABINET.DOOR.CLEAR",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "LIGHT.CCT",
+        "MEP.SOCKET.BED.HEIGHT"
+      ]
+    },
+    "context_chars": 4785,
+    "elapsed_s": 3.9,
+    "reply_head": "已完成：「软包靠背双人床 · 1.8m」朝向 90° → 0° / 另有 3 项关键信息待确认。 /  / 次卧的「软包靠背双人床 · 1.8m」已按要求旋转，朝向由 90° 调整为 0°，操作已生效。 /  / 需要说明的是，这次旋转没有改善校验结果：**已解决 0 / 新增 0 / 仍存在 34**。次卧相关的仍存在问题包括主通道净宽"
+  },
+  {
+    "brief": "bedroom",
+    "text": "厨房加一个冰箱",
+    "spec_version": 5,
+    "kernel_calls": 2,
+    "statuses": [
+      "rejected",
+      "rejected"
+    ],
+    "review": {
+      "resolved": [],
+      "introduced": [],
+      "persistent_blocking": [
+        "CABINET.DOOR.CLEAR",
+        "LAYOUT.WALKWAY.MIN",
+        "HVAC.CAPACITY.UNDER",
+        "LAYOUT.WALKWAY.MIN",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LAYOUT.DINING.PULLOUT",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "LIGHT.LEVEL",
+        "MEP.SOCKET.MISSING",
+        "NATURAL.DAYLIGHT.RATIO",
+        "ROBOT.PASSAGE",
+        "ROBOT.REACH"
+      ],
+      "advisory": [
+        "APPLIANCE.FRIDGE.ZEROGAP",
+        "APPLIANCE.MODEL.FIRST"
+      ]
+    },
+    "context_chars": 4905,
+    "elapsed_s": 6.1,
+    "reply_head": "2 项未执行，方案保持原状： / - 新增 appliance@厨房：品类「appliance」没有默认素材，请给出 catalog_id / - 新增 refrigerator@厨房：素材库中没有「fridge_standard_900」；该品类可用：（该品类无素材） / 另有 3 项关键信息待确认。 /  / 厨房加冰箱这次**没有生"
+  }
+]
